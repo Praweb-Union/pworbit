@@ -7,7 +7,7 @@ import { Image, ScrollView, View } from 'react-native'
 import { TextInput } from '../../../ui/scaled'
 
 import { CommentsSheet } from '../../../components/docs/Comments'
-import { EditorToolbar } from '../../../components/docs/EditorToolbar'
+import { blockKindLabel, EditorToolbar } from '../../../components/docs/EditorToolbar'
 import { IconDialog } from '../../../components/docs/IconDialog'
 import { EditorView } from '../../../components/docs/EditorView'
 import { useMoveSheet } from '../../../components/docs/MoveSheet'
@@ -29,6 +29,7 @@ import { usePages } from '../../../queries'
 import { errorMessage } from '../../../session-context'
 import { alpha, useTheme } from '../../../theme'
 import { Button, CountBadge, ErrorView, Icon, IconButton, KeyboardSpace, LoadingView, PaneHeader, PullRefresh, SafeAreaView, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /** Room kept between the caret and the toolbar or the top of the screen while typing. */
 const CARET_MARGIN = 24
@@ -38,6 +39,7 @@ const CARET_MARGIN = 24
  * co-edits the page live with everyone else. A formatting bar sits above the keyboard while the body has focus.
  */
 export default function DocScreen() {
+  const { t } = useTranslation()
   // `link`, `host` and `view`: a database opened from a page's database card (its linked view, that page, the view the card showed)
   const { id, link, host, view } = useLocalSearchParams<{ id: string; link?: string; host?: string; view?: string }>()
   const { client, workspaceId, session } = useOrbit()
@@ -97,10 +99,10 @@ export default function DocScreen() {
       async (file) => {
         if (!file) return
         const url = await uploadImage.mutateAsync(file)
-        run({ type: 'image', url, name: (file as { name?: string }).name ?? 'image' })
+        run({ type: 'image', url, name: (file as { name?: string }).name ?? t('mobile.docs.imageName') })
       },
-      failed('Could not read the image.'),
-    ).catch(failed('Could not upload the image.'))
+      failed(t('mobile.docs.readImageFailed')),
+    ).catch(failed(t('docs.components.cover.uploadFailed')))
 
   const onProblem = (next: CollabProblem) => {
     const response = PROBLEM_RESPONSES[next]
@@ -127,9 +129,9 @@ export default function DocScreen() {
     // Return and the blur that follows both land here: one save is enough
     if (save.isPending) return
     if (title === null || !page.data || title.trim() === page.data.title) return setTitle(null)
-    save.mutate({ title: title.trim() }, { onSuccess: () => setTitle(null), onError: failed('Could not rename the page.') })
+    save.mutate({ title: title.trim() }, { onSuccess: () => setTitle(null), onError: failed(t('mobile.docs.renamePageFailed')) })
   }
-  const saveIcon = (icon: string | null) => save.mutate({ icon }, { onError: failed('Could not change the icon.') })
+  const saveIcon = (icon: string | null) => save.mutate({ icon }, { onError: failed(t('mobile.docs.changeIconFailed')) })
   const coverFromLibrary = () =>
     pickImage({ square: false }).then(
       async (file) => {
@@ -137,40 +139,40 @@ export default function DocScreen() {
         const url = await uploadImage.mutateAsync(file)
         await save.mutateAsync({ cover_url: url })
       },
-      failed('Could not read the image.'),
-    ).catch(failed('Could not upload the cover.'))
+      failed(t('mobile.docs.readImageFailed')),
+    ).catch(failed(t('mobile.docs.uploadCoverFailed')))
   const coverActions = (): SheetAction[] => [
-    { label: 'Upload an image', icon: 'import', onPress: () => void coverFromLibrary() },
+    { label: t('mobile.docs.uploadImage'), icon: 'import', onPress: () => void coverFromLibrary() },
     {
-      label: 'Paste an image URL',
+      label: t('mobile.docs.pasteImageUrl'),
       icon: 'link2',
       onPress: () =>
         setPrompt({
-          title: 'Cover image',
-          label: 'Image URL',
+          title: t('mobile.docs.coverImage'),
+          label: t('docs.components.cover.imageUrl'),
           placeholder: 'https://…',
           keyboard: 'url',
-          confirmLabel: 'Use image',
+          confirmLabel: t('mobile.docs.useImage'),
           onSubmit: async (value) => {
             const url = validCoverUrl(value)
-            if (!url) throw new Error('Enter an http(s) image URL.')
+            if (!url) throw new Error(t('docs.components.cover.invalidUrl'))
             await save.mutateAsync({ cover_url: url })
           },
         }),
     },
-    ...(page.data?.cover_url ? [{ label: 'Remove cover', icon: 'trash' as const, destructive: true, onPress: () => save.mutate({ cover_url: null }, { onError: failed('Could not remove the cover.') }) }] : []),
+    ...(page.data?.cover_url ? [{ label: t('mobile.docs.removeCover'), icon: 'trash' as const, destructive: true, onPress: () => save.mutate({ cover_url: null }, { onError: failed(t('mobile.docs.removeCoverFailed')) }) }] : []),
   ]
   /** A database row and its sub-pages are not in the tree: the server counts their sub-pages. */
   const confirmTrash = async () => {
     const target = page.data
     if (!target) return
-    const below = await subPagesOf(pages.data ?? [], target.id, (pageId) => descendants(client, workspaceId, pageId)).catch(failed('Could not move the page to the trash.'))
+    const below = await subPagesOf(pages.data ?? [], target.id, (pageId) => descendants(client, workspaceId, pageId)).catch(failed(t('docs.docsPage.couldNotTrash')))
     if (!below) return
     setConfirm({
       ...trashPrompt(target, below.length),
-      confirmLabel: 'Move to trash',
+      confirmLabel: t('docs.common.moveToTrash'),
       danger: true,
-      onConfirm: () => trash.mutate(target, { onSuccess: () => (router.canGoBack() ? router.back() : router.navigate('/docs')), onError: failed('Could not move the page to the trash.') }),
+      onConfirm: () => trash.mutate(target, { onSuccess: () => (router.canGoBack() ? router.back() : router.navigate('/docs')), onError: failed(t('docs.docsPage.couldNotTrash')) }),
     })
   }
   const pageMenu = (): SheetAction[] =>
@@ -178,11 +180,11 @@ export default function DocScreen() {
       ? [
           ...(template
             ? []
-            : [{ label: favorite ? 'Remove from favorites' : 'Add to favorites', icon: 'star' as const, onPress: () => toggleFavorite.mutate({ pageId: id, favorite: !favorite, page: page.data }) }]),
-          { label: page.data.icon ? 'Change icon' : 'Add icon', icon: 'emojiHappy', disabled: locked, onPress: () => setChoosingIcon(true) },
-          { label: page.data.cover_url ? 'Change cover' : 'Add cover', icon: 'sticker', disabled: locked, onPress: () => setMenu(coverActions()) },
-          { label: 'Move to', icon: 'arrowRight', onPress: () => page.data && moveSheet.open(page.data) },
-          { label: 'Move to trash', icon: 'trash', destructive: true, onPress: () => void confirmTrash() },
+            : [{ label: favorite ? t('docs.tree.removeFromFavorites') : t('docs.tree.addToFavorites'), icon: 'star' as const, onPress: () => toggleFavorite.mutate({ pageId: id, favorite: !favorite, page: page.data }) }]),
+          { label: page.data.icon ? t('docs.editor.changeIcon') : t('docs.editor.addIcon'), icon: 'emojiHappy', disabled: locked, onPress: () => setChoosingIcon(true) },
+          { label: page.data.cover_url ? t('mobile.docs.changeCover') : t('mobile.docs.addCover'), icon: 'sticker', disabled: locked, onPress: () => setMenu(coverActions()) },
+          { label: t('docs.components.moveTo.title'), icon: 'arrowRight', onPress: () => page.data && moveSheet.open(page.data) },
+          { label: t('docs.common.moveToTrash'), icon: 'trash', destructive: true, onPress: () => void confirmTrash() },
         ]
       : []
 
@@ -192,7 +194,7 @@ export default function DocScreen() {
       {page.data.cover_url ? (
         <View>
           <Image
-            accessibilityLabel="Cover"
+            accessibilityLabel={t('mobile.docs.cover')}
             // a cover on another server loads through Orbit, which hides the reader from it
             source={serverImage(proxiedImageUrl(page.data.cover_url, new URL(session.server).origin))}
             className="h-35 w-full bg-muted"
@@ -200,33 +202,33 @@ export default function DocScreen() {
           />
           {!locked ? (
             <View className="absolute right-3 bottom-2">
-              <Button label="Change cover" size="xs" variant="secondary" onPress={() => setMenu(coverActions())} />
+              <Button label={t('mobile.docs.changeCover')} size="xs" variant="secondary" onPress={() => setMenu(coverActions())} />
             </View>
           ) : null}
         </View>
       ) : null}
       <View className="px-3 pt-6">
         {page.data.icon ? (
-          <Text accessibilityRole="button" accessibilityLabel="Change icon" onPress={locked ? undefined : () => setChoosingIcon(true)} className="text-[40px] leading-[48px] mb-2 self-start">
+          <Text accessibilityRole="button" accessibilityLabel={t('docs.editor.changeIcon')} onPress={locked ? undefined : () => setChoosingIcon(true)} className="text-[40px] leading-[48px] mb-2 self-start">
             {page.data.icon}
           </Text>
         ) : null}
         {!locked && (!page.data.icon || !page.data.cover_url) ? (
           <View className="flex-row gap-2 mb-2.5">
-            {page.data.icon ? null : <Button label="😀 Add icon" variant="ghost" size="sm" muted onPress={() => setChoosingIcon(true)} />}
-            {page.data.cover_url ? null : <Button label="🖼️ Add cover" variant="ghost" size="sm" muted onPress={() => setMenu(coverActions())} />}
+            {page.data.icon ? null : <Button label={t('docs.editor.addIcon')} variant="ghost" size="sm" muted onPress={() => setChoosingIcon(true)} />}
+            {page.data.cover_url ? null : <Button label={t('docs.editor.addCover')} variant="ghost" size="sm" muted onPress={() => setMenu(coverActions())} />}
           </View>
         ) : null}
         {locked ? (
           <View className="flex-row items-center gap-1.5 mb-2.5">
             <Icon name="lock" size={13} color={colors.mutedForeground} />
-            <Text className="text-[12px] text-muted-foreground">Locked. Unlock it on the web to edit.</Text>
+            <Text className="text-[12px] text-muted-foreground">{t('mobile.docs.locked')}</Text>
           </View>
         ) : null}
         <TextInput
-          accessibilityLabel="Page title"
+          accessibilityLabel={t('docs.editor.pageTitle')}
           value={title ?? page.data.title}
-          placeholder="Untitled"
+          placeholder={t('docs.common.untitled')}
           placeholderTextColor={muted}
           editable={!locked}
           onChangeText={setTitle}
@@ -242,12 +244,12 @@ export default function DocScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back to docs" color={muted} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/docs'))} />
+        <IconButton icon="back" label={t('docs.common.backToDocs')} color={muted} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/docs'))} />
         <Text numberOfLines={1} className="font-noto-medium text-[13px] flex-1">
           {page.data ? pageTitle(page.data) : ''}
         </Text>
         <View>
-          <IconButton icon="comment" label={openThreads > 0 ? `Comments, ${openThreads} open` : 'Comments'} color={muted} onPress={() => setCommentsOpen(true)} />
+          <IconButton icon="comment" label={openThreads > 0 ? t('mobile.docs.commentsOpen', { count: openThreads }) : t('docs.editor.comments')} color={muted} onPress={() => setCommentsOpen(true)} />
           {openThreads > 0 ? (
             <View pointerEvents="none" className="absolute -top-1 -right-1.5">
               <CountBadge count={openThreads} />
@@ -255,9 +257,9 @@ export default function DocScreen() {
           ) : null}
         </View>
         {template ? null : (
-          <IconButton icon="star" label={favorite ? 'Remove from favorites' : 'Add to favorites'} color={favorite ? colors.primary : muted} onPress={() => toggleFavorite.mutate({ pageId: id, favorite: !favorite, page: page.data })} />
+          <IconButton icon="star" label={favorite ? t('docs.tree.removeFromFavorites') : t('docs.tree.addToFavorites')} color={favorite ? colors.primary : muted} onPress={() => toggleFavorite.mutate({ pageId: id, favorite: !favorite, page: page.data })} />
         )}
-        <IconButton icon="more" label="Page options" color={muted} onPress={() => setMenu(pageMenu())} />
+        <IconButton icon="more" label={t('docs.tree.pageOptions')} color={muted} onPress={() => setMenu(pageMenu())} />
       </PaneHeader>
       {problem?.notice ? (
         <Text accessibilityRole="alert" className="text-[12px] mx-3 mb-1 text-muted-foreground">
@@ -316,11 +318,11 @@ export default function DocScreen() {
       {moveSheet.sheet}
       <ActionSheet
         visible={choosingBlock}
-        title="Turn into"
-        actions={(Object.keys(BLOCK_KINDS) as BlockKind[]).map((kind) => ({ label: BLOCK_KINDS[kind].label, onPress: () => run({ type: 'block', kind }) }))}
+        title={t('docs.editor.turn.into')}
+        actions={(Object.keys(BLOCK_KINDS) as BlockKind[]).map((kind) => ({ label: blockKindLabel(kind, t), onPress: () => run({ type: 'block', kind }) }))}
         onClose={() => setChoosingBlock(false)}
       />
-      <IconDialog visible={choosingIcon} title="Page icon" current={page.data?.icon ?? null} onPick={saveIcon} onClose={() => setChoosingIcon(false)} />
+      <IconDialog visible={choosingIcon} title={t('mobile.docs.pageIcon')} current={page.data?.icon ?? null} onPick={saveIcon} onClose={() => setChoosingIcon(false)} />
       <CommentsSheet pageId={id} visible={commentsOpen} onClose={() => setCommentsOpen(false)} />
     </SafeAreaView>
   )

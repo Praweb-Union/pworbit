@@ -8,22 +8,30 @@ import { Badge, FieldLabel, Note, RowIcon, SettingsCard, SettingsRow, SettingsSh
 import { relativeTime } from '../../../data/format'
 import { deliveryAnswer, deliveryState, EVENT_TYPES, mayRetry, webhookFailure, webhookSummary, type WebhookDelivery, type WebhookEventType, type WebhookSubscription } from '../../../data/webhooks-api'
 import { useRetryDelivery, useWebhookDeliveries, useWebhooks, useWebhookWrites } from '../../../hooks/webhooks'
+import { useTranslation } from '../../../i18n'
 import { useOrbit } from '../../../orbit-context'
 import { useProjects } from '../../../queries'
 import { Button, Input, Text } from '../../../ui'
 
+function pluralKey(count: number, one: string, few: string, many: string) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  return mod10 === 1 && mod100 !== 11 ? one : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? few : many
+}
+
 /** The web's Settings → Webhooks: signed task events to a URL, with each webhook's delivery log. */
 export default function WebhooksScreen() {
+  const { t } = useTranslation()
   const { workspace } = useOrbit()
   const canManage = workspace.permissions.includes('integrations.manage')
   const webhooks = useWebhooks(canManage)
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={canManage ? () => webhooks.refetch() : undefined}>
+    <SettingsShell title={t('settings.mobileData.settingsTitle')} nav={WORKSPACE_NAV} onRefresh={canManage ? () => webhooks.refetch() : undefined}>
       {canManage ? (
         <Webhooks />
       ) : (
-        <SettingsCard title="Webhooks">
-          <Text className="text-[14px] leading-[20px] text-muted-foreground">Only workspace owners and administrators can manage webhooks.</Text>
+        <SettingsCard title={t('settings.mobileData.webhooks.title')}>
+          <Text className="text-[14px] leading-[20px] text-muted-foreground">{t('settings.mobileData.webhooks.manageDenied')}</Text>
         </SettingsCard>
       )}
     </SettingsShell>
@@ -31,6 +39,7 @@ export default function WebhooksScreen() {
 }
 
 function Webhooks() {
+  const { t } = useTranslation()
   const webhooks = useWebhooks(true)
   const projectsQuery = useProjects()
   const projects = projectsQuery.data ?? []
@@ -49,41 +58,41 @@ function Webhooks() {
     setCopied(undefined)
   }
   const failed = (fallback: string) => (error: unknown) => setProblem(webhookFailure(error, fallback))
-  const status = webhooks.isPending ? 'Loading webhooks…' : webhooks.isError ? 'Webhooks could not be loaded.' : webhooks.data.length === 0 ? 'No webhooks yet.' : null
+  const status = webhooks.isPending ? t('settings.mobileData.webhooks.loading') : webhooks.isError ? t('settings.mobileData.webhooks.loadError') : webhooks.data.length === 0 ? t('settings.mobileData.webhooks.empty') : null
 
   return (
     <>
       <SettingsCard
-        title="Webhooks"
-        description="Orbit posts signed JSON to your URL when a task in a selected project is created, changed or moved to the trash. Deliveries are retried for about a day."
-        actions={<Button label="Add webhook" onPress={() => setEditing('new')} />}
+        title={t('settings.mobileData.webhooks.title')}
+        description={t('settings.mobileData.webhooks.description')}
+        actions={<Button label={t('settings.mobileData.webhooks.add')} onPress={() => setEditing('new')} />}
       >
         <View className="gap-3">
           {secret ? (
             <View accessibilityLiveRegion="polite" className="gap-2.5 rounded-lg border border-primary bg-primary/10 p-3">
-              <Text className="font-noto-semibold text-[12px] leading-[16px]">Copy the signing secret of {secret.name} now. You cannot see it again.</Text>
+              <Text className="font-noto-semibold text-[12px] leading-[16px]">{t('settings.mobileData.webhooks.copySecretNotice', { name: secret.name })}</Text>
               <View className="flex-row items-center gap-2">
                 <Text selectable className="min-w-0 flex-1 font-mono text-[12px] leading-[16px]">
                   {secret.value}
                 </Text>
                 <Button
-                  label={copied === 'copied' ? 'Copied' : 'Copy'}
+                  label={copied === 'copied' ? t('settings.mobileData.action.copied') : t('settings.mobileData.action.copy')}
                   icon="copy"
                   variant="outline"
                   onPress={() => void Clipboard.setStringAsync(secret.value).then((done) => setCopied(done ? 'copied' : 'failed'), () => setCopied('failed'))}
                 />
               </View>
-              {copied === 'failed' ? <Note error>Could not copy the secret.</Note> : null}
+              {copied === 'failed' ? <Note error>{t('settings.mobileData.webhooks.copySecretError')}</Note> : null}
             </View>
           ) : (
             <Text className="text-[14px] leading-[20px] text-muted-foreground">
-              Check each request with its <Text className="font-mono text-[13px] text-muted-foreground">webhook-signature</Text> header, as the docs on webhooks describe.
+              {t('settings.mobileData.webhooks.signatureHintBefore')}<Text className="font-mono text-[13px] text-muted-foreground">webhook-signature</Text>{t('settings.mobileData.webhooks.signatureHintAfter')}
             </Text>
           )}
           {problem ? <Note error>{problem}</Note> : null}
         </View>
       </SettingsCard>
-      <SettingsCard title="Subscriptions" flush>
+      <SettingsCard title={t('settings.mobileData.webhooks.subscriptions')} flush>
         {status ? (
           <SettingsRow first>
             {webhooks.isPending ? <Note loading>{status}</Note> : <Text className={`text-[14px] leading-[20px] ${webhooks.isError ? 'text-destructive' : 'text-foreground'}`}>{status}</Text>}
@@ -96,7 +105,7 @@ function Webhooks() {
               <View className="min-w-0 flex-1 gap-0.5">
                 <View className="flex-row flex-wrap items-center gap-2">
                   <Text className="font-noto-medium text-[13px] text-foreground">{webhook.name}</Text>
-                  {webhook.enabled ? null : <Badge label="Off" tone="secondary" />}
+                  {webhook.enabled ? null : <Badge label={t('settings.mobileData.webhooks.off')} tone="secondary" />}
                 </View>
                 <Text numberOfLines={1} className="text-[12px] text-muted-foreground/70">
                   {webhook.url}
@@ -104,48 +113,48 @@ function Webhooks() {
                 <Text className="text-[12px] text-muted-foreground/70">{webhookSummary(webhook, projectNames)}</Text>
               </View>
               <Toggle
-                label={`Send events to ${webhook.name}`}
+                label={t('settings.mobileData.webhooks.sendEventsTo', { name: webhook.name })}
                 value={webhook.enabled}
                 disabled={update.isPending}
                 onChange={(enabled) => {
                   setProblem(undefined)
-                  update.mutate({ webhookId: webhook.id, body: { enabled } }, { onError: failed('The webhook could not be changed.') })
+                  update.mutate({ webhookId: webhook.id, body: { enabled } }, { onError: failed(t('settings.mobileData.webhooks.changeError')) })
                 }}
               />
             </SettingsRow>
             {/* the web's row buttons sit beside the text; a phone row has no room, so they wrap under it */}
             <View className="flex-row flex-wrap gap-1 px-3 pb-2">
-              <Button label={openDeliveries === webhook.id ? 'Hide deliveries' : 'Deliveries'} variant="ghost" onPress={() => setOpenDeliveries(openDeliveries === webhook.id ? undefined : webhook.id)} />
-              <Button label="Edit" variant="ghost" onPress={() => setEditing(webhook)} />
+              <Button label={openDeliveries === webhook.id ? t('settings.mobileData.webhooks.hideDeliveries') : t('settings.mobileData.webhooks.deliveries')} variant="ghost" onPress={() => setOpenDeliveries(openDeliveries === webhook.id ? undefined : webhook.id)} />
+              <Button label={t('settings.mobileData.action.edit')} variant="ghost" onPress={() => setEditing(webhook)} />
               <Button
-                label="Rotate secret"
+                label={t('settings.mobileData.webhooks.rotateSecret')}
                 variant="ghost"
                 disabled={rotate.isPending}
                 onPress={() =>
                   setConfirm({
-                    title: `Rotate the secret of ${webhook.name}?`,
-                    description: 'Deliveries are signed with the new secret at once, retries included. Update your endpoint before the next event.',
-                    confirmLabel: 'Rotate',
+                    title: t('settings.mobileData.webhooks.rotateTitle', { name: webhook.name }),
+                    description: t('settings.mobileData.webhooks.rotateDescription'),
+                    confirmLabel: t('settings.mobileData.webhooks.rotate'),
                     onConfirm: () => {
                       setProblem(undefined)
-                      rotate.mutate(webhook.id, { onSuccess: (value) => showSecret(webhook.name, value), onError: failed('The secret could not be rotated.') })
+                      rotate.mutate(webhook.id, { onSuccess: (value) => showSecret(webhook.name, value), onError: failed(t('settings.mobileData.webhooks.rotateError')) })
                     },
                   })
                 }
               />
               <Button
-                label="Delete"
+                label={t('settings.mobileData.action.delete')}
                 variant="ghost"
                 disabled={remove.isPending}
                 onPress={() =>
                   setConfirm({
-                    title: `Delete ${webhook.name}?`,
-                    description: 'Pending deliveries are not sent, and the delivery log is removed.',
-                    confirmLabel: 'Delete',
+                    title: t('settings.mobileData.webhooks.deleteTitle', { name: webhook.name }),
+                    description: t('settings.mobileData.webhooks.deleteDescription'),
+                    confirmLabel: t('settings.mobileData.action.delete'),
                     danger: true,
                     onConfirm: () => {
                       setProblem(undefined)
-                      remove.mutate(webhook.id, { onError: () => setProblem('The webhook could not be deleted.') })
+                      remove.mutate(webhook.id, { onError: () => setProblem(t('settings.mobileData.webhooks.deleteError')) })
                     },
                   })
                 }
@@ -171,22 +180,24 @@ function Webhooks() {
 
 /** The web's delivery table as a list: a phone has no room for its six columns. */
 function Deliveries({ webhookId }: { webhookId: string }) {
+  const { t } = useTranslation()
   const deliveries = useWebhookDeliveries(webhookId)
   const retry = useRetryDelivery(webhookId)
   return (
     <View className="gap-2 border-t border-border bg-muted/30 px-4 py-3">
-      {deliveries.isPending ? <Note loading>Loading deliveries…</Note> : null}
-      {deliveries.isError ? <Note error>Deliveries could not be loaded.</Note> : null}
-      {deliveries.data?.length === 0 ? <Note>No deliveries in the last 30 days.</Note> : null}
+      {deliveries.isPending ? <Note loading>{t('settings.mobileData.webhooks.deliveriesLoading')}</Note> : null}
+      {deliveries.isError ? <Note error>{t('settings.mobileData.webhooks.deliveriesLoadError')}</Note> : null}
+      {deliveries.data?.length === 0 ? <Note>{t('settings.mobileData.webhooks.deliveriesEmpty')}</Note> : null}
       {deliveries.data?.map((delivery, index) => <DeliveryRow key={delivery.id} delivery={delivery} first={index === 0} retrying={retry.isPending} onRetry={() => retry.mutate(delivery.id)} />)}
-      {retry.isError ? <Note error>The delivery could not be sent again.</Note> : null}
+      {retry.isError ? <Note error>{t('settings.mobileData.webhooks.retryError')}</Note> : null}
     </View>
   )
 }
 
 function DeliveryRow({ delivery, first, retrying, onRetry }: { delivery: WebhookDelivery; first: boolean; retrying: boolean; onRetry: () => void }) {
+  const { t } = useTranslation()
   const state = deliveryState(delivery)
-  const attempts = `${delivery.attempt_count} ${delivery.attempt_count === 1 ? 'attempt' : 'attempts'}`
+  const attempts = t(pluralKey(delivery.attempt_count, 'settings.mobileData.webhooks.attemptOne', 'settings.mobileData.webhooks.attemptFew', 'settings.mobileData.webhooks.attemptMany'), { count: delivery.attempt_count })
   return (
     <View className={`flex-row items-center gap-3 border-border/60 ${first ? '' : 'border-t pt-2'}`}>
       <View className="min-w-0 flex-1 gap-1">
@@ -196,12 +207,13 @@ function DeliveryRow({ delivery, first, retrying, onRetry }: { delivery: Webhook
         </View>
         <Text className="text-[12px] leading-[16px] text-muted-foreground">{`${attempts} · ${deliveryAnswer(delivery)} · ${relativeTime(delivery.created_at)}`}</Text>
       </View>
-      {mayRetry(delivery) ? <Button label="Retry" size="sm" variant="outline" disabled={retrying} onPress={onRetry} /> : null}
+      {mayRetry(delivery) ? <Button label={t('common.retry')} size="sm" variant="outline" disabled={retrying} onPress={onRetry} /> : null}
     </View>
   )
 }
 
 function WebhookDialog({ webhook, projects, projectsLoading, onClose, onCreated }: { webhook?: WebhookSubscription; projects: { id: string; name: string }[]; projectsLoading: boolean; onClose: () => void; onCreated: (name: string, secret: string) => void }) {
+  const { t } = useTranslation()
   const { create, update } = useWebhookWrites()
   const [name, setName] = useState(webhook?.name ?? '')
   const [url, setUrl] = useState(webhook?.url ?? '')
@@ -216,7 +228,7 @@ function WebhookDialog({ webhook, projects, projectsLoading, onClose, onCreated 
     if (!ready || pending) return
     const body = { name: name.trim(), url: url.trim(), event_types: eventTypes, project_ids: projectIds, enabled }
     setError(undefined)
-    const onError = (caught: unknown) => setError(webhookFailure(caught, webhook ? 'The webhook could not be saved.' : 'The webhook could not be created.'))
+    const onError = (caught: unknown) => setError(webhookFailure(caught, webhook ? t('settings.mobileData.webhooks.saveError') : t('settings.mobileData.webhooks.createError')))
     if (webhook) {
       update.mutate({ webhookId: webhook.id, body }, { onSuccess: onClose, onError })
     } else {
@@ -233,22 +245,22 @@ function WebhookDialog({ webhook, projects, projectsLoading, onClose, onCreated 
   return (
     <Dialog
       visible
-      title={webhook ? `Edit ${webhook.name}` : 'Add webhook'}
-      description={webhook ? 'Changes apply to the next event.' : 'The signing secret is shown once, after you add the webhook.'}
+      title={webhook ? t('settings.mobileData.webhooks.editTitle', { name: webhook.name }) : t('settings.mobileData.webhooks.add')}
+      description={webhook ? t('settings.mobileData.webhooks.editDescription') : t('settings.mobileData.webhooks.addDescription')}
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
-          <Button label={webhook ? 'Save' : 'Add webhook'} disabled={pending || !ready} onPress={submit} />
+          <Button label={t('common.cancel')} variant="outline" onPress={onClose} />
+          <Button label={webhook ? t('common.save') : t('settings.mobileData.webhooks.add')} disabled={pending || !ready} onPress={submit} />
         </>
       }
     >
       <View className="gap-4">
-        <Input label="Name" required value={name} maxLength={100} onChangeText={setName} placeholder="Billing sync" autoCorrect={false} />
-        <Input label="URL" required value={url} maxLength={2048} onChangeText={setUrl} placeholder="https://example.com/orbit-webhook" keyboardType="url" autoCapitalize="none" autoCorrect={false} />
-        <View accessibilityLabel="Events" className="gap-3">
+        <Input label={t('settings.mobileData.webhooks.name')} required value={name} maxLength={100} onChangeText={setName} placeholder={t('settings.mobileData.webhooks.namePlaceholder')} autoCorrect={false} />
+        <Input label={t('settings.mobileData.webhooks.url')} required value={url} maxLength={2048} onChangeText={setUrl} placeholder="https://example.com/orbit-webhook" keyboardType="url" autoCapitalize="none" autoCorrect={false} />
+        <View accessibilityLabel={t('settings.mobileData.webhooks.events')} className="gap-3">
           <FieldLabel>
-            Events
+            {t('settings.mobileData.webhooks.events')}
             <Text className="font-noto-semibold text-primary">{'  *'}</Text>
           </FieldLabel>
           {EVENT_TYPES.map((option) => {
@@ -258,14 +270,14 @@ function WebhookDialog({ webhook, projects, projectsLoading, onClose, onCreated 
         </View>
         <View className="gap-3">
           <FieldLabel>
-            Projects
+            {t('settings.mobileData.webhooks.projects')}
             <Text className="font-noto-semibold text-primary">{'  *'}</Text>
           </FieldLabel>
-          <ProjectPicker projects={projects} selected={projectIds} onChange={setProjectIds} empty={projectsLoading ? 'Loading projects…' : projects.length ? undefined : 'This workspace has no active projects.'} />
+          <ProjectPicker projects={projects} selected={projectIds} onChange={setProjectIds} empty={projectsLoading ? t('settings.mobileData.webhooks.projectsLoading') : projects.length ? undefined : t('settings.mobileData.webhooks.noProjects')} />
         </View>
         <View className="flex-row items-center justify-between gap-3">
-          <FieldLabel>Send events</FieldLabel>
-          <Toggle label="Send events" value={enabled} onChange={setEnabled} />
+          <FieldLabel>{t('settings.mobileData.webhooks.sendEvents')}</FieldLabel>
+          <Toggle label={t('settings.mobileData.webhooks.sendEvents')} value={enabled} onChange={setEnabled} />
         </View>
         {error ? <Note error>{error}</Note> : null}
       </View>

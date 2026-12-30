@@ -11,10 +11,12 @@ import { githubPromptStatus, PULL_FILTERS, type PullFilter } from '../../../../.
 import { usePullList } from '../../../../../hooks/pulls'
 import { useProjects } from '../../../../../queries'
 import { useTheme } from '../../../../../theme'
+import { useTranslation } from '../../../../../i18n'
 import { ErrorView, IconButton, LoadingView, PaneHeader, PullRefresh, SafeAreaView, Text } from '../../../../../ui'
 
 /** The web's project pull request list: live from GitHub with the member's own account. */
 export default function ProjectPullsScreen() {
+  const { t } = useTranslation()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { colors } = useTheme()
   const project = useProjects().data?.find((item) => item.id === id)
@@ -27,9 +29,9 @@ export default function ProjectPullsScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back" color={colors.mutedForeground} onPress={() => router.back()} />
+        <IconButton icon="back" label={t('tasks.mobile.back')} color={colors.mutedForeground} onPress={() => router.back()} />
         <Text numberOfLines={1} className="flex-1 font-noto-semibold text-[14px]">
-          {project ? `${project.name} · Pull requests` : 'Pull requests'}
+          {project ? t('tasks.mobile.projectPulls', { name: project.name }) : t('tasks.mobile.pullRequests')}
         </Text>
       </PaneHeader>
       <View>
@@ -71,6 +73,7 @@ export default function ProjectPullsScreen() {
 }
 
 function PullRow({ item }: { item: GithubPullSummary }) {
+  const { t } = useTranslation()
   const [owner = '', repo = ''] = item.repository.split('/')
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`${item.title} #${item.number}`} onPress={() => router.push(pullRoute({ owner, repo, number: item.number }) as never)} className="gap-1.5 border-b border-border px-4 py-3 active:bg-muted">
@@ -84,7 +87,7 @@ function PullRow({ item }: { item: GithubPullSummary }) {
         <GithubAvatar actor={item.author} size={16} />
         <Text className="text-[12px] text-muted-foreground">
           #{item.number} · {item.author.login} · {relativeAgo(new Date(item.updated_at).toISOString())}
-          {item.comments > 0 ? ` · ${item.comments} comments` : ''}
+          {item.comments > 0 ? t('tasks.mobile.commentCountSuffix', { count: item.comments }) : ''}
         </Text>
       </View>
     </Pressable>

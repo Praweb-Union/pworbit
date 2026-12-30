@@ -14,6 +14,7 @@ import { useCreateView, useUpdateView, type SavedView } from '../api/views'
 import { useOpenKey } from '../useOpenKey'
 import { defaultViewState, type ViewState } from '../viewState'
 import { VIEW_COLORS, VIEW_ICONS, VIEW_ICON_NAMES, ViewIcon } from './ViewIcon'
+import { useTranslation } from '@/lib/i18n'
 
 export type SaveViewMode = 'create' | 'save_as_new' | 'duplicate' | 'edit'
 type Visibility = 'personal' | 'workspace'
@@ -32,13 +33,23 @@ export interface SaveViewDialogProps {
   instant?: boolean
 }
 
-const TITLE: Record<SaveViewMode, string> = { create: 'Save view', save_as_new: 'Save as new view', duplicate: 'Duplicate view', edit: 'Edit view' }
-const SUBMIT: Record<SaveViewMode, string> = { create: 'Save view', save_as_new: 'Save as new view', duplicate: 'Duplicate view', edit: 'Save changes' }
+const TITLE: Record<SaveViewMode, string> = {
+  create: 'tasks.views.saveView.title.create',
+  save_as_new: 'tasks.views.saveView.title.save_as_new',
+  duplicate: 'tasks.views.saveView.title.duplicate',
+  edit: 'tasks.views.saveView.title.edit',
+}
+const SUBMIT: Record<SaveViewMode, string> = {
+  create: 'tasks.views.saveView.submit.create',
+  save_as_new: 'tasks.views.saveView.submit.save_as_new',
+  duplicate: 'tasks.views.saveView.submit.duplicate',
+  edit: 'tasks.views.saveView.submit.edit',
+}
 const DESCRIPTION: Record<SaveViewMode, string> = {
-  create: 'Save these filters and display options as a view.',
-  save_as_new: 'Save your changes as a new view. The original stays as it is.',
-  duplicate: 'Copy this view with its saved filters and display options.',
-  edit: 'Rename this view and choose who can see it.',
+  create: 'tasks.views.saveView.descriptionText.create',
+  save_as_new: 'tasks.views.saveView.descriptionText.save_as_new',
+  duplicate: 'tasks.views.saveView.descriptionText.duplicate',
+  edit: 'tasks.views.saveView.descriptionText.edit',
 }
 
 export function SaveViewDialog({ open, onOpenChange, instant = false, ...form }: SaveViewDialogProps) {
@@ -67,11 +78,12 @@ export function SaveViewDialog({ open, onOpenChange, instant = false, ...form }:
 type SaveViewFormProps = Omit<SaveViewDialogProps, 'open' | 'onOpenChange' | 'instant'> & { onClose: () => void }
 
 function SaveViewForm({ mode, workspaceId, state, view, onSaved, onClose }: SaveViewFormProps) {
+  const { t } = useTranslation()
   const nameId = useId()
   const descriptionId = useId()
   const createView = useCreateView(workspaceId)
   const updateView = useUpdateView(workspaceId)
-  const [name, setName] = useState(() => (!view || mode === 'create' ? '' : mode === 'edit' ? view.name : `${view.name} (copy)`))
+  const [name, setName] = useState(() => (!view || mode === 'create' ? '' : mode === 'edit' ? view.name : t('tasks.views.saveView.copyName', { name: view.name })))
   const [description, setDescription] = useState(() => (view && mode !== 'create' ? view.description : ''))
   const [icon, setIcon] = useState<string | null>(() => view?.icon ?? null)
   const [color, setColor] = useState<string | null>(() => view?.color ?? null)
@@ -80,12 +92,13 @@ function SaveViewForm({ mode, workspaceId, state, view, onSaved, onClose }: Save
   const [pickerOpen, setPickerOpen] = useState(false)
   const canChangeVisibility = mode !== 'edit' || (view?.can_change_visibility ?? false)
   const pending = createView.isPending || updateView.isPending
+  const emptyNameError = t('tasks.views.saveView.enterName')
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const trimmed = name.trim()
     if (!trimmed) {
-      setError('Enter a name.')
+      setError(emptyNameError)
       return
     }
     setError(null)
@@ -107,25 +120,25 @@ function SaveViewForm({ mode, workspaceId, state, view, onSaved, onClose }: Save
       onSaved(saved)
       onClose()
     } catch (caught) {
-      if (caught instanceof ApiProblem && caught.status === 409) setError('This view changed since you opened it. Reopen it to see the latest version.')
-      else setError(caught instanceof ApiProblem ? caught.detail : "Orbit couldn't save the view. Try again.")
+      if (caught instanceof ApiProblem && caught.status === 409) setError(t('tasks.views.saveView.conflict'))
+      else setError(caught instanceof ApiProblem ? caught.detail : t('tasks.views.saveView.failed'))
     }
   }
 
   return (
     <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
       <DialogHeader>
-        <DialogTitle>{TITLE[mode]}</DialogTitle>
-        <DialogDescription>{DESCRIPTION[mode]}</DialogDescription>
+        <DialogTitle>{t(TITLE[mode])}</DialogTitle>
+        <DialogDescription>{t(DESCRIPTION[mode])}</DialogDescription>
       </DialogHeader>
       <Field>
-        <FieldLabel htmlFor={nameId}>Name</FieldLabel>
+        <FieldLabel htmlFor={nameId}>{t('tasks.views.saveView.name')}</FieldLabel>
         <div className="flex items-center gap-2">
           <Popover open={pickerOpen} onOpenChange={setPickerOpen} modal={false}>
-            <Tip label="Icon and color">
+            <Tip label={t('tasks.views.saveView.iconAndColor')}>
               <PopoverTrigger
                 render={
-                  <Button type="button" variant="outline" size="icon" aria-label="Choose icon and color">
+                  <Button type="button" variant="outline" size="icon" aria-label={t('tasks.views.saveView.chooseIconAndColor')}>
                     <ViewIcon icon={icon} color={color} />
                   </Button>
                 }
@@ -134,7 +147,7 @@ function SaveViewForm({ mode, workspaceId, state, view, onSaved, onClose }: Save
             {pickerOpen ? (
               <PopoverContent align="start" className="w-64 gap-3 p-3">
                 <ToggleGroup
-                  aria-label="Icon"
+                  aria-label={t('tasks.views.saveView.icon')}
                   size="sm"
                   spacing={1}
                   className="grid w-full grid-cols-7"
@@ -147,17 +160,17 @@ function SaveViewForm({ mode, workspaceId, state, view, onSaved, onClose }: Save
                   {VIEW_ICON_NAMES.map((key) => {
                     const Icon = VIEW_ICONS[key].icon
                     return (
-                      <ToggleGroupItem key={key} value={key} aria-label={`${VIEW_ICONS[key].label} icon`} className="px-0 text-muted-foreground aria-pressed:text-foreground">
+                      <ToggleGroupItem key={key} value={key} aria-label={t('tasks.views.saveView.iconAria', { icon: VIEW_ICONS[key].label })} className="px-0 text-muted-foreground aria-pressed:text-foreground">
                         <Icon aria-hidden="true" />
                       </ToggleGroupItem>
                     )
                   })}
                 </ToggleGroup>
-                <div role="group" aria-label="Color" className="flex flex-wrap items-center gap-1.5">
+                <div role="group" aria-label={t('tasks.views.saveView.color')} className="flex flex-wrap items-center gap-1.5">
                   {VIEW_COLORS.map((swatch) => (
                     <ColorSwatch key={swatch.value} size="sm" color={swatch.value} aria-label={swatch.name} aria-pressed={color === swatch.value} onClick={() => setColor(swatch.value)} />
                   ))}
-                  <ColorSwatch size="sm" color={null} aria-label="No color" aria-pressed={color === null} onClick={() => setColor(null)} />
+                  <ColorSwatch size="sm" color={null} aria-label={t('tasks.views.saveView.noColor')} aria-pressed={color === null} onClick={() => setColor(null)} />
                 </div>
               </PopoverContent>
             ) : null}
@@ -167,22 +180,22 @@ function SaveViewForm({ mode, workspaceId, state, view, onSaved, onClose }: Save
             autoFocus
             maxLength={80}
             value={name}
-            placeholder="Launch blockers"
-            aria-invalid={error === 'Enter a name.' || undefined}
+            placeholder={t('tasks.views.saveView.namePlaceholder')}
+            aria-invalid={error === emptyNameError || undefined}
             onChange={(event) => setName(event.target.value)}
             className="flex-1"
           />
         </div>
       </Field>
       <Field>
-        <FieldLabel htmlFor={descriptionId}>Description</FieldLabel>
-        <Textarea id={descriptionId} rows={2} maxLength={500} value={description} placeholder="Optional" onChange={(event) => setDescription(event.target.value)} />
+        <FieldLabel htmlFor={descriptionId}>{t('tasks.views.saveView.description')}</FieldLabel>
+        <Textarea id={descriptionId} rows={2} maxLength={500} value={description} placeholder={t('tasks.views.saveView.optional')} onChange={(event) => setDescription(event.target.value)} />
       </Field>
       {canChangeVisibility ? (
         <div className="grid gap-2">
-          <span className="text-sm font-medium">Visibility</span>
+          <span className="text-sm font-medium">{t('tasks.views.saveView.visibility')}</span>
           <ToggleGroup
-            aria-label="Visibility"
+            aria-label={t('tasks.views.saveView.visibility')}
             variant="outline"
             className="w-full"
             value={[visibility]}
@@ -193,21 +206,21 @@ function SaveViewForm({ mode, workspaceId, state, view, onSaved, onClose }: Save
           >
             <ToggleGroupItem value="personal" className="flex-1 gap-1.5">
               <Lock className="size-3.5" aria-hidden="true" />
-              Only me
+              {t('tasks.views.saveView.onlyMe')}
             </ToggleGroupItem>
             <ToggleGroupItem value="workspace" className="flex-1 gap-1.5">
               <People className="size-3.5" aria-hidden="true" />
-              Workspace
+              {t('tasks.views.saveView.workspace')}
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">Only the owner can change who sees this view.</p>
+        <p className="text-xs text-muted-foreground">{t('tasks.views.saveView.onlyOwner')}</p>
       )}
       {error ? <FieldError>{error}</FieldError> : null}
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-        <Button type="submit" disabled={pending}>{pending ? 'Saving…' : SUBMIT[mode]}</Button>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('tasks.views.cancel')}</DialogClose>
+        <Button type="submit" disabled={pending}>{pending ? t('tasks.views.saveView.saving') : t(SUBMIT[mode])}</Button>
       </DialogFooter>
     </form>
   )

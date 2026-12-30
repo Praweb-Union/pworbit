@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { OptionalTaskProperty, WorkspaceRecord } from '@orbit/api/generated/types.gen'
 import { showsTaskProperty } from '@orbit/api/taskProperties'
 import { Calendar, Category, Danger, DocumentText, Flag, Hierarchy, Link2, Lock, Setting2 as Settings, Tag, TaskSquare } from 'reicon-react'
+import { i18n } from '@/lib/i18n'
 
 export type ProjectSettingsSection = 'general' | 'access' | 'statuses' | 'labels' | 'fields' | 'sub-issues' | 'milestones' | 'cycles' | 'docs' | 'github' | 'danger-zone'
 
@@ -14,38 +15,38 @@ export interface ProjectSettingsGroup {
 /** The project settings pages, grouped as the sidebar shows them. */
 const PROJECT_SETTINGS_GROUPS: ProjectSettingsGroup[] = [
   {
-    label: 'Project',
+    get label() { return i18n.t('tasks.project.nav.groups.project') },
     items: [
-      { section: 'general', label: 'General', icon: Settings },
-      { section: 'access', label: 'Access', icon: Lock },
+      { section: 'general', get label() { return i18n.t('tasks.project.nav.general') }, icon: Settings },
+      { section: 'access', get label() { return i18n.t('tasks.project.nav.access') }, icon: Lock },
     ],
   },
   {
-    label: 'Workflow',
+    get label() { return i18n.t('tasks.project.nav.groups.workflow') },
     items: [
-      { section: 'statuses', label: 'Statuses', icon: Category },
-      { section: 'labels', label: 'Labels', icon: Tag },
-      { section: 'fields', label: 'Fields', icon: TaskSquare },
-      { section: 'sub-issues', label: 'Sub-issues', icon: Hierarchy },
+      { section: 'statuses', get label() { return i18n.t('tasks.project.nav.statuses') }, icon: Category },
+      { section: 'labels', get label() { return i18n.t('tasks.project.nav.labels') }, icon: Tag },
+      { section: 'fields', get label() { return i18n.t('tasks.project.nav.fields') }, icon: TaskSquare },
+      { section: 'sub-issues', get label() { return i18n.t('tasks.project.nav.subIssues') }, icon: Hierarchy },
     ],
   },
   {
-    label: 'Planning',
+    get label() { return i18n.t('tasks.project.nav.groups.planning') },
     items: [
-      { section: 'milestones', label: 'Milestones', icon: Flag, property: 'milestone' },
-      { section: 'cycles', label: 'Cycles', icon: Calendar, property: 'cycle' },
+      { section: 'milestones', get label() { return i18n.t('tasks.project.nav.milestones') }, icon: Flag, property: 'milestone' },
+      { section: 'cycles', get label() { return i18n.t('tasks.project.nav.cycles') }, icon: Calendar, property: 'cycle' },
     ],
   },
   {
-    label: 'Integrations',
+    get label() { return i18n.t('tasks.project.nav.groups.integrations') },
     items: [
-      { section: 'docs', label: 'Docs', icon: DocumentText },
-      { section: 'github', label: 'GitHub', icon: Link2 },
+      { section: 'docs', get label() { return i18n.t('tasks.project.nav.docs') }, icon: DocumentText },
+      { section: 'github', get label() { return i18n.t('tasks.project.nav.github') }, icon: Link2 },
     ],
   },
   {
-    label: 'Advanced',
-    items: [{ section: 'danger-zone', label: 'Danger zone', icon: Danger }],
+    get label() { return i18n.t('tasks.project.nav.groups.advanced') },
+    items: [{ section: 'danger-zone', get label() { return i18n.t('tasks.project.nav.dangerZone') }, icon: Danger }],
   },
 ]
 

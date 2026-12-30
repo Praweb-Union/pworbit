@@ -8,6 +8,7 @@ import { alpha, useTheme } from '../theme'
 import { Button, Icon, Input, PickerSheet, Text } from '../ui'
 import { Emoji, EmojiPicker } from './chat/EmojiPicker'
 import { Dialog } from './settings/Dialog'
+import { useTranslation } from '../i18n'
 
 const formatEnd = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -16,6 +17,7 @@ const formatEnd = (iso: string) => new Date(iso).toLocaleString(undefined, { dat
  * presence stays as it is. Callers mount it while it is open; a failure keeps it open with what was typed.
  */
 export function CustomStatusSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const status = useOwnStatus()
   const setStatus = useSetStatus({ alertOnError: false })
@@ -35,25 +37,41 @@ export function CustomStatusSheet({ onClose }: { onClose: () => void }) {
   const close = () => {
     if (!busy) onClose()
   }
+  const clearAfterLabel = (value: ClearAfter) => {
+    switch (value) {
+      case 'keep':
+        return t('chat.mobile.clearKeep', { date: formatEnd(status.expiresAt ?? '') })
+      case 'never':
+        return t('chat.mobile.clearNever')
+      case '30m':
+        return t('chat.mobile.clear30m')
+      case '1h':
+        return t('chat.mobile.clear1h')
+      case '4h':
+        return t('chat.mobile.clear4h')
+      case 'today':
+        return t('chat.mobile.clearToday')
+    }
+  }
 
   return (
     <Dialog
       visible
-      title="Custom status"
+      title={t('chat.mobile.customStatus')}
       onClose={close}
       footer={
         <>
-          <Button label="Clear status" variant="outline" disabled={!hadCustom || busy} onPress={() => save(withoutCustomStatus(status))} />
-          <Button label="Save" loading={busy} disabled={busy || !canSaveCustomStatus(status, emoji, text)} onPress={() => save(customStatusBody(status, emoji, text, clearAfter))} />
+          <Button label={t('chat.mobile.clearStatus')} variant="outline" disabled={!hadCustom || busy} onPress={() => save(withoutCustomStatus(status))} />
+          <Button label={t('chat.mobile.save')} loading={busy} disabled={busy || !canSaveCustomStatus(status, emoji, text)} onPress={() => save(customStatusBody(status, emoji, text, clearAfter))} />
         </>
       }
     >
       <View className="gap-2">
-        <Text className="font-noto-medium text-[14px] leading-[19.25px]">Status</Text>
+        <Text className="font-noto-medium text-[14px] leading-[19.25px]">{t('chat.mobile.status')}</Text>
         <View className="flex-row items-center gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={emoji ? 'Change emoji' : 'Add emoji'}
+            accessibilityLabel={emoji ? t('chat.mobile.changeEmoji') : t('chat.mobile.addEmoji')}
             onPress={() => setPicking('emoji')}
             className="size-8 items-center justify-center rounded-lg border border-input active:bg-muted dark:bg-input/30"
           >
@@ -61,10 +79,10 @@ export function CustomStatusSheet({ onClose }: { onClose: () => void }) {
           </Pressable>
           <View className="min-w-0 flex-1">
             <Input
-              accessibilityLabel="Status"
+              accessibilityLabel={t('chat.mobile.status')}
               autoFocus
               maxLength={100}
-              placeholder="What's your status?"
+              placeholder={t('chat.mobile.statusPlaceholder')}
               value={text}
               onChangeText={setText}
               returnKeyType="done"
@@ -73,21 +91,21 @@ export function CustomStatusSheet({ onClose }: { onClose: () => void }) {
         </View>
         {emoji ? (
           <View className="items-start">
-            <Button label="Remove emoji" variant="ghost" size="xs" muted onPress={() => setEmoji(null)} />
+            <Button label={t('chat.mobile.removeEmoji')} variant="ghost" size="xs" muted onPress={() => setEmoji(null)} />
           </View>
         ) : null}
       </View>
 
       <View className="gap-2">
-        <Text className="font-noto-medium text-[14px] leading-[19.25px]">Clear after</Text>
+        <Text className="font-noto-medium text-[14px] leading-[19.25px]">{t('chat.mobile.clearAfter')}</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Clear after: ${options.find((option) => option.value === clearAfter)?.label ?? ''}`}
+          accessibilityLabel={t('chat.mobile.clearAfterValue', { value: clearAfterLabel(clearAfter) })}
           onPress={() => setPicking('clear-after')}
           className="min-h-8 flex-row items-center gap-2 rounded-lg border border-input px-2.5 active:bg-muted dark:bg-input/30"
         >
           <Text numberOfLines={1} className="flex-1 text-[14px]">
-            {options.find((option) => option.value === clearAfter)?.label}
+            {clearAfterLabel(clearAfter)}
           </Text>
           <Icon name="chevronDown" size={14} color={alpha(colors.mutedForeground, 0.7)} />
         </Pressable>
@@ -95,7 +113,7 @@ export function CustomStatusSheet({ onClose }: { onClose: () => void }) {
 
       {setStatus.isError ? (
         <Text accessibilityRole="alert" className="text-[13px] leading-[19px] text-destructive">
-          {`Could not update your status. ${errorMessage(setStatus.error)}`}
+          {t('chat.mobile.statusUpdateError', { error: errorMessage(setStatus.error) })}
         </Text>
       ) : null}
 
@@ -109,8 +127,8 @@ export function CustomStatusSheet({ onClose }: { onClose: () => void }) {
       />
       <PickerSheet
         visible={picking === 'clear-after'}
-        title="Clear after"
-        options={options.map((option) => ({ key: option.value, label: option.label, selected: option.value === clearAfter }))}
+        title={t('chat.mobile.clearAfter')}
+        options={options.map((option) => ({ key: option.value, label: clearAfterLabel(option.value), selected: option.value === clearAfter }))}
         onSelect={(key) => {
           setClearAfter(key as ClearAfter)
           setPicking(null)

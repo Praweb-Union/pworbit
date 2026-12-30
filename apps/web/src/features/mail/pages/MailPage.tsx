@@ -36,26 +36,27 @@ import {
   type MailView,
 } from '@/features/mail/mailLib'
 import { useCommand } from '@/shortcuts/useCommand'
+import { useTranslation } from '@/lib/i18n'
 
 /** `POST threads/bulk` takes at most this many ids. */
 const BULK_LIMIT = 100
 
-const EMPTY_FOLDER: Record<ListFolder, { title: string; description: string }> = {
-  inbox: { title: 'You are all caught up', description: 'New mail shows up here.' },
-  archive: { title: 'Nothing archived', description: 'Archived conversations show up here. Press E to archive one.' },
-  spam: { title: 'No spam', description: 'Mail that fails authentication lands here.' },
-  trash: { title: 'Trash is empty', description: 'Conversations in the trash are deleted for good after 30 days.' },
-  drafts: { title: 'No drafts', description: 'Drafts you start show up here.' },
-  sent: { title: 'Nothing sent', description: 'Mail you send shows up here.' },
-  scheduled: { title: 'Nothing scheduled', description: 'Mail you schedule shows up here until it goes.' },
-  outbox: { title: 'Outbox is empty', description: 'Mail that is waiting to go shows up here.' },
+const EMPTY_FOLDER: Record<ListFolder, { titleKey: string; descriptionKey: string }> = {
+  inbox: { titleKey: 'mail.web.page.empty.inbox.title', descriptionKey: 'mail.web.page.empty.inbox.description' },
+  archive: { titleKey: 'mail.web.page.empty.archive.title', descriptionKey: 'mail.web.page.empty.archive.description' },
+  spam: { titleKey: 'mail.web.page.empty.spam.title', descriptionKey: 'mail.web.page.empty.spam.description' },
+  trash: { titleKey: 'mail.web.page.empty.trash.title', descriptionKey: 'mail.web.page.empty.trash.description' },
+  drafts: { titleKey: 'mail.web.page.empty.drafts.title', descriptionKey: 'mail.web.page.empty.drafts.description' },
+  sent: { titleKey: 'mail.web.page.empty.sent.title', descriptionKey: 'mail.web.page.empty.sent.description' },
+  scheduled: { titleKey: 'mail.web.page.empty.scheduled.title', descriptionKey: 'mail.web.page.empty.scheduled.description' },
+  outbox: { titleKey: 'mail.web.page.empty.outbox.title', descriptionKey: 'mail.web.page.empty.outbox.description' },
 }
 
 /** The reading pane of the Drafts, Scheduled and Outbox folders, which open no thread. */
-const SEND_PANE: Record<'drafts' | 'scheduled' | 'outbox', { title: string; description: string }> = {
-  drafts: { title: 'Select a draft', description: 'It opens in a window, where you keep writing.' },
-  scheduled: { title: 'Scheduled mail', description: 'Each message goes at its time. Cancel send brings it back as a draft.' },
-  outbox: { title: 'Outbox', description: 'Messages wait here during their undo time, over a send limit, or when something stops them.' },
+const SEND_PANE: Record<'drafts' | 'scheduled' | 'outbox', { titleKey: string; descriptionKey: string }> = {
+  drafts: { titleKey: 'mail.web.page.sendPane.drafts.title', descriptionKey: 'mail.web.page.sendPane.drafts.description' },
+  scheduled: { titleKey: 'mail.web.page.sendPane.scheduled.title', descriptionKey: 'mail.web.page.sendPane.scheduled.description' },
+  outbox: { titleKey: 'mail.web.page.sendPane.outbox.title', descriptionKey: 'mail.web.page.sendPane.outbox.description' },
 }
 
 /** `/mail/*`: the mail client (spec §8.3, §9.1). */
@@ -67,6 +68,7 @@ export function MailPage() {
 }
 
 function MailApp({ view, threadId }: { view: MailView; threadId: string | null }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const query = view.kind === 'search' ? (searchParams.get('q') ?? '') : ''
@@ -166,7 +168,7 @@ function MailApp({ view, threadId }: { view: MailView; threadId: string | null }
 
   const apply = (items: MailThreadSummary[], change: ThreadChange, leaves: boolean) => {
     if (items.length === 0) return
-    const onError = (error: Error) => toast.error(problemText(error, 'The change could not be saved.'))
+    const onError = (error: Error) => toast.error(problemText(error, t('mail.web.page.changeFailed')))
     const ids = items.map((thread) => thread.id)
     if (ids.length === 1) update.mutate({ threadId: ids[0], change }, { onError })
     else for (let start = 0; start < ids.length; start += BULK_LIMIT) bulk.mutate({ threadIds: ids.slice(start, start + BULK_LIMIT), change }, { onError })
@@ -293,7 +295,7 @@ function MailApp({ view, threadId }: { view: MailView; threadId: string | null }
     const index = threads.findIndex((thread) => thread.id === threadId)
     const next = index < 0 ? undefined : (threads[index + 1] ?? threads[index - 1])
     if (openThread) apply([openThread], { folder: 'archive' }, false)
-    else update.mutate({ threadId, change: { folder: 'archive' } }, { onError: (error) => toast.error(problemText(error, 'The change could not be saved.')) })
+    else update.mutate({ threadId, change: { folder: 'archive' } }, { onError: (error) => toast.error(problemText(error, t('mail.web.page.changeFailed'))) })
     if (next) open(next.id)
     else close()
   })
@@ -304,25 +306,43 @@ function MailApp({ view, threadId }: { view: MailView; threadId: string | null }
   const title =
     view.kind === 'folder'
       ? view.mailboxId
-        ? `${mailboxName(view.mailboxId) ?? 'Mailbox'} · ${folderLabel(view.folder)}`
+        ? t('mail.web.page.mailboxTitle', {
+            mailbox: mailboxName(view.mailboxId) ?? t('mail.web.page.mailboxFallback'),
+            folder: folderLabel(view.folder),
+          })
         : folderLabel(view.folder)
       : view.kind === 'label'
-        ? (labelsById.get(view.labelId)?.name ?? 'Label')
+        ? (labelsById.get(view.labelId)?.name ?? t('mail.web.page.labelFallback'))
         : view.kind === 'starred'
-          ? 'Starred'
-          : 'Search'
+          ? t('mail.web.folders.starred')
+          : t('mail.web.page.searchTitle')
   const icon = view.kind === 'folder' ? (FOLDERS.find((entry) => entry.folder === view.folder)?.icon ?? Mail) : view.kind === 'label' ? Tag : view.kind === 'starred' ? Star : SearchNormal
   const empty = unreadOnly
-    ? { title: 'No unread conversations', description: 'You have read everything here.' }
+    ? {
+        title: t('mail.web.page.empty.unread.title'),
+        description: t('mail.web.page.empty.unread.description'),
+      }
     : view.kind === 'folder'
-      ? EMPTY_FOLDER[view.folder]
+      ? { title: t(EMPTY_FOLDER[view.folder].titleKey), description: t(EMPTY_FOLDER[view.folder].descriptionKey) }
       : view.kind === 'label'
-        ? { title: 'No conversations with this label', description: 'Press L in a conversation to add a label.' }
+        ? {
+            title: t('mail.web.page.empty.label.title'),
+            description: t('mail.web.page.empty.label.description'),
+          }
         : view.kind === 'starred'
-          ? { title: 'No starred conversations', description: 'Press S to star a conversation.' }
+          ? {
+              title: t('mail.web.page.empty.starred.title'),
+              description: t('mail.web.page.empty.starred.description'),
+            }
           : query
-            ? { title: 'No results', description: 'Try other words, or fewer operators.' }
-            : { title: 'Search your mail', description: 'Type words, or click the search box to see the filters, such as from: and has:attachment.' }
+            ? {
+                title: t('mail.web.page.empty.noResults.title'),
+                description: t('mail.web.page.empty.noResults.description'),
+              }
+            : {
+                title: t('mail.web.page.empty.searchHint.title'),
+                description: t('mail.web.page.empty.searchHint.description'),
+              }
 
   // no mailbox to read: an admin sets mail up, a member asks for a mailbox
   if (me.data && mailboxes.length === 0) {
@@ -331,12 +351,16 @@ function MailApp({ view, threadId }: { view: MailView; threadId: string | null }
         {me.data.can_manage ? (
           <MailEmptyState
             icon={Mail}
-            title="Set up mail"
-            description="Add a domain and create mailboxes, and mail for your team arrives here."
-            action={<Button onClick={() => navigate('/settings/mail/domains')}>Set up mail</Button>}
+            title={t('mail.web.page.setup.title')}
+            description={t('mail.web.page.setup.description')}
+            action={<Button onClick={() => navigate('/settings/mail/domains')}>{t('mail.web.page.setup.title')}</Button>}
           />
         ) : (
-          <MailEmptyState icon={Mail} title="No mailbox yet" description="Ask an admin for a mailbox." />
+          <MailEmptyState
+            icon={Mail}
+            title={t('mail.web.page.noMailbox.title')}
+            description={t('mail.web.page.noMailbox.description')}
+          />
         )}
       </div>
     )
@@ -362,32 +386,49 @@ function MailApp({ view, threadId }: { view: MailView; threadId: string | null }
   const bulkBar =
     selected.size > 0 ? (
       <PaneHeader data-slot="mail-bulk-bar">
-        <Tip label="Clear the selection" side="bottom">
-          <Button variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Clear the selection" onClick={() => setSelected(new Set())}>
+        <Tip label={t('mail.web.page.clearSelection')} side="bottom">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground/70"
+            aria-label={t('mail.web.page.clearSelection')}
+            onClick={() => setSelected(new Set())}
+          >
             <Xmark className="size-4" />
           </Button>
         </Tip>
-        <span className="text-[0.8125rem] font-semibold">{selected.size} selected</span>
+        <span className="text-[0.8125rem] font-semibold">{t('mail.web.page.selected', { count: selected.size })}</span>
         <span className="flex-1" />
-        <BulkButton label={all(picked, 'archive') ? 'Move to inbox' : 'Archive'} onClick={() => archive(picked)}>
+        <BulkButton
+          label={all(picked, 'archive') ? t('mail.web.actions.moveToInbox') : t('mail.web.actions.archive')}
+          onClick={() => archive(picked)}
+        >
           {all(picked, 'archive') ? <DirectInbox className="size-4" /> : <Archive className="size-4" />}
         </BulkButton>
-        <BulkButton label={all(picked, 'spam') ? 'Not spam' : 'Report spam'} onClick={() => spam(picked)}>
+        <BulkButton
+          label={all(picked, 'spam') ? t('mail.web.actions.notSpam') : t('mail.web.actions.reportSpam')}
+          onClick={() => spam(picked)}
+        >
           <ShieldCross className="size-4" />
         </BulkButton>
         {all(picked, 'trash') ? (
-          <BulkButton label="Restore" onClick={() => restore(picked)}>
+          <BulkButton label={t('mail.web.actions.restore')} onClick={() => restore(picked)}>
             <Undo className="size-4" />
           </BulkButton>
         ) : (
-          <BulkButton label="Move to trash" onClick={() => trash(picked)}>
+          <BulkButton label={t('mail.web.actions.moveToTrash')} onClick={() => trash(picked)}>
             <Trash className="size-4" />
           </BulkButton>
         )}
-        <BulkButton label={picked.some((thread) => thread.unread) ? 'Mark as read' : 'Mark as unread'} onClick={() => toggleRead(picked)}>
+        <BulkButton
+          label={
+            picked.some((thread) => thread.unread) ? t('mail.web.actions.markAsRead') : t('mail.web.actions.markAsUnread')
+          }
+          onClick={() => toggleRead(picked)}
+        >
           <Mail className="size-4" />
         </BulkButton>
-        <BulkButton label="Star" onClick={() => star(picked)}>
+        <BulkButton label={t('mail.web.actions.star')} onClick={() => star(picked)}>
           <Star className="size-4" />
         </BulkButton>
         <LabelMenu
@@ -488,7 +529,11 @@ function MailApp({ view, threadId }: { view: MailView; threadId: string | null }
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
             {sendView ? (
-              <MailEmptyState icon={Mail} {...SEND_PANE[sendView]} />
+              <MailEmptyState
+                icon={Mail}
+                title={t(SEND_PANE[sendView].titleKey)}
+                description={t(SEND_PANE[sendView].descriptionKey)}
+              />
             ) : (
               <MailIdlePane unread={unreadCount} inbox={view.kind === 'folder' && view.folder === 'inbox'} />
             )}

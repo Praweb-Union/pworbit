@@ -11,12 +11,14 @@ import { errorMessage } from '../../../../session-context'
 import { alpha, useTheme } from '../../../../theme'
 import { Button, EmptyState, ErrorView, Icon, IconButton, LoadingView, PaneHeader, PullRefresh, SafeAreaView, Text } from '../../../../ui'
 import { TextInput } from '../../../../ui/scaled'
+import { useTranslation } from '../../../../i18n'
 
 /**
  * The web's docs Trash: pages trashed directly (their sub-pages come back with them), newest first, with Restore and
  * Delete forever for the pages the server marks `can_purge`. A row opens the page's read-only preview.
  */
 export default function DocsTrashScreen() {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const trash = usePageTrash()
   const teamspaces = useTeamspaces()
@@ -27,39 +29,39 @@ export default function DocsTrashScreen() {
   const busy = restore.isPending || purge.isPending || empty.isPending
   const failure = restore.error ?? purge.error ?? empty.error
   const purgeable = (trash.data ?? []).filter((page) => page.can_purge).length
-  const plural = (count: number) => `${count} page${count === 1 ? '' : 's'}`
+  const pagesLabel = (count: number) => t('docs.trash.pages', { count })
   const requestEmpty = () => {
     const kept = (trash.data?.length ?? 0) - purgeable
     setConfirm({
-      title: 'Empty trash?',
+      title: t('docs.trash.emptyTitle'),
       description:
-        `${plural(purgeable)} and the sub-pages trashed with them will be deleted forever. This can’t be undone.` +
-        (kept > 0 ? ` ${plural(kept)} in teamspaces stay: only workspace owners and admins can delete those.` : ''),
-      confirmLabel: 'Empty trash',
+        t('docs.trash.emptyDesc', { pages: pagesLabel(purgeable) }) +
+        (kept > 0 ? ` ${t('docs.trash.emptyKept', { pages: pagesLabel(kept) })}` : ''),
+      confirmLabel: t('docs.trash.emptyConfirm'),
       danger: true,
       onConfirm: () => empty.mutate(),
     })
   }
   const isPrivate = (page: TrashedPage) => page.private || !page.teamspace_id
-  const spaceOf = (page: TrashedPage) => (isPrivate(page) ? 'Private' : (teamspaces.data?.find((item) => item.id === page.teamspace_id)?.name ?? 'Teamspace'))
+  const spaceOf = (page: TrashedPage) => (isPrivate(page) ? t('docs.common.private') : (teamspaces.data?.find((item) => item.id === page.teamspace_id)?.name ?? t('docs.common.teamspace')))
 
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back to docs" color={alpha(colors.mutedForeground, 0.7)} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/docs'))} />
+        <IconButton icon="back" label={t('docs.common.backToDocs')} color={alpha(colors.mutedForeground, 0.7)} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/docs'))} />
         <Text numberOfLines={1} className="font-noto-semibold text-[13px] flex-1 min-w-0">
-          Trash
+          {t('docs.common.trash')}
         </Text>
         {purgeable > 0 ? (
           // the web's ghost `sm` button with `text-destructive`
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Empty trash"
+            accessibilityLabel={t('docs.trash.emptyConfirm')}
             disabled={busy}
             onPress={requestEmpty}
             className={`h-7 flex-row items-center rounded-md px-2.5 active:bg-muted dark:active:bg-muted/50 ${busy ? 'opacity-50' : ''}`}
           >
-            <Text className="font-noto-medium text-[12.8px] leading-[18px] text-destructive">Empty trash</Text>
+            <Text className="font-noto-medium text-[12.8px] leading-[18px] text-destructive">{t('docs.trash.emptyConfirm')}</Text>
           </Pressable>
         ) : null}
       </PaneHeader>
@@ -68,8 +70,8 @@ export default function DocsTrashScreen() {
         <View className="mx-3 mb-2 h-8 flex-row items-center gap-1.5 px-2.5 rounded-lg border border-input dark:bg-input/30">
           <Icon name="search" size={14} color={colors.mutedForeground} />
           <TextInput
-            accessibilityLabel="Search the trash"
-            placeholder="Search pages…"
+            accessibilityLabel={t('docs.trash.searchTrash')}
+            placeholder={t('docs.trash.searchPlaceholder')}
             placeholderTextColor={colors.mutedForeground}
             value={query}
             onChangeText={setQuery}
@@ -88,16 +90,16 @@ export default function DocsTrashScreen() {
           <LoadingView />
         )
       ) : trash.data.length === 0 ? (
-        <EmptyState icon="trash" title="Trash is empty" description="Pages you move to the trash show here." />
+        <EmptyState icon="trash" title={t('docs.trash.emptyTitleState')} description={t('docs.trash.emptyStateDesc')} />
       ) : shown.length === 0 ? (
-        <EmptyState icon="search" title="No results" description="No page in the trash has this title." />
+        <EmptyState icon="search" title={t('docs.trash.noResults')} description={t('docs.trash.noResultsDesc')} />
       ) : (
         <ScrollView contentContainerClassName="pb-6" keyboardShouldPersistTaps="handled" refreshControl={<PullRefresh onRefresh={() => trash.refetch()} />}>
           {shown.map((page) => (
             <View key={page.id} className="min-h-10 flex-row items-center gap-2.5 border-b border-border px-3 py-1.5">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Preview ${pageTitle(page)}`}
+                accessibilityLabel={t('docs.trash.preview', { name: pageTitle(page) })}
                 onPress={() => router.push(`/docs/trash/${page.id}`)}
                 className="flex-1 min-w-0 flex-row items-center gap-2.5 self-stretch rounded-sm active:bg-muted dark:active:bg-muted/50"
               >
@@ -112,19 +114,19 @@ export default function DocsTrashScreen() {
                   </Text>
                 </View>
               </Pressable>
-              <Button label="Restore" icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => restore.mutate(page)} />
+              <Button label={t('docs.trash.restore')} icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => restore.mutate(page)} />
               {page.can_purge ? (
                 <IconButton
                   icon="trash"
                   iconSize={14}
-                  label={`Delete ${pageTitle(page)} forever`}
+                  label={t('docs.trash.deleteForeverAria', { name: pageTitle(page) })}
                   color={colors.destructive}
                   disabled={busy}
                   onPress={() =>
                     setConfirm({
-                      title: `Delete “${pageTitle(page)}” forever?`,
-                      description: 'The page, the sub-pages trashed with it and their files are deleted permanently. This can’t be undone.',
-                      confirmLabel: 'Delete forever',
+                      title: t('docs.trash.purgeTitle', { name: pageTitle(page) }),
+                      description: t('docs.trash.purgeDesc'),
+                      confirmLabel: t('docs.common.deleteForever'),
                       danger: true,
                       onConfirm: () => purge.mutate(page),
                     })

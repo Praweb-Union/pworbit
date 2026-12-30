@@ -11,6 +11,8 @@ import { decodeMentions } from '@/features/chat/lib/mentionTokens'
 import { leadToFirstMatch, splitByRanges } from '@/features/chat/components/panes/highlight'
 import { highlightSegments } from '@/features/docs/searchHighlights'
 import { spaceKey, spaceLabel } from '@/features/docs/pageTree'
+import type { TFunction } from 'i18next'
+import { i18n, useTranslation } from '@/lib/i18n'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { TaskStatusIcon } from '@/features/tasks/components/TaskStatusIcon'
 import type { User } from '@/features/workspaces/models'
@@ -62,13 +64,13 @@ interface RowParts {
   meta: React.ReactNode
 }
 
-function parts(item: SearchItem, context: RowContext): RowParts {
+function parts(item: SearchItem, context: RowContext, t: TFunction): RowParts {
   const icon = (Icon: typeof FileText) => <Icon className="size-4 text-muted-foreground/70" />
   const byline = (name: string, text: React.ReactNode) => <><span className="text-foreground/70">{name}</span>{text ? <>: {text}</> : null}</>
   const channelName = (id: string) => {
     const conversation = context.conversations.find((candidate) => candidate.id === id)
     if (!conversation) return ''
-    return conversation.kind === 'dm' ? 'Direct message' : `#${conversation.name}`
+    return conversation.kind === 'dm' ? i18n.t('docs.search.directMessage') : `#${conversation.name}`
   }
   const person = (id: string | null | undefined) => context.members.find((member) => member.id === id)
   switch (item.kind) {
@@ -86,14 +88,14 @@ function parts(item: SearchItem, context: RowContext): RowParts {
       return {
         glyph: icon(MessageText),
         title: item.task_title,
-        detail: byline(person(item.author_id)?.name ?? 'Someone', <Highlighted text={item.snippet} ranges={item.snippet_highlights} />),
-        meta: identifierOf(item.project_key, item.number) || 'Comment',
+        detail: byline(person(item.author_id)?.name ?? t('docs.common.someone'), <Highlighted text={item.snippet} ranges={item.snippet_highlights} />),
+        meta: identifierOf(item.project_key, item.number) || t('docs.search.comment'),
       }
     case 'project':
       return {
         glyph: <span className="size-2.5 rounded-full" style={{ background: item.color }} />,
         title: <Highlighted text={item.name} ranges={item.title_highlights} />,
-        meta: `Project ${item.project_key}`,
+        meta: t('docs.search.projectKey', { key: item.project_key }),
       }
     case 'pull':
       return {
@@ -104,25 +106,25 @@ function parts(item: SearchItem, context: RowContext): RowParts {
     case 'page':
       return {
         glyph: item.icon ? <Emoji value={item.icon} className="text-[0.875rem] leading-none" /> : icon(FileText),
-        title: item.title ? <Highlighted text={item.title} ranges={item.title_highlights} /> : 'Untitled',
+        title: item.title ? <Highlighted text={item.title} ranges={item.title_highlights} /> : t('docs.common.untitled'),
         detail: item.snippet ? <Highlighted text={item.snippet} ranges={item.snippet_highlights} /> : undefined,
         meta: item.database_title !== null
-          ? `Row · ${item.database_title || 'Untitled'}`
+          ? t('docs.search.rowMeta', { title: item.database_title || t('docs.common.untitled') })
           : spaceLabel(spaceKey(item), context.teamspaces),
       }
     case 'page_comment':
       return {
         glyph: icon(MessageText),
-        title: item.page_title || 'Untitled',
-        detail: byline(person(item.author_id)?.name ?? 'Someone', <Highlighted text={item.snippet} ranges={item.snippet_highlights} />),
-        meta: 'Comment',
+        title: item.page_title || t('docs.common.untitled'),
+        detail: byline(person(item.author_id)?.name ?? t('docs.common.someone'), <Highlighted text={item.snippet} ranges={item.snippet_highlights} />),
+        meta: t('docs.search.comment'),
       }
     case 'conversation':
       return {
         glyph: icon(item.name ? Hashtag : Person),
         title: item.name || item.member_names.join(', '),
         detail: item.topic || undefined,
-        meta: item.name ? 'Channel' : 'Direct message',
+        meta: item.name ? t('docs.search.channel') : t('docs.search.directMessage'),
       }
     case 'message': {
       const author = person(item.message.author_id)
@@ -139,9 +141,9 @@ function parts(item: SearchItem, context: RowContext): RowParts {
       const from = item.from[0]
       return {
         glyph: icon(Mail),
-        title: item.subject || '(no subject)',
+        title: item.subject || t('docs.search.noSubject'),
         // the sender leads the passage, as a comment's author does
-        detail: byline(from?.name || from?.address || 'Unknown sender', withoutQuotedReply(item.snippet)),
+        detail: byline(from?.name || from?.address || t('docs.search.unknownSender'), withoutQuotedReply(item.snippet)),
         meta: shortDate(item.last_message_at),
       }
     }
@@ -159,7 +161,8 @@ function parts(item: SearchItem, context: RowContext): RowParts {
 
 /** The inside of a result's `CommandItem`. */
 export function SearchResultRow({ item, context }: { item: SearchItem; context: RowContext }) {
-  const row = parts(item, context)
+  const { t } = useTranslation()
+  const row = parts(item, context, t)
   return (
     <>
       <span className="grid size-4 shrink-0 place-items-center" data-glyph>{row.glyph}</span>

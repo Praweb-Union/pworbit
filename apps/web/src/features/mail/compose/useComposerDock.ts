@@ -9,6 +9,7 @@ import { useCreateDraft, useUpdateThread } from '../api/mutations'
 import { fromAddressesQuery } from '../api/queries'
 import { problemText } from '../mailLib'
 import { createComposerDockStore, type ComposerDockStore } from './composerDockStore'
+import { i18n } from '@/lib/i18n'
 
 // One dock for each workspace, shared by the shell (which shows it) and the mail page (which opens windows in it).
 const stores = new Map<string, ComposerDockStore>()
@@ -75,7 +76,9 @@ export function useArchiveAfterSend() {
     (threadId: string): (() => void) => {
       const before: MailFolder | undefined = queryClient.getQueryData<MailThreadDetail>(mailKeys.thread(workspaceId, threadId))?.thread.folder
       const move = (folder: MailFolder) =>
-        mutate.current({ threadId, change: { folder } }).catch((error: unknown) => toast.error(problemText(error, 'The conversation could not be moved.')))
+        mutate
+          .current({ threadId, change: { folder } })
+          .catch((error: unknown) => toast.error(problemText(error, i18n.t('mail.web.dock.moveFailed'))))
       const host = archiveHosts.get(threadId)
       if (host) host()
       else void move('archive')
@@ -104,13 +107,13 @@ export function useNewEmail() {
       const addresses = await queryClient.fetchQuery({ ...fromAddressesQuery(workspaceId), staleTime: 60_000 })
       const from = addresses.find((address) => address.ready === 'ready') ?? addresses[0]
       if (!from) {
-        toast.error('You have no address to send from. Ask an admin for a mailbox.')
+        toast.error(i18n.t('mail.web.dock.noAddress'))
         return
       }
       const draft = await createAsync.current({ mode: 'new', from_address_id: from.address_id })
       dockStoreFor(workspaceId).open(draft.id)
     } catch (error) {
-      toast.error(problemText(error, 'The new message could not be started.'))
+      toast.error(problemText(error, i18n.t('mail.web.dock.newMessageFailed')))
     } finally {
       busy.current = false
     }

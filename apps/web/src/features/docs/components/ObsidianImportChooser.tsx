@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { DocumentText as FileText, Folder } from 'reicon-react'
 import type { ObsidianImport, ObsidianImportNode, ObsidianImportTree, PageSummary, Teamspace } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
+import { useTranslation } from '@/lib/i18n'
 import { obsidianImportErrorMessage, skippedSummary, useStartObsidianImport } from '@/features/docs/api/obsidianImports'
 import { buildImportTree, importSelection, selectAll, selectedCount } from '@/features/docs/import/selection'
 import { useImportDestination } from '@/features/docs/import/destination'
@@ -18,6 +19,7 @@ interface Props {
 
 /** Pick notes and folders (tri-state tree), a destination, and start the import. */
 export function ObsidianImportChooser({ workspaceId, item, tree, teamspaces, pages }: Props) {
+  const { t } = useTranslation()
   const index = useMemo(() => buildImportTree(tree.nodes, (node) => [node.path, node.parent_path]), [tree.nodes])
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => selectAll(index))
   const destination = useImportDestination(teamspaces, pages)
@@ -37,22 +39,21 @@ export function ObsidianImportChooser({ workspaceId, item, tree, teamspaces, pag
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div role="status" aria-label="Vault contents" className="flex flex-col gap-1 border-b border-border px-4 py-2 text-xs text-muted-foreground">
+      <div role="status" aria-label={t('docs.components.obsidianChooser.vaultContents')} className="flex flex-col gap-1 border-b border-border px-4 py-2 text-xs text-muted-foreground">
         <p>
-          {tree.attachments} {tree.attachments === 1 ? 'attachment' : 'attachments'} ·{' '}
-          {tree.unresolved_links} unresolved {tree.unresolved_links === 1 ? 'link' : 'links'} (kept as text) · {skipped.total} skipped{' '}
-          {skipped.total === 1 ? 'file' : 'files'}
+          {t('docs.components.obsidianChooser.attachments', { count: tree.attachments })} ·{' '}
+          {t('docs.components.obsidianChooser.unresolvedLinks', { count: tree.unresolved_links })} ({t('docs.components.obsidianChooser.keptAsText')}) · {t('docs.components.obsidianChooser.skippedFiles', { count: skipped.total })}
         </p>
-        {skipped.parts.length > 0 ? <p>Skipped: {skipped.parts.join(', ')}</p> : null}
+        {skipped.parts.length > 0 ? <p>{t('docs.components.obsidianChooser.skipped', { parts: skipped.parts.join(', ') })}</p> : null}
       </div>
       <ImportTreePicker
         tree={index}
         selected={selected}
         onSelectedChange={setSelected}
-        label="Obsidian notes"
-        empty="The vault has no notes to import."
+        label={t('docs.components.obsidianChooser.label')}
+        empty={t('docs.components.obsidianChooser.empty')}
         icon={(node: ObsidianImportNode) =>
-          node.kind === 'folder' ? <Folder className="size-[15px]" aria-label="Folder" /> : <FileText className="size-[15px]" />
+          node.kind === 'folder' ? <Folder className="size-[15px]" aria-label={t('docs.common.folder')} /> : <FileText className="size-[15px]" />
         }
       />
       <div className="flex flex-wrap items-end gap-3 border-t border-border px-3 py-3">
@@ -65,7 +66,7 @@ export function ObsidianImportChooser({ workspaceId, item, tree, teamspaces, pag
             </p>
           ) : null}
           <Button type="button" className="tabular-nums" disabled={count === 0 || start.isPending} onClick={submit}>
-            Import {count} {count === 1 ? 'page' : 'pages'}
+            {t('docs.components.importChooser.importCount', { count })}
           </Button>
         </div>
       </div>

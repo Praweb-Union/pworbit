@@ -3,6 +3,7 @@ import { apiClient, type createApiClient } from '@/api/client'
 import { fetchAllPages } from '@/api/pagination'
 import { queryKeys } from '@/api/queryKeys'
 import { connectionRetryDelay, retryConnectionFailure } from '@/lib/connection'
+import { i18n } from '@/lib/i18n'
 import {
   acceptInvitation,
   previewInvitation,
@@ -48,7 +49,7 @@ export function workspacesQueryOptions(client: ApiClient = apiClient) {
     queryKey: queryKeys.workspaces,
     queryFn: async () => {
       const { data } = await listWorkspaces({ client, throwOnError: true })
-      return required(data, 'Workspaces response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.workspacesEmpty'))
     },
   }
 }
@@ -109,7 +110,7 @@ function membersQueryOptions(workspaceId: string | null) {
           query: { limit: 100, cursor },
           throwOnError: true,
         })
-        return required(data, 'Members response was empty.')
+        return required(data, i18n.t('profile.workspacesWeb.api.errors.membersEmpty'))
       })
       return page.items.map(memberFromRecord)
     },
@@ -128,7 +129,7 @@ export function useInvitations(workspaceId: string | null) {
           query: { limit: 100, cursor },
           throwOnError: true,
         })
-        return required(data, 'Invitations response was empty.')
+        return required(data, i18n.t('profile.workspacesWeb.api.errors.invitationsEmpty'))
       })
     },
   })
@@ -143,7 +144,7 @@ export function useWorkspaceStorage(workspaceId: string, offset = 0) {
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const { data } = await getWorkspaceStorage({ client: apiClient, path: { workspace_id: workspaceId }, query: { files: STORAGE_FILES_PAGE, offset }, throwOnError: true })
-      return required(data, 'Workspace storage response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.workspaceStorageEmpty'))
     },
   })
 }
@@ -165,7 +166,7 @@ export function useWorkspaceBucket(workspaceId: string, enabled: boolean) {
     queryKey: queryKeys.workspaceBucket(workspaceId),
     queryFn: async () => {
       const { data } = await getWorkspaceBucket({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })
-      return required(data, 'Workspace bucket response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.workspaceBucketEmpty'))
     },
     enabled,
     refetchInterval: (query) => {
@@ -179,7 +180,7 @@ export function useWorkspaceBucket(workspaceId: string, enabled: boolean) {
 function useWorkspaceBucketWrite<T>(workspaceId: string, write: (body: T) => Promise<WorkspaceBucketView | undefined>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (body: T) => required(await write(body), 'Workspace bucket response was empty.'),
+    mutationFn: async (body: T) => required(await write(body), i18n.t('profile.workspacesWeb.api.errors.workspaceBucketEmpty')),
     onSuccess: (bucket) => queryClient.setQueryData(queryKeys.workspaceBucket(workspaceId), bucket),
   })
 }
@@ -199,7 +200,7 @@ export function useCreateWorkspace() {
   return useMutation({
     mutationFn: async (name: string) => {
       const { data } = await createWorkspace({ client: apiClient, body: { name }, throwOnError: true })
-      return required(data, 'Create workspace response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.createWorkspaceEmpty'))
     },
     onSuccess: (workspace) => {
       queryClient.setQueryData(queryKeys.workspaces, (items: unknown) =>
@@ -220,7 +221,7 @@ export function useCreateInvitation(workspaceId: string) {
         body,
         throwOnError: true,
       })
-      return required(data, 'Invitation response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.invitationEmpty'))
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.invitations(workspaceId) }),
   })
@@ -247,7 +248,7 @@ export function useWorkspaceRoles(workspaceId: string, enabled = true) {
     enabled,
     queryFn: async () => {
       const { data } = await listRoles({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })
-      return required(data, 'Roles response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.rolesEmpty'))
     },
   })
 }
@@ -266,7 +267,7 @@ export function useCreateWorkspaceRole(workspaceId: string) {
   return useMutation({
     mutationFn: async (body: RoleCreateBody) => {
       const { data } = await createRole({ client: apiClient, path: { workspace_id: workspaceId }, body, throwOnError: true })
-      return required(data, 'Create role response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.createRoleEmpty'))
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.roles(workspaceId) }),
   })
@@ -277,7 +278,7 @@ export function useUpdateWorkspaceRole(workspaceId: string) {
   return useMutation({
     mutationFn: async (input: { roleId: string; body: RoleUpdateBody }) => {
       const { data } = await updateRole({ client: apiClient, path: { workspace_id: workspaceId, role_id: input.roleId }, body: input.body, throwOnError: true })
-      return required(data, 'Update role response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.updateRoleEmpty'))
     },
     onSuccess: () => void invalidate(),
   })
@@ -301,7 +302,7 @@ export function useProjectGrants(workspaceId: string, enabled = true) {
     enabled,
     queryFn: async () => {
       const { data } = await listProjectGrants({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })
-      return required(data, 'Project access response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.projectAccessEmpty'))
     },
   })
 }
@@ -397,7 +398,7 @@ export function useRenameWorkspace(workspaceId: string) {
         body: { expected_version: input.version, name: input.name },
         throwOnError: true,
       })
-      return required(data, 'Rename workspace response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.renameWorkspaceEmpty'))
     },
     onSuccess: (workspace) => queryClient.setQueryData(queryKeys.workspaces, (items: unknown) =>
       Array.isArray(items) ? items.map((item) => typeof item === 'object' && item && 'id' in item && item.id === workspaceId ? workspace : item) : items),
@@ -410,7 +411,7 @@ export function useSetHiddenTaskProperties(workspaceId: string) {
   return useMutation({
     mutationFn: async (hidden: OptionalTaskProperty[]) => {
       const { data } = await setTaskProperties({ client: apiClient, path: { workspace_id: workspaceId }, body: { hidden }, throwOnError: true })
-      return required(data, 'Task properties response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.taskPropertiesEmpty'))
     },
     onSuccess: (workspace) => queryClient.setQueryData(queryKeys.workspaces, (items: unknown) =>
       Array.isArray(items) ? items.map((item) => typeof item === 'object' && item && 'id' in item && item.id === workspaceId ? workspace : item) : items),
@@ -425,7 +426,7 @@ export function useInvitationPreview(token: string | null) {
     gcTime: 0,
     queryFn: async () => {
       const { data } = await previewInvitation({ client: apiClient, body: { token: token! }, throwOnError: true })
-      return required(data, 'Invitation preview response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.invitationPreviewEmpty'))
     },
   })
 }
@@ -435,7 +436,7 @@ export function useAcceptInvitation() {
   return useMutation({
     mutationFn: async (body: AcceptBody) => {
       const { data } = await acceptInvitation({ client: apiClient, body, throwOnError: true })
-      return required(data, 'Invitation acceptance response was empty.')
+      return required(data, i18n.t('profile.workspacesWeb.api.errors.invitationAcceptanceEmpty'))
     },
     onSuccess: async () => {
       await Promise.all([

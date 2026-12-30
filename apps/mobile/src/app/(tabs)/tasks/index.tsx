@@ -36,6 +36,7 @@ import { useOrbit } from '../../../orbit-context'
 import { useCycles, useLabels, useMilestones, usePeople, useProjects, useSavedView, useStatuses } from '../../../queries'
 import { savedViewState } from '../../../data/saved-views'
 import { alpha, useTheme } from '../../../theme'
+import { useTranslation } from '../../../i18n'
 import { EmptyState, ErrorView, HeaderTitle, Icon, IconButton, LoadingView, PaneHeader, PullRefresh, PickerSheet, SafeAreaView, StatusIcon, Text } from '../../../ui'
 import { ProjectMark } from '../../../ui/ProjectMark'
 
@@ -52,6 +53,7 @@ export default function TasksScreen() {
  * last only while the screen is open (views are saved on the web).
  */
 export function TaskList({ savedViewId }: { savedViewId?: string }) {
+  const { t } = useTranslation()
   const { view: viewParam, search: searchParam, project: projectParam } = useLocalSearchParams<{ view?: string; search?: string; project?: string }>()
   const savedView = useSavedView(savedViewId)
   const preset = !savedViewId && isTaskPreset(viewParam) ? viewParam : undefined
@@ -132,9 +134,9 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
       : needle ? tasks.data.filter(local) : tasks.data
     // a chosen ordering is the server's; manual keeps the app's priority order inside each status
     const keepOrder = state.display.order_by !== 'manual'
-    const groups: StatusGroup[] = grouping === 'status' ? groupTasksByStatus(visible, statuses.data, { keepOrder }) : [{ key: 'all', name: 'All', status: undefined, tasks: visible }]
+    const groups: StatusGroup[] = grouping === 'status' ? groupTasksByStatus(visible, statuses.data, { keepOrder }) : [{ key: 'all', name: t('tasks.mobile.all'), status: undefined, tasks: visible }]
     return groups.filter((group) => group.tasks.length > 0).map((group) => ({ ...group, data: collapsed.has(group.key) ? [] : group.tasks }))
-  }, [collapsed, grouping, search, matchingIds, state.display.order_by, statuses.data, tasks.data])
+  }, [collapsed, grouping, search, matchingIds, state.display.order_by, statuses.data, t, tasks.data])
 
   const refresh = () =>
     Promise.all([loaded.refetch(), tasks.refetch(), statuses.refetch(), projects.refetch(), queryClient.invalidateQueries({ queryKey: keys.taskSearchIds(workspaceId) })])
@@ -151,10 +153,10 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
     <>
       <PaneHeader>
         {savedViewId ? (
-          <IconButton icon="back" label="Back to views" size={32} color={alpha(colors.mutedForeground, 0.7)} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/tasks/views'))} />
+          <IconButton icon="back" label={t('tasks.mobile.backToViews')} size={32} color={alpha(colors.mutedForeground, 0.7)} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/tasks/views'))} />
         ) : <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Select project"
+          accessibilityLabel={t('tasks.mobile.selectProject')}
           onPress={() => setSheet('project')}
           className="h-8 flex-row items-center gap-[7px] px-[7px] rounded-lg active:bg-muted"
           // the web's max-w-[30vw]: a share of the window, not of the padded header
@@ -162,17 +164,17 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
         >
           {project ? <ProjectMark project={project} /> : null}
           <Text numberOfLines={1} className="text-[14px] leading-[20px] shrink text-muted-foreground">
-            {project?.name ?? 'All projects'}
+            {project?.name ?? t('tasks.mobile.allProjects')}
           </Text>
           {project?.private ? <Icon name="lock" size={12} color={colors.mutedForeground} /> : null}
           <Icon name="chevronDown" size={14} color={colors.mutedForeground} />
         </Pressable>}
         <View className="flex-1 min-w-0">
-          <HeaderTitle>{savedViewId ? (savedView.data?.name ?? 'View') : preset ? PRESET_LABEL[preset] : 'All tasks'}</HeaderTitle>
+          <HeaderTitle>{savedViewId ? (savedView.data?.name ?? t('tasks.mobile.view')) : preset ? PRESET_LABEL[preset] : t('tasks.mobile.allTasks')}</HeaderTitle>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Filter tasks"
+          accessibilityLabel={t('tasks.mobile.filterTasks')}
           onPress={() => setAdding(true)}
           // as on the web, the count sits beside the icon and the pair centers on the 32px button
           className={`size-8 flex-row items-center justify-center gap-1.5 rounded-lg ${filterCount > 0 ? 'bg-primary/10' : 'active:bg-muted'}`}
@@ -186,9 +188,9 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
             </View>
           ) : null}
         </Pressable>
-        <IconButton icon="display" label="Display" size={32} onPress={() => setSheet('display')} />
-        {project ? <IconButton icon="settings" label={`${project.name} settings`} size={32} onPress={() => router.push(`/tasks/settings/${project.id}`)} /> : null}
-        <IconButton icon="plus" label="New task" size={32} variant="primary" onPress={() => newTask()} />
+        <IconButton icon="display" label={t('tasks.mobile.display')} size={32} onPress={() => setSheet('display')} />
+        {project ? <IconButton icon="settings" label={t('tasks.mobile.projectSettings', { name: project.name })} size={32} onPress={() => router.push(`/tasks/settings/${project.id}`)} /> : null}
+        <IconButton icon="plus" label={t('tasks.mobile.newTask')} size={32} variant="primary" onPress={() => newTask()} />
       </PaneHeader>
       {/* its own row under the header row: as a wrapped item of the row (basis 100%), it ran past the right safe area on the iPhone Duo */}
       <View className="bg-background px-2 pt-1.5 pb-1.5">
@@ -197,8 +199,8 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
             <Icon name="search" size={14} color={colors.mutedForeground} />
           </View>
           <TextInput
-            accessibilityLabel="Search tasks"
-            placeholder="Search tasks"
+            accessibilityLabel={t('tasks.mobile.searchTasks')}
+            placeholder={t('tasks.mobile.searchTasks')}
             placeholderTextColor={colors.mutedForeground}
             selectionColor={colors.primary}
             autoFocus={searchParam === '1'}
@@ -213,7 +215,7 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
     </>
   )
 
-  const projectOptions = [{ key: 'all', label: 'All projects', selected: projectId === null }, ...(projects.data ?? []).map((item) => ({ key: item.id, label: item.name, selected: item.id === projectId, leading: <View className="size-2 rounded-full" style={{ backgroundColor: item.color }} />, trailing: item.private ? <Icon name="lock" size={14} color={colors.mutedForeground} /> : undefined }))]
+  const projectOptions = [{ key: 'all', label: t('tasks.mobile.allProjects'), selected: projectId === null }, ...(projects.data ?? []).map((item) => ({ key: item.id, label: item.name, selected: item.id === projectId, leading: <View className="size-2 rounded-full" style={{ backgroundColor: item.color }} />, trailing: item.private ? <Icon name="lock" size={14} color={colors.mutedForeground} /> : undefined }))]
 
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
@@ -232,7 +234,7 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
           keyboardShouldPersistTaps="handled"
           contentContainerClassName={sections.length === 0 ? 'grow' : 'pb-6'}
           refreshControl={<PullRefresh onRefresh={() => refresh()} />}
-          ListEmptyComponent={<EmptyState icon="tasks" title="No tasks found" description="No tasks match the current filters. Try clearing a filter or create a new task." />}
+          ListEmptyComponent={<EmptyState icon="tasks" title={t('tasks.mobile.noTasksFound')} description={t('tasks.mobile.noTasksFoundDesc')} />}
           renderSectionHeader={({ section }) =>
             grouping === 'none' ? null : (
               <GroupHeader group={section} count={section.tasks.length} collapsed={collapsed.has(section.key)} onToggle={() => toggle(section.key)} onAdd={() => newTask(section.status?.id)} />
@@ -252,7 +254,7 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
       {creating ? <NewTaskDialog defaults={creating} onClose={() => setCreating(null)} /> : null}
       <PickerSheet
         visible={sheet === 'project'}
-        title="Project"
+        title={t('tasks.mobile.project')}
         options={projectOptions}
         onSelect={(key) => {
           setSheet(null)
@@ -267,12 +269,13 @@ export function TaskList({ savedViewId }: { savedViewId?: string }) {
 
 /** The web group row: chevron, status, name, count, and + on the card surface. */
 function GroupHeader({ group, count, collapsed, onToggle, onAdd }: { group: StatusGroup; count: number; collapsed: boolean; onToggle: () => void; onAdd: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   return (
     <View className="h-9 flex-row items-center pl-1.5 pr-2 bg-card border-b border-border">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={collapsed ? `Expand ${group.name}` : `Collapse ${group.name}`}
+        accessibilityLabel={collapsed ? t('tasks.mobile.expandGroup', { name: group.name }) : t('tasks.mobile.collapseGroup', { name: group.name })}
         onPress={onToggle}
         hitSlop={8}
         className="size-5 rounded-md items-center justify-center bg-muted"
@@ -286,7 +289,7 @@ function GroupHeader({ group, count, collapsed, onToggle, onAdd }: { group: Stat
       </View>
       <Text className="font-noto-semibold text-[12px] leading-[16px] ml-2 text-muted-foreground">{group.name}</Text>
       <Text className="text-[12px] leading-[16px] ml-2 flex-1 text-muted-foreground/70">{count}</Text>
-      <IconButton icon="plus" label={`New task in ${group.name}`} size={24} iconSize={12} color={colors.mutedForeground} onPress={onAdd} />
+      <IconButton icon="plus" label={t('tasks.mobile.newTaskInGroup', { name: group.name })} size={24} iconSize={12} color={colors.mutedForeground} onPress={onAdd} />
     </View>
   )
 }

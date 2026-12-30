@@ -1,5 +1,6 @@
 import { Forward } from 'reicon-react'
 import { shortDate } from '@/lib/format'
+import { useTranslation } from '@/lib/i18n'
 import { useConversations } from '../../api/queries'
 import type { ForwardOrigin, Message } from '../../api/types'
 import { fullTimestamp } from '../../lib/time'
@@ -13,6 +14,7 @@ import { authorName, conversationTitle } from './people'
  * original message.
  */
 export function MessageForward({ message, origin, active }: { message: Message; origin: ForwardOrigin; active: boolean }) {
+  const { t } = useTranslation()
   const { currentUserId, people, openOrigin } = useMessageList()
   const conversation = useConversations().data?.find((item) => item.id === origin.conversationId)
   const date = (
@@ -25,7 +27,7 @@ export function MessageForward({ message, origin, active }: { message: Message; 
     <div data-slot="message-forward" className="min-w-0">
       <div className="flex items-center gap-1 text-xs text-muted-foreground italic">
         <Forward aria-hidden="true" className="size-3.5" />
-        Forwarded
+        {t('chat.messages.forwarded')}
       </div>
       <div className="border-l-4 border-muted-foreground/40 pl-3">
         <MessageBody message={message} />

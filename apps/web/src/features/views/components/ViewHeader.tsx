@@ -7,6 +7,7 @@ import type { ViewStateController } from '../useViewState'
 import { FavoriteStar } from './FavoriteStar'
 import { ViewActionsMenu } from './ViewActionsMenu'
 import { ViewIcon } from './ViewIcon'
+import { useTranslation } from '@/lib/i18n'
 
 export interface ViewHeaderProps {
   workspaceId: string
@@ -35,22 +36,24 @@ export function ViewHeader({ workspaceId, controller, onEdit, onDuplicate, onDel
 
 /** Shown under the header when the stored state could not be parsed (spec § Errors). */
 export function ViewStateBanner() {
+  const { t } = useTranslation()
   return (
     <div role="status" className="shrink-0 border-b bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-      This view has settings Orbit can't read. Update the view to reset them.
+      {t('tasks.views.header.stateBanner')}
     </div>
   )
 }
 
 /** Missing or forbidden /views/:viewId (the server answers 404 for both). */
 export function ViewNotFound() {
+  const { t } = useTranslation()
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background p-4 *:flex-1">
       <EmptyState
         icon={Layer}
-        title="View not found"
-        description="This view was deleted, or it isn't shared with you."
-        action={<Link to="/views" className={buttonVariants()}>Go to views</Link>}
+        title={t('tasks.views.notFound.title')}
+        description={t('tasks.views.notFound.description')}
+        action={<Link to="/views" className={buttonVariants()}>{t('tasks.views.notFound.goToViews')}</Link>}
       />
     </div>
   )

@@ -10,22 +10,24 @@ import { ConnectGithubPrompt } from '@/features/github/components/ConnectGithubP
 import { RowIcon, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { loadFailed } from '@/lib/connection'
+import { i18n, useTranslation } from '@/lib/i18n'
 
-const RESULTS: Record<FinishResult, { ok: boolean; text: string }> = {
-  connected: { ok: true, text: 'GitHub connected' },
-  failed: { ok: false, text: 'Could not connect GitHub. Try again.' },
-  taken: { ok: false, text: 'This GitHub account is already connected to another Orbit user.' },
-  mismatch: { ok: false, text: 'Another member started this GitHub connection. Connect from your own Account settings.' },
+const RESULTS: Record<FinishResult, { ok: boolean; key: string }> = {
+  connected: { ok: true, key: 'settings.webCore.githubAccount.resultConnected' },
+  failed: { ok: false, key: 'settings.webCore.githubAccount.resultFailed' },
+  taken: { ok: false, key: 'settings.webCore.githubAccount.resultTaken' },
+  mismatch: { ok: false, key: 'settings.webCore.githubAccount.resultMismatch' },
 }
 
 function showResult(result: FinishResult) {
   const shown = RESULTS[result]
   // The id keeps it to one toast when an effect runs again (StrictMode).
-  ;(shown.ok ? toast.success : toast.error)(shown.text, { id: 'github-connect' })
+  ;(shown.ok ? toast.success : toast.error)(i18n.t(shown.key), { id: 'github-connect' })
 }
 
 /** Account settings → GitHub: the member's own GitHub account, used to review pull requests as themselves. */
 export function GithubAccountPage() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const query = useGithubConnection(workspace.id)
   const connect = useConnectGithub(workspace.id)
@@ -49,35 +51,35 @@ export function GithubAccountPage() {
     setParams({}, { replace: true })
   }, [result, token, setParams, finishOnce])
 
-  const description = `Review, comment on and merge pull requests in ${workspace.name} as yourself. GitHub shows your name, and your own GitHub permissions apply.`
-  if (loadFailed(query)) return <SettingsCard title="GitHub" description={description}>Your GitHub connection could not be loaded.</SettingsCard>
-  if (query.data === undefined) return <SettingsCard title="GitHub" description={description}>Loading your GitHub connection.</SettingsCard>
+  const description = t('settings.webCore.githubAccount.description', { workspace: workspace.name })
+  if (loadFailed(query)) return <SettingsCard title={t('settings.webCore.githubAccount.title')} description={description}>{t('settings.webCore.githubAccount.loadFailed')}</SettingsCard>
+  if (query.data === undefined) return <SettingsCard title={t('settings.webCore.githubAccount.title')} description={description}>{t('settings.webCore.githubAccount.loading')}</SettingsCard>
   const { status, login } = query.data
   if (status === 'unavailable' || status === 'needs_recreate') {
-    return <SettingsCard title="GitHub" description={description}><ConnectGithubPrompt workspaceId={workspace.id} /></SettingsCard>
+    return <SettingsCard title={t('settings.webCore.githubAccount.title')} description={description}><ConnectGithubPrompt workspaceId={workspace.id} /></SettingsCard>
   }
 
   async function confirmDisconnect() {
     const confirmed = await confirmAction({
-      title: 'Disconnect GitHub?',
-      description: 'You can no longer review pull requests in Orbit until you connect again.',
-      confirmLabel: 'Disconnect',
+      title: t('settings.webCore.githubAccount.disconnectTitle'),
+      description: t('settings.webCore.githubAccount.disconnectDescription'),
+      confirmLabel: t('settings.webCore.githubAccount.disconnect'),
       danger: true,
     })
-    if (confirmed) disconnect.mutate(undefined, { onSuccess: () => toast('GitHub is disconnected') })
+    if (confirmed) disconnect.mutate(undefined, { onSuccess: () => toast(t('settings.webCore.githubAccount.disconnected')) })
   }
 
-  return <SettingsCard title="GitHub" description={description} flush>
+  return <SettingsCard title={t('settings.webCore.githubAccount.title')} description={description} flush>
     <SettingsRow className="flex-nowrap">
       <RowIcon className="text-foreground"><ProviderMark provider="github" /></RowIcon>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-medium text-foreground">{login ?? 'GitHub'}</span>
-        <span className="text-xs text-muted-foreground/70">{status === 'connected' ? 'Connected' : status === 'broken' ? 'GitHub no longer accepts this connection' : 'Not connected'}</span>
+        <span className="truncate text-[13px] font-medium text-foreground">{login ?? t('settings.webCore.githubAccount.title')}</span>
+        <span className="text-xs text-muted-foreground/70">{status === 'connected' ? t('settings.webCore.githubAccount.connected') : status === 'broken' ? t('settings.webCore.githubAccount.broken') : t('settings.webCore.githubAccount.notConnected')}</span>
       </div>
       {status === 'connected'
-        ? <Button variant="ghost" aria-label="Disconnect GitHub" disabled={disconnect.isPending} onClick={() => void confirmDisconnect()}>Disconnect</Button>
-        : <Button variant="outline" disabled={connect.isPending} onClick={() => connect.mutate()}>{status === 'broken' ? 'Reconnect GitHub' : 'Connect GitHub'}</Button>}
+        ? <Button variant="ghost" aria-label={t('settings.webCore.githubAccount.disconnectAria')} disabled={disconnect.isPending} onClick={() => void confirmDisconnect()}>{t('settings.webCore.githubAccount.disconnect')}</Button>
+        : <Button variant="outline" disabled={connect.isPending} onClick={() => connect.mutate()}>{status === 'broken' ? t('settings.webCore.githubAccount.reconnect') : t('settings.webCore.githubAccount.connect')}</Button>}
     </SettingsRow>
-    {connect.isError || disconnect.isError ? <SettingsRow role="alert" className="text-[13px] text-destructive">{connect.isError ? 'The connection could not start. Try again.' : 'GitHub could not be disconnected.'}</SettingsRow> : null}
+    {connect.isError || disconnect.isError ? <SettingsRow role="alert" className="text-[13px] text-destructive">{connect.isError ? t('settings.webCore.githubAccount.connectFailed') : t('settings.webCore.githubAccount.disconnectFailed')}</SettingsRow> : null}
   </SettingsCard>
 }

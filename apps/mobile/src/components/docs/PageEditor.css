@@ -117,6 +117,15 @@ body {
 .orbit-page-editor .bn-editor[contenteditable='true'] .bn-block-content:is([data-content-type='bulletListItem'], [data-content-type='numberedListItem'], [data-content-type='checkListItem']):has(.ProseMirror-trailingBreak:only-child)::after {
   content: 'List';
 }
+.orbit-page-editor[data-language='ru'] .bn-editor[contenteditable='true'] .bn-block-content[data-is-empty-and-focused]:has(.ProseMirror-trailingBreak:only-child)::after {
+  content: 'Введите текст';
+}
+.orbit-page-editor[data-language='ru'] .bn-editor[contenteditable='true'] .bn-block-content[data-content-type='heading']:has(.ProseMirror-trailingBreak:only-child)::after {
+  content: 'Заголовок';
+}
+.orbit-page-editor[data-language='ru'] .bn-editor[contenteditable='true'] .bn-block-content:is([data-content-type='bulletListItem'], [data-content-type='numberedListItem'], [data-content-type='checkListItem']):has(.ProseMirror-trailingBreak:only-child)::after {
+  content: 'Список';
+}
 
 /* Callouts (Notion-style): the whole block, so nested blocks sit inside the box. */
 .orbit-page-editor .bn-block:has(> [data-content-type='callout'], > * > [data-content-type='callout']) {

@@ -15,6 +15,7 @@ import { useMembers } from '../../../../queries'
 import { errorMessage } from '../../../../session-context'
 import { alpha, useTheme } from '../../../../theme'
 import { EmptyState, ErrorView, Icon, IconButton, LoadingView, PaneHeader, PullRefresh, SafeAreaView, Text } from '../../../../ui'
+import { useTranslation } from '../../../../i18n'
 
 const noop = () => {}
 
@@ -46,6 +47,7 @@ function BannerButton({ label, disabled, onPress }: { label: string; disabled: b
  * `can_purge`) Delete forever, then the page read-only (no co-editing socket) and the sub-pages trashed with it.
  */
 export default function TrashedPageScreen() {
+  const { t } = useTranslation()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { session } = useOrbit()
   const serverImage = useServerImage()
@@ -62,9 +64,9 @@ export default function TrashedPageScreen() {
 
   const header = (
     <PaneHeader className="min-h-12 px-3">
-      <IconButton icon="back" label="Back to the trash" color={alpha(colors.mutedForeground, 0.7)} onPress={leave} />
+      <IconButton icon="back" label={t('docs.trash.previewBack')} color={alpha(colors.mutedForeground, 0.7)} onPress={leave} />
       <Text numberOfLines={1} className="font-noto-semibold text-[13px] flex-1 min-w-0">
-        Trash
+        {t('docs.common.trash')}
       </Text>
     </PaneHeader>
   )
@@ -75,7 +77,7 @@ export default function TrashedPageScreen() {
       <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
         {header}
         {missing ? (
-          <EmptyState icon="trash" title="Page not in the trash" description="It was restored or deleted forever, or its 30 days in the trash are over." />
+          <EmptyState icon="trash" title={t('docs.trash.pageNotInTrash')} description={t('docs.trash.notInTrashDesc')} />
         ) : detail.isError ? (
           <ErrorView error={detail.error} onRetry={() => void detail.refetch()} />
         ) : (
@@ -86,7 +88,7 @@ export default function TrashedPageScreen() {
   }
 
   const { page, can_purge: canPurge, deleted_by: deletedBy } = detail.data
-  const who = members.data?.find((member) => member.user_id === deletedBy)?.display_name ?? 'Someone'
+  const who = members.data?.find((member) => member.user_id === deletedBy)?.display_name ?? t('docs.common.someone')
   const deletedAt = page.deleted_at ?? page.updated_at
   const days = daysUntilPurge(deletedAt)
   const when = new Date(deletedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -97,23 +99,23 @@ export default function TrashedPageScreen() {
       {header}
       <View accessibilityRole="alert" className="gap-2 bg-destructive px-3 py-2">
         <Text className="text-[13px] leading-[18px] text-white">
-          {who} moved this page to Trash {when}. It will be permanently deleted {days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}.
+          {t('docs.trash.movedToTrash', { name: who, when: ` ${when}`, deletedWhen: days === 0 ? t('docs.trash.today') : t('docs.trash.inDays', { count: days }) })}
         </Text>
         <View className="flex-row gap-2">
           <BannerButton
-            label="Restore page"
+            label={t('docs.trash.restorePage')}
             disabled={busy}
             onPress={() => restore.mutate(page, { onSuccess: (restored) => router.replace(`/docs/${restored.id}`) })}
           />
           {canPurge ? (
             <BannerButton
-              label="Delete forever"
+              label={t('docs.common.deleteForever')}
               disabled={busy}
               onPress={() =>
                 setConfirm({
-                  title: `Delete “${pageTitle(page)}” forever?`,
-                  description: 'The page, the sub-pages trashed with it and their files are deleted permanently. This can’t be undone.',
-                  confirmLabel: 'Delete forever',
+                  title: t('docs.trash.purgeTitle', { name: pageTitle(page) }),
+                  description: t('docs.trash.purgeDesc'),
+                  confirmLabel: t('docs.common.deleteForever'),
                   danger: true,
                   onConfirm: () => purge.mutate(page, { onSuccess: leave }),
                 })
@@ -126,7 +128,7 @@ export default function TrashedPageScreen() {
       <ScrollView contentContainerClassName="pb-8" refreshControl={<PullRefresh onRefresh={() => detail.refetch()} />}>
         {page.cover_url ? (
           <Image
-            accessibilityLabel="Cover"
+            accessibilityLabel={t('mobile.docs.cover')}
             // a cover on another server loads through Orbit, which hides the reader from it
             source={serverImage(proxiedImageUrl(page.cover_url, new URL(session.server).origin))}
             className="h-35 w-full bg-muted"
@@ -151,8 +153,8 @@ export default function TrashedPageScreen() {
           onFormat={noop}
         />
         {children.length > 0 ? (
-          <View accessibilityLabel="Sub-pages in the trash" className="mx-3 mt-6 border-t border-border pt-3">
-            <Text className="mb-1 font-noto-medium text-[12px] text-muted-foreground">Sub-pages trashed with it</Text>
+          <View accessibilityLabel={t('docs.trash.subPagesAria')} className="mx-3 mt-6 border-t border-border pt-3">
+            <Text className="mb-1 font-noto-medium text-[12px] text-muted-foreground">{t('docs.trash.subPagesTitle')}</Text>
             {children.map(({ page: child, depth }) => (
               <Pressable
                 key={child.id}

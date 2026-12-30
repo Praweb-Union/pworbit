@@ -1,18 +1,19 @@
 import { Calendar, Chart, ClipboardText, Gallery, Grid, Kanban, List, RowHorizontal } from 'reicon-react'
 import type { DatabaseView } from '@orbit/database/types'
+import { i18n } from '@/lib/i18n'
 
 type ViewType = DatabaseView['type']
 
 /** The "Add a new view" grid, in Notion's order. Entries without a `type` are not built yet. */
 export const VIEW_KINDS: readonly { label: string; icon: typeof Grid; type: ViewType | null }[] = [
-  { label: 'Table', icon: Grid, type: 'table' },
-  { label: 'Board', icon: Kanban, type: 'board' },
-  { label: 'List', icon: List, type: 'list' },
-  { label: 'Gallery', icon: Gallery, type: 'gallery' },
-  { label: 'Calendar', icon: Calendar, type: 'calendar' },
-  { label: 'Timeline', icon: RowHorizontal, type: 'timeline' },
-  { label: 'Chart', icon: Chart, type: null },
-  { label: 'Form', icon: ClipboardText, type: 'form' },
+  { get label() { return i18n.t('docs.db.viewTypes.table') }, icon: Grid, type: 'table' },
+  { get label() { return i18n.t('docs.db.viewTypes.board') }, icon: Kanban, type: 'board' },
+  { get label() { return i18n.t('docs.db.viewTypes.list') }, icon: List, type: 'list' },
+  { get label() { return i18n.t('docs.db.viewTypes.gallery') }, icon: Gallery, type: 'gallery' },
+  { get label() { return i18n.t('docs.db.viewTypes.calendar') }, icon: Calendar, type: 'calendar' },
+  { get label() { return i18n.t('docs.db.viewTypes.timeline') }, icon: RowHorizontal, type: 'timeline' },
+  { get label() { return i18n.t('docs.db.viewTypes.chart') }, icon: Chart, type: null },
+  { get label() { return i18n.t('docs.db.viewTypes.form') }, icon: ClipboardText, type: 'form' },
 ]
 
 export function viewIcon(type: ViewType): typeof Grid {

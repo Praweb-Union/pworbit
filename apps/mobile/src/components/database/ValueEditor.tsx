@@ -10,6 +10,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { parseTime } from '../../data/database'
+import { useTranslation } from '../../i18n'
 import { usePeople } from '../../queries'
 import { useTheme } from '../../theme'
 import { Avatar, Button, Icon, Input, Text } from '../../ui'
@@ -33,6 +34,7 @@ export interface ValueEditorProps {
 
 export function ValueEditor(props: ValueEditorProps) {
   const { property, row, onCommit, onDone } = props
+  const { t } = useTranslation()
   const value = cellOf(row, property)
   switch (property.type) {
     case 'text':
@@ -60,7 +62,7 @@ export function ValueEditor(props: ValueEditorProps) {
               return onDone()
             }
             const number = numberFromEditText(property, text)
-            if (number === null) return 'Enter a number.'
+            if (number === null) return t('tasks.mobileDb.enterNumberError')
             if (value?.kind !== 'number' || value.number !== number) onCommit({ kind: 'number', number })
             onDone()
           }}
@@ -79,7 +81,7 @@ export function ValueEditor(props: ValueEditorProps) {
               return onDone()
             }
             const url = parseValue(property, trimmed)
-            if (!url) return 'Enter a link that starts with http:// or https://.'
+            if (!url) return t('tasks.mobileDb.enterLinkError')
             if (value?.kind !== 'url' || value.url !== trimmed) onCommit(url)
             onDone()
           }}
@@ -99,7 +101,7 @@ export function ValueEditor(props: ValueEditorProps) {
               return onDone()
             }
             const next = parseValue(property, trimmed)
-            if (!next) return property.type === 'email' ? 'Enter an email address.' : 'Enter a phone number (digits, spaces and + - ( ) .).'
+            if (!next) return property.type === 'email' ? t('tasks.mobileDb.enterEmailError') : t('tasks.mobileDb.enterPhoneError')
             if (value?.kind !== 'text' || value.text !== trimmed) onCommit(next)
             onDone()
           }}
@@ -138,6 +140,7 @@ function TextForm({ initial, label, multiline = false, keyboard, onSave }: {
   keyboard?: 'decimal-pad' | 'url' | 'email-address' | 'phone-pad'
   onSave: (text: string) => string | void
 }) {
+  const { t } = useTranslation()
   const [text, setText] = useState(initial)
   const [error, setError] = useState<string | null>(null)
   const save = () => setError(onSave(text) ?? null)
@@ -158,7 +161,7 @@ function TextForm({ initial, label, multiline = false, keyboard, onSave }: {
         error={error ?? undefined}
       />
       <View className="flex-row justify-end">
-        <Button label="Save" onPress={save} />
+        <Button label={t('tasks.mobileDb.save')} onPress={save} />
       </View>
     </View>
   )
@@ -166,6 +169,7 @@ function TextForm({ initial, label, multiline = false, keyboard, onSave }: {
 
 function ChoiceEditor({ property, row, onCommit, onOptions, onDone }: ValueEditorProps) {
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
   const multi = property.type === 'multi_select'
@@ -208,21 +212,22 @@ function ChoiceEditor({ property, row, onCommit, onOptions, onDone }: ValueEdito
 
   return (
     <>
-      <SheetSearch value={query} onChange={setQuery} placeholder={onOptions ? 'Search or create an option…' : 'Search options…'} />
+      <SheetSearch value={query} onChange={setQuery} placeholder={onOptions ? t('tasks.mobileDb.searchOrCreateOption') : t('tasks.mobileDb.searchOptions')} />
       <SheetList>
         {shown.map((option) => (
           <ChoiceRow key={option.id} label={option.name} checked={selected.includes(option.id)} onPress={() => pick(option.id)}>
             <Pill color={option.color} label={option.name} dot={property.type === 'status'} />
           </ChoiceRow>
         ))}
-        {canCreate ? <SheetRow label={`${creating ? 'Creating' : 'Create'} “${trimmed}”`} leading={<Icon name="plus" size={18} color={colors.mutedForeground} />} onPress={() => void create()} /> : null}
-        {shown.length === 0 && !canCreate ? <SheetNote>No options</SheetNote> : null}
+        {canCreate ? <SheetRow label={creating ? t('tasks.mobileDb.creatingOption', { name: trimmed }) : t('tasks.mobileDb.createOption', { name: trimmed })} leading={<Icon name="plus" size={18} color={colors.mutedForeground} />} onPress={() => void create()} /> : null}
+        {shown.length === 0 && !canCreate ? <SheetNote>{t('tasks.mobileDb.noOptions')}</SheetNote> : null}
       </SheetList>
     </>
   )
 }
 
 function PersonEditor({ ids, onCommit }: { ids: string[]; onCommit: (value: CellValue | null) => void }) {
+  const { t } = useTranslation()
   const people = usePeople()
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
@@ -233,12 +238,12 @@ function PersonEditor({ ids, onCommit }: { ids: string[]; onCommit: (value: Cell
   }
   return (
     <>
-      <SheetSearch value={query} onChange={setQuery} placeholder="Search people…" />
+      <SheetSearch value={query} onChange={setQuery} placeholder={t('tasks.mobileDb.searchPeople')} />
       <SheetList>
         {shown.map((person) => (
           <SheetRow key={person.id} label={person.name} leading={<Avatar id={person.id} name={person.name} size={20} />} checked={ids.includes(person.id)} onPress={() => toggle(person.id)} />
         ))}
-        {shown.length === 0 ? <SheetNote>No people</SheetNote> : null}
+        {shown.length === 0 ? <SheetNote>{t('tasks.mobileDb.noPeople')}</SheetNote> : null}
       </SheetList>
     </>
   )
@@ -247,6 +252,7 @@ function PersonEditor({ ids, onCommit }: { ids: string[]; onCommit: (value: Cell
 type DateField = 'start' | 'end'
 
 function DateEditor({ value, onCommit, onDone }: ValueEditorProps & { value: Extract<CellValue, { kind: 'date' }> | null }) {
+  const { t } = useTranslation()
   const start = value ? localParts(value.date.start) : null
   const end = value?.date.end ? localParts(value.date.end) : null
   const [hasEnd, setHasEnd] = useState(end !== null)
@@ -266,12 +272,12 @@ function DateEditor({ value, onCommit, onDone }: ValueEditorProps & { value: Ext
   }
   return (
     <SheetList>
-      <DateRow label={hasEnd ? 'Start' : 'Date'} day={current.start} active={picking === 'start'} onPress={() => setPicking(picking === 'start' ? null : 'start')} />
+      <DateRow label={hasEnd ? t('tasks.mobileDb.start') : t('tasks.mobileDb.dateLabel')} day={current.start} active={picking === 'start'} onPress={() => setPicking(picking === 'start' ? null : 'start')} />
       {picking === 'start' ? <DayPicker value={current.start ? localDate(current.start) : new Date()} onPick={(day) => pickDay('start', day)} onCancel={() => setPicking(null)} /> : null}
-      {hasEnd ? <DateRow label="End" day={current.end} active={picking === 'end'} onPress={() => setPicking(picking === 'end' ? null : 'end')} /> : null}
+      {hasEnd ? <DateRow label={t('tasks.mobileDb.end')} day={current.end} active={picking === 'end'} onPress={() => setPicking(picking === 'end' ? null : 'end')} /> : null}
       {hasEnd && picking === 'end' ? <DayPicker value={localDate(current.end ?? current.start ?? dayOf(new Date()))} onPick={(day) => pickDay('end', day)} onCancel={() => setPicking(null)} /> : null}
       <SwitchRow
-        label="End date"
+        label={t('tasks.mobileDb.endDate')}
         value={hasEnd}
         onChange={(checked) => {
           setHasEnd(checked)
@@ -280,7 +286,7 @@ function DateEditor({ value, onCommit, onDone }: ValueEditorProps & { value: Ext
         }}
       />
       <SwitchRow
-        label="Include time"
+        label={t('tasks.mobileDb.includeTime')}
         value={withTime}
         onChange={(checked) => {
           setWithTime(checked)
@@ -289,13 +295,13 @@ function DateEditor({ value, onCommit, onDone }: ValueEditorProps & { value: Ext
       />
       {withTime && current.start ? (
         <View className="flex-row gap-2 px-4 pb-2">
-          <TimeField label="Start time" value={startTime} onChange={setStartTime} onSave={(time) => save({ startTime: time })} />
-          {hasEnd && current.end ? <TimeField label="End time" value={endTime} onChange={setEndTime} onSave={(time) => save({ endTime: time })} /> : null}
+          <TimeField label={t('tasks.mobileDb.startTime')} value={startTime} onChange={setStartTime} onSave={(time) => save({ startTime: time })} />
+          {hasEnd && current.end ? <TimeField label={t('tasks.mobileDb.endTime')} value={endTime} onChange={setEndTime} onSave={(time) => save({ endTime: time })} /> : null}
         </View>
       ) : null}
       {value ? (
         <SheetRow
-          label="Clear"
+          label={t('tasks.mobileDb.clear')}
           icon="close"
           onPress={() => {
             onCommit(null)
@@ -309,11 +315,12 @@ function DateEditor({ value, onCommit, onDone }: ValueEditorProps & { value: Ext
 
 function DateRow({ label, day, active, onPress }: { label: string; day: string | null; active: boolean; onPress: () => void }) {
   const { colors } = useTheme()
+  const { t } = useTranslation()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${day ?? 'none'}`} onPress={onPress} className="min-h-11 flex-row items-center gap-3 px-4 active:bg-accent">
+    <Pressable accessibilityRole="button" accessibilityLabel={t('tasks.mobileDb.dateRowA11y', { label, day: day ?? t('tasks.mobileDb.none') })} onPress={onPress} className="min-h-11 flex-row items-center gap-3 px-4 active:bg-accent">
       <Icon name="calendar" size={18} color={colors.mutedForeground} />
       <Text className="font-noto-medium text-[14px] flex-1">{label}</Text>
-      <Text className={`text-[14px] ${active ? 'text-primary' : day ? 'text-foreground' : 'text-muted-foreground'}`}>{day ? localDate(day).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Pick a day'}</Text>
+      <Text className={`text-[14px] ${active ? 'text-primary' : day ? 'text-foreground' : 'text-muted-foreground'}`}>{day ? localDate(day).toLocaleDateString(undefined, { dateStyle: 'medium' }) : t('tasks.mobileDb.pickADay')}</Text>
     </Pressable>
   )
 }
@@ -329,6 +336,7 @@ function SwitchRow({ label, value, onChange }: { label: string; value: boolean; 
 
 /** `HH:MM`; a time it cannot read goes back to the last saved one. */
 function TimeField({ label, value, onChange, onSave }: { label: string; value: string; onChange: (text: string) => void; onSave: (time: string) => void }) {
+  const { t } = useTranslation()
   const [text, setText] = useState(value)
   const commit = () => {
     const time = parseTime(text)
@@ -339,7 +347,7 @@ function TimeField({ label, value, onChange, onSave }: { label: string; value: s
   }
   return (
     <View className="flex-1">
-      <Input label={label} value={text} onChangeText={setText} onBlur={commit} onSubmitEditing={commit} placeholder="09:00" keyboardType="numbers-and-punctuation" returnKeyType="done" />
+      <Input label={label} value={text} onChangeText={setText} onBlur={commit} onSubmitEditing={commit} placeholder={t('tasks.mobileDb.timePlaceholder')} keyboardType="numbers-and-punctuation" returnKeyType="done" />
     </View>
   )
 }

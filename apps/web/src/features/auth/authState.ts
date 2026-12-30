@@ -1,4 +1,5 @@
 import type { AuthUserResponse } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 
 interface AuthGateInput {
   /** `undefined` until the setup status has loaded once. */
@@ -18,8 +19,8 @@ export function initialLoginValues(development: boolean) {
 }
 
 export const recoveryRequestCopy = {
-  title: 'Contact your administrator',
-  detail: 'Your installation administrator can create a one-time password recovery link for you.',
+  get title() { return i18n.t('auth.recovery.contactAdminTitle') },
+  get detail() { return i18n.t('auth.recovery.contactAdminDetail') },
 }
 
 export function authGateState(input: AuthGateInput): AuthGateState {

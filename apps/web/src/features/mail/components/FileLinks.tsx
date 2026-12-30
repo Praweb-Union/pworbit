@@ -9,11 +9,15 @@ import { formatBytes } from '@/lib/formatBytes'
 import { fullDate } from '@/lib/format'
 import { useRevokeFileLink } from '@/features/mail/api/mutations'
 import { problemText } from '@/features/mail/mailLib'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 function linkState(link: MailFileLinkView, now: number): string {
-  if (link.revoked) return 'Revoked'
-  if (new Date(link.expires_at).getTime() <= now) return `Expired ${fullDate(link.expires_at)}`
-  return `Expires ${fullDate(link.expires_at)}`
+  if (link.revoked) return i18n.t('mail.web.fileLinks.revoked', { defaultValue: 'Revoked' })
+  const date = fullDate(link.expires_at)
+  if (new Date(link.expires_at).getTime() <= now) {
+    return i18n.t('mail.web.fileLinks.expired', { date, defaultValue: `Expired ${date}` })
+  }
+  return i18n.t('mail.web.fileLinks.expires', { date, defaultValue: `Expires ${date}` })
 }
 
 /**
@@ -21,6 +25,7 @@ function linkState(link: MailFileLinkView, now: number): string {
  * expiry, downloads, and **Revoke** to stop a link at once.
  */
 export function FileLinks({ threadId, messageId, links }: { threadId: string; messageId: string; links: MailFileLinkView[] }) {
+  const { t } = useTranslation()
   const revoke = useRevokeFileLink()
   // read when the message shows, not on every render
   const [now] = useState(Date.now)
@@ -29,8 +34,8 @@ export function FileLinks({ threadId, messageId, links }: { threadId: string; me
     <div data-slot="mail-file-links" className="mt-3 flex flex-col gap-1.5" data-print-hide="">
       <TitleTip
         as="h4"
-        title="Sent as links"
-        text="These files were too large to attach, so the message has a secure Orbit link for each. Only you see this list. Revoke stops a link at once."
+        title={t('mail.web.fileLinks.title')}
+        text={t('mail.web.fileLinks.description')}
         className="text-xs font-medium text-muted-foreground"
       />
       <ul className="flex flex-col gap-1.5">
@@ -42,7 +47,10 @@ export function FileLinks({ threadId, messageId, links }: { threadId: string; me
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-foreground">{link.filename}</span>
                 <span className="text-xs text-muted-foreground">
-                  {formatBytes(link.size)} · {linkState(link, now)} · {link.downloads === 1 ? '1 download' : `${link.downloads} downloads`}
+                  {formatBytes(link.size)} · {linkState(link, now)} ·{' '}
+                  {link.downloads === 1
+                    ? t('mail.web.fileLinks.downloadOne')
+                    : t('mail.web.fileLinks.downloadMany', { count: link.downloads })}
                 </span>
               </span>
               {live ? (
@@ -52,19 +60,19 @@ export function FileLinks({ threadId, messageId, links }: { threadId: string; me
                   disabled={revoke.isPending && revoke.variables?.linkId === link.id}
                   onClick={async () => {
                     const confirmed = await confirmAction({
-                      title: `Revoke the link to ${link.filename}?`,
-                      description: 'People who got the message can no longer download the file. This cannot be undone.',
-                      confirmLabel: 'Revoke',
+                      title: t('mail.web.fileLinks.revokeTitle', { filename: link.filename }),
+                      description: t('mail.web.fileLinks.revokeDescription'),
+                      confirmLabel: t('mail.web.actions.revoke'),
                       danger: true,
                     })
                     if (!confirmed) return
                     revoke.mutate(
                       { threadId, messageId, linkId: link.id },
-                      { onError: (error) => toast.error(problemText(error, 'The link could not be revoked.')) },
+                      { onError: (error) => toast.error(problemText(error, t('mail.web.fileLinks.revokeFailed'))) },
                     )
                   }}
                 >
-                  Revoke
+                  {t('mail.web.actions.revoke')}
                 </Button>
               ) : null}
             </li>

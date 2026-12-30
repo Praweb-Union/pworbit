@@ -4,10 +4,12 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { useConversations } from '@/features/chat/api/queries'
+import { useTranslation } from '@/lib/i18n'
 import { RequiredMark } from './SettingsParts'
 
 /** The private channels a guest joins. Only the open private channels the admin is in can be chosen. */
 export function GuestChannelsField({ value, onChange }: { value: readonly string[]; onChange: (ids: string[]) => void }) {
+  const { t } = useTranslation()
   const conversations = useConversations()
   const channels = (conversations.data ?? [])
     .filter((conversation) => conversation.kind === 'private' && !conversation.archived)
@@ -16,17 +18,17 @@ export function GuestChannelsField({ value, onChange }: { value: readonly string
   return (
     <Field className="mt-4">
       <FieldLabel id="guest-channels-label" className="items-center gap-1.5">
-        Channels <RequiredMark /> <InfoTip text="A guest sees only these private channels and the people in them." />
+        {t('settings.webCore.guestChannels.label')} <RequiredMark /> <InfoTip text={t('settings.webCore.guestChannels.tip')} />
       </FieldLabel>
       {conversations.isPending ? (
-        <p role="status" className="text-xs text-muted-foreground">Loading channels…</p>
+        <p role="status" className="text-xs text-muted-foreground">{t('settings.webCore.guestChannels.loading')}</p>
       ) : !conversations.data ? (
         <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
-          Channels could not be loaded.
-          <Button type="button" size="xs" variant="outline" disabled={conversations.isFetching} onClick={() => void conversations.refetch()}>Retry</Button>
+          {t('settings.webCore.guestChannels.loadFailed')}
+          <Button type="button" size="xs" variant="outline" disabled={conversations.isFetching} onClick={() => void conversations.refetch()}>{t('common.retry')}</Button>
         </div>
       ) : channels.length === 0 ? (
-        <p className="text-xs text-muted-foreground">You are in no private channel. Make one in Chat first.</p>
+        <p className="text-xs text-muted-foreground">{t('settings.webCore.guestChannels.empty')}</p>
       ) : (
         <ul aria-labelledby="guest-channels-label" className="flex max-h-48 flex-col gap-px overflow-y-auto rounded-md border p-1">
           {channels.map((channel) => (

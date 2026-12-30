@@ -21,6 +21,7 @@ import { offset } from '@floating-ui/react'
 import { useMemo } from 'react'
 import { LampOn } from 'reicon-react'
 import { usePageEditorContext } from './pageEditorContext'
+import { useTranslation } from '@/lib/i18n'
 import { applyTurnInto, canTurnBlock, choiceMatches, databaseTurn, turnIntoChoices, type TurnIntoChoice } from './turnInto'
 
 function CalloutIcon({ size }: { size?: number }) {
@@ -93,6 +94,7 @@ function TurnIntoItem({ children }: { children: string }) {
 
 /** "Turn into" for a page block that links to a database, and for a database block: they become each other. */
 function TurnDatabaseItem() {
+  const { t } = useTranslation()
   const Components = useComponentsContext()!
   const editor = useBlockNoteEditor()
   const { resolvePage } = usePageEditorContext()
@@ -110,17 +112,18 @@ function TurnDatabaseItem() {
         editor.updateBlock(block.id, { type: turn.type, props: turn.props } as never)
       }}
     >
-      Turn into {turn.label.toLowerCase()}
+      {t('docs.editor.turn.intoLower', { label: turn.label.toLowerCase() })}
     </Components.Generic.Menu.Item>
   )
 }
 
 function BlockDragMenu() {
+  const { t } = useTranslation()
   const Components = useComponentsContext()!
   const dict = useDictionary()
   return (
     <DragHandleMenu>
-      <TurnIntoItem>Turn into</TurnIntoItem>
+      <TurnIntoItem>{t('docs.editor.turn.into')}</TurnIntoItem>
       <TurnDatabaseItem />
       <BlockColorsItem>{dict.drag_handle.colors_menuitem}</BlockColorsItem>
       <TableRowHeaderItem>{dict.drag_handle.header_row_menuitem}</TableRowHeaderItem>

@@ -49,6 +49,7 @@ import { LabelPill } from './TaskLabels'
 import { TaskPickerDialog } from './TaskPickerDialog'
 import { writeClipboard } from '@/lib/clipboard'
 import { switchWorkspaceHref } from '@/features/workspaces/navigation'
+import { useTranslation } from '@/lib/i18n'
 
 interface TaskContextMenuProps {
   /** The tasks in view. */
@@ -68,6 +69,7 @@ const DAY_FORMAT = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: '
  *  the row alone. One menu for the whole list: a menu for each row would mount hundreds of them. */
 export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, currentUserId, children }: TaskContextMenuProps) {
   const { workspace } = useWorkspace()
+  const { t } = useTranslation()
   const { selectedIds, setSelected } = useTaskTarget()
   const bulkTasks = useBulkTasks(workspace.id)
   const trashTasks = useTrashTasks(workspace.id)
@@ -113,7 +115,7 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
     if (updates.length > 0) bulkTasks.mutate(updates)
   }
   const setDue = (start: string | null, end: string | null) => mutate(dueUpdates(targets, start, end))
-  const copy = (text: string, done: string) => void writeClipboard(text).then(() => toast(done), () => toast.error('Could not copy to the clipboard.'))
+  const copy = (text: string, done: string) => void writeClipboard(text).then(() => toast(done), () => toast.error(t('tasks.task.couldNotCopy')))
   const statusOptions = groupTasks([], 'status', { ...groupContext, showEmpty: true }).filter((group) => !group.value?.startsWith('duplicate:'))
   const closeDialog = () => setDialog(null)
 
@@ -138,13 +140,13 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
         <ContextMenuContent className="min-w-56">
           {targets.length > 1 ? (
             <ContextMenuGroup>
-              <ContextMenuLabel>{targets.length} tasks</ContextMenuLabel>
+              <ContextMenuLabel>{t('tasks.task.tasksCount', { count: targets.length })}</ContextMenuLabel>
             </ContextMenuGroup>
           ) : null}
           <ContextMenuSub>
             <ContextMenuSubTrigger>
               <RecordCircle aria-hidden />
-              <span className="flex-1">Status</span>
+              <span className="flex-1">{t('tasks.task.status')}</span>
               <ContextMenuShortcut><Shortcut id="task.setStatus" /></ContextMenuShortcut>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="min-w-45">
@@ -162,7 +164,7 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
           <ContextMenuSub>
             <ContextMenuSubTrigger>
               <Flag aria-hidden />
-              <span className="flex-1">Priority</span>
+              <span className="flex-1">{t('tasks.task.priority')}</span>
               <ContextMenuShortcut><Shortcut id="task.setPriority" /></ContextMenuShortcut>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="min-w-45">
@@ -178,7 +180,7 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
           <ContextMenuSub>
             <ContextMenuSubTrigger>
               <UserAdd aria-hidden />
-              <span className="flex-1">Assignee</span>
+              <span className="flex-1">{t('tasks.task.assignee')}</span>
               <ContextMenuShortcut><Shortcut id="task.setAssignee" /></ContextMenuShortcut>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="min-w-45">
@@ -193,7 +195,7 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
           <ContextMenuSub>
             <ContextMenuSubTrigger>
               <Calendar aria-hidden />
-              <span className="flex-1">Due date</span>
+              <span className="flex-1">{t('tasks.task.dueDate')}</span>
               <ContextMenuShortcut><Shortcut id="task.setDueDate" /></ContextMenuShortcut>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="min-w-52">
@@ -204,19 +206,19 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
                 </ContextMenuItem>
               ))}
               <ContextMenuSeparator />
-              <ContextMenuItem onClick={() => setDialog('dueDate')}>Custom…</ContextMenuItem>
-              {targets.some((task) => task.dueAt) ? <ContextMenuItem onClick={() => setDue(null, null)}>Remove due date</ContextMenuItem> : null}
+              <ContextMenuItem onClick={() => setDialog('dueDate')}>{t('tasks.task.customDate')}</ContextMenuItem>
+              {targets.some((task) => task.dueAt) ? <ContextMenuItem onClick={() => setDue(null, null)}>{t('tasks.task.removeDueDate')}</ContextMenuItem> : null}
             </ContextMenuSubContent>
           </ContextMenuSub>
           {projectId && milestones.length > 0 && showsTaskProperty(workspace, 'milestone') ? (
             <ContextMenuSub>
               <ContextMenuSubTrigger>
                 <Diamonds aria-hidden />
-                <span className="flex-1">Milestone</span>
+                <span className="flex-1">{t('tasks.task.milestone')}</span>
                 <ContextMenuShortcut><Shortcut id="task.setMilestone" /></ContextMenuShortcut>
               </ContextMenuSubTrigger>
               <ContextMenuSubContent className="min-w-45">
-                <ContextMenuCheckboxItem checked={targets.every((task) => !task.milestoneId)} closeOnClick onCheckedChange={() => mutate(milestoneUpdates(targets, null))}>No milestone</ContextMenuCheckboxItem>
+                <ContextMenuCheckboxItem checked={targets.every((task) => !task.milestoneId)} closeOnClick onCheckedChange={() => mutate(milestoneUpdates(targets, null))}>{t('tasks.task.noMilestone')}</ContextMenuCheckboxItem>
                 {milestones.map((milestone) => (
                   <ContextMenuCheckboxItem key={milestone.id} checked={targets.every((task) => task.milestoneId === milestone.id)} closeOnClick onCheckedChange={() => mutate(milestoneUpdates(targets, milestone))}>
                     {milestone.name}
@@ -229,11 +231,11 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
             <ContextMenuSub>
               <ContextMenuSubTrigger>
                 <RefreshCircle aria-hidden />
-                <span className="flex-1">Cycle</span>
+                <span className="flex-1">{t('tasks.task.cycle')}</span>
                 <ContextMenuShortcut><Shortcut id="task.setCycle" /></ContextMenuShortcut>
               </ContextMenuSubTrigger>
               <ContextMenuSubContent className="min-w-45">
-                <ContextMenuCheckboxItem checked={targets.every((task) => !task.cycleId)} closeOnClick onCheckedChange={() => mutate(cycleUpdates(targets, null))}>No cycle</ContextMenuCheckboxItem>
+                <ContextMenuCheckboxItem checked={targets.every((task) => !task.cycleId)} closeOnClick onCheckedChange={() => mutate(cycleUpdates(targets, null))}>{t('tasks.task.noCycle')}</ContextMenuCheckboxItem>
                 {/* past cycles are rarely the answer: the open ones only */}
                 {cycleGroups.open.map((cycle) => (
                   <ContextMenuCheckboxItem key={cycle.id} checked={targets.every((task) => task.cycleId === cycle.id)} closeOnClick onCheckedChange={() => mutate(cycleUpdates(targets, cycle))}>
@@ -247,11 +249,11 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
             <ContextMenuSub>
               <ContextMenuSubTrigger>
                 <Triangle aria-hidden />
-                <span className="flex-1">Estimate</span>
+                <span className="flex-1">{t('tasks.task.estimate')}</span>
                 <ContextMenuShortcut><Shortcut id="task.setEstimate" /></ContextMenuShortcut>
               </ContextMenuSubTrigger>
               <ContextMenuSubContent className="min-w-45">
-                <ContextMenuCheckboxItem checked={targets.every((task) => task.estimate == null)} closeOnClick onCheckedChange={() => mutate(estimateUpdates(targets, null))}>No estimate</ContextMenuCheckboxItem>
+                <ContextMenuCheckboxItem checked={targets.every((task) => task.estimate == null)} closeOnClick onCheckedChange={() => mutate(estimateUpdates(targets, null))}>{t('tasks.task.noEstimate')}</ContextMenuCheckboxItem>
                 {ESTIMATE_OPTIONS.map((points) => (
                   <ContextMenuCheckboxItem key={points} checked={targets.every((task) => task.estimate === points)} closeOnClick onCheckedChange={() => mutate(estimateUpdates(targets, points))}>
                     {estimateLabel(points)}
@@ -264,7 +266,7 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
             <ContextMenuSub>
               <ContextMenuSubTrigger>
                 <Tag aria-hidden />
-                <span className="flex-1">Labels</span>
+                <span className="flex-1">{t('tasks.task.labels')}</span>
                 <ContextMenuShortcut><Shortcut id="task.setLabels" /></ContextMenuShortcut>
               </ContextMenuSubTrigger>
               <ContextMenuSubContent className="min-w-45">
@@ -280,7 +282,7 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
             <ContextMenuSub>
               <ContextMenuSubTrigger>
                 <Folder aria-hidden />
-                <span className="flex-1">Move to project</span>
+                <span className="flex-1">{t('tasks.task.moveToProject')}</span>
                 <ContextMenuShortcut><Shortcut id="task.moveToProject" /></ContextMenuShortcut>
               </ContextMenuSubTrigger>
               <ContextMenuSubContent className="min-w-52">
@@ -299,23 +301,23 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
           {targets.some((task) => !task.assigneeIds.includes(currentUserId)) ? (
             <ContextMenuItem onClick={() => mutate(assignUpdates(targets, currentUserId))}>
               <UserIcon aria-hidden />
-              Assign to me
+              {t('tasks.task.assignToMe')}
               <ContextMenuShortcut><Shortcut id="task.assignMe" /></ContextMenuShortcut>
             </ContextMenuItem>
           ) : null}
           <ContextMenuItem onClick={() => setDialog('parent')}>
             <Hierarchy2 aria-hidden />
-            Set parent…
+            {t('tasks.task.setParentEllipsis')}
           </ContextMenuItem>
           {targets.some((task) => task.parentTaskId) ? (
             <ContextMenuItem onClick={() => void parentActions.setParent(targets, null)}>
               <LinkBroken aria-hidden />
-              Remove parent
+              {t('tasks.task.removeParent')}
             </ContextMenuItem>
           ) : null}
           <ContextMenuItem onClick={() => setDialog('duplicate')}>
             <Copy aria-hidden />
-            Mark as duplicate…
+            {t('tasks.task.markAsDuplicate')}
           </ContextMenuItem>
           <ContextMenuSeparator />
           {/* one task only: these have no form for several tasks */}
@@ -324,23 +326,23 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
               <ContextMenuSub>
                 <ContextMenuSubTrigger>
                   <Clipboard aria-hidden />
-                  <span className="flex-1">Copy</span>
+                  <span className="flex-1">{t('tasks.task.copy')}</span>
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent className="min-w-45">
-                  <ContextMenuItem onClick={() => copy(first.identifier, 'Copied task ID')}>
+                  <ContextMenuItem onClick={() => copy(first.identifier, t('tasks.task.copiedTaskId'))}>
                     ID
                     <ContextMenuShortcut><Shortcut id="task.copyId" /></ContextMenuShortcut>
                   </ContextMenuItem>
-                  <ContextMenuItem onClick={() => copy(`${window.location.origin}${switchWorkspaceHref(taskPath(first), '', workspace.id)}`, 'Copied task link')}>
-                    Link
+                  <ContextMenuItem onClick={() => copy(`${window.location.origin}${switchWorkspaceHref(taskPath(first), '', workspace.id)}`, t('tasks.task.copiedTaskLink'))}>
+                    {t('tasks.task.link')}
                     <ContextMenuShortcut><Shortcut id="task.copyLink" /></ContextMenuShortcut>
                   </ContextMenuItem>
-                  <ContextMenuItem onClick={() => copy(first.title, 'Copied task title')}>Title</ContextMenuItem>
+                  <ContextMenuItem onClick={() => copy(first.title, t('tasks.task.copiedTaskTitle'))}>{t('tasks.task.title')}</ContextMenuItem>
                 </ContextMenuSubContent>
               </ContextMenuSub>
               <ContextMenuItem onClick={() => window.open(taskPath(first), '_blank', 'noopener')}>
                 <ArrowUpRightSquare aria-hidden />
-                Open in new tab
+                {t('tasks.task.openInNewTab')}
               </ContextMenuItem>
               <ContextMenuSeparator />
             </>
@@ -351,7 +353,7 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
             }}
           >
             <Trash aria-hidden />
-            Move to trash
+            {t('tasks.task.moveToTrash')}
             <ContextMenuShortcut><Shortcut id="task.trash" /></ContextMenuShortcut>
           </ContextMenuItem>
         </ContextMenuContent>

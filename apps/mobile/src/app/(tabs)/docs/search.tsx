@@ -10,6 +10,7 @@ import { useTeamspaces } from '../../../queries'
 import { alpha, useTheme } from '../../../theme'
 import { EmptyState, ErrorView, Icon, IconButton, LoadingView, PaneHeader, SafeAreaView, Text } from '../../../ui'
 import { TextInput } from '../../../ui/scaled'
+import { useTranslation } from '../../../i18n'
 
 interface Hit {
   id: string
@@ -25,6 +26,7 @@ interface Hit {
  * server's title, body and property-value matches with their highlights. A database row says which database.
  */
 export default function DocsSearchScreen() {
+  const { t } = useTranslation()
   const { colors, scheme } = useTheme()
   const [query, setQuery] = useState('')
   const search = usePageSearch(query)
@@ -49,7 +51,7 @@ export default function DocsSearchScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back to docs" color={muted} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/docs'))} />
+        <IconButton icon="back" label={t('docs.common.backToDocs')} color={muted} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/docs'))} />
         <View className="flex-1 h-9 flex-row items-center gap-2 px-2.5 rounded-lg bg-secondary/60">
           <Icon name="search" size={16} color={colors.mutedForeground} />
           <TextInput
@@ -57,8 +59,8 @@ export default function DocsSearchScreen() {
             value={query}
             onChangeText={setQuery}
             returnKeyType="search"
-            placeholder="Search pages and rows"
-            accessibilityLabel="Search docs"
+            placeholder={t('mobile.docs.searchPlaceholder')}
+            accessibilityLabel={t('mobile.docs.searchDocs')}
             placeholderTextColor={colors.mutedForeground}
             selectionColor={colors.primary}
             keyboardAppearance={scheme}
@@ -73,14 +75,14 @@ export default function DocsSearchScreen() {
       ) : active.isError && hits.length === 0 ? (
         <ErrorView error={active.error} onRetry={() => void active.refetch()} />
       ) : hits.length === 0 ? (
-        <EmptyState icon="search" title={searching ? `No results for "${query.trim()}"` : 'Search docs'} description={searching ? 'Try other words.' : 'Find a page by its title, its text or a row by its property values.'} />
+        <EmptyState icon="search" title={searching ? t('mobile.docs.noResultsFor', { query: query.trim() }) : t('mobile.docs.searchDocs')} description={searching ? t('mobile.docs.tryOtherWords') : t('mobile.docs.searchDesc')} />
       ) : (
         <FlatList
           data={hits}
           keyExtractor={(hit) => hit.id}
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="p-2 gap-px"
-          ListHeaderComponent={searching ? undefined : <Text className="px-2 pb-1 font-noto-medium text-[12px] text-muted-foreground">Recent</Text>}
+          ListHeaderComponent={searching ? undefined : <Text className="px-2 pb-1 font-noto-medium text-[12px] text-muted-foreground">{t('mobile.docs.recent')}</Text>}
           renderItem={({ item: hit }) => (
             <Pressable accessibilityRole="link" accessibilityLabel={hit.title} onPress={() => router.push(`/docs/${hit.id}`)} className="flex-row items-center gap-2.5 px-2.5 py-2 rounded-md active:bg-muted">
               {hit.icon ? <Text className="w-4 text-center text-[14px]">{hit.icon}</Text> : <Icon name="docs" size={16} color={muted} />}

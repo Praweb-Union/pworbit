@@ -9,9 +9,11 @@ import { useSlowPending } from '@/lib/useDebouncedValue'
 import { RowIcon, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { LoadingText } from '@/components/ui/spinner'
 import { ListPager, usePagedList } from '@/components/common/ListPager'
+import { useTranslation } from '@/lib/i18n'
 
 /** Account view: the current user's signed-in devices. */
 export function SessionsPage() {
+  const { t } = useTranslation()
   const sessionsQuery = useSessions()
   const revokeSessions = useRevokeSessions()
   const revoking = useSlowPending(revokeSessions.isPending)
@@ -25,20 +27,20 @@ export function SessionsPage() {
   return (
     <>
       <SettingsCard
-        title="Sessions"
-        description="Devices signed in to your account. Revoking a session signs that device out."
+        title={t('settings.webCore.sessions.title')}
+        description={t('settings.webCore.sessions.description')}
         actions={
           others.length > 0 ? (
             <Button type="button" variant="outline" disabled={revokeSessions.isPending} onClick={() => revokeSessions.mutate(others.map((session) => session.id))}>
-              Sign out all other sessions
+              {t('settings.webCore.sessions.signOutAll')}
             </Button>
           ) : undefined
         }
         flush
       >
         <div className="flex flex-col divide-y">
-          {sessionsQuery.isPending ? <SettingsRow><LoadingText>Loading sessions…</LoadingText></SettingsRow> : null}
-          {sessionsQuery.isError ? <SettingsRow role="alert">Sessions could not be loaded. <Button variant="ghost" onClick={() => void sessionsQuery.refetch()}>Retry</Button></SettingsRow> : null}
+          {sessionsQuery.isPending ? <SettingsRow><LoadingText>{t('settings.webCore.sessions.loading')}</LoadingText></SettingsRow> : null}
+          {sessionsQuery.isError ? <SettingsRow role="alert">{t('settings.webCore.sessions.loadFailed')} <Button variant="ghost" onClick={() => void sessionsQuery.refetch()}>{t('common.retry')}</Button></SettingsRow> : null}
           {visible.map((session) => {
             return (
               <SettingsRow key={session.id} className="flex-nowrap">
@@ -48,9 +50,9 @@ export function SessionsPage() {
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">
                     {session.device} · {session.browser}
-                    {session.current ? <Badge>Current</Badge> : null}
+                    {session.current ? <Badge>{t('settings.webCore.sessions.current')}</Badge> : null}
                   </span>
-                  <span className="text-xs text-muted-foreground/70">last active {relativeTime(session.last_activity_at)}</span>
+                  <span className="text-xs text-muted-foreground/70">{t('settings.webCore.sessions.lastActive', { time: relativeTime(session.last_activity_at) })}</span>
                 </div>
                 <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <Avatar size="sm" className="size-7">
@@ -60,14 +62,14 @@ export function SessionsPage() {
                 </span>
                 {!session.current ? (
                   <Button type="button" variant="ghost" disabled={revokeSessions.isPending} onClick={() => revokeSessions.mutate([session.id])}>
-                    Revoke
+                    {t('settings.webCore.sessions.revoke')}
                   </Button>
                 ) : null}
               </SettingsRow>
             )
           })}
-          {revokeSessions.isError ? <SettingsRow role="alert">{failure ? `${failure.failedIds.length} of ${failure.total} sessions could not be revoked.` : 'Session revocation failed.'} <Button variant="ghost" onClick={() => revokeSessions.mutate(failure?.failedIds ?? revokeSessions.variables ?? [])}>{failure ? 'Retry failed sessions' : 'Retry'}</Button></SettingsRow> : null}
-          {revoking ? <SettingsRow role="status">Revoking {revokeSessions.variables?.length ?? 1} session{revokeSessions.variables?.length === 1 ? '' : 's'}…</SettingsRow> : null}
+          {revokeSessions.isError ? <SettingsRow role="alert">{failure ? t('settings.webCore.sessions.revokeFailed', { failed: failure.failedIds.length, total: failure.total }) : t('settings.webCore.sessions.revokeFailedGeneric')} <Button variant="ghost" onClick={() => revokeSessions.mutate(failure?.failedIds ?? revokeSessions.variables ?? [])}>{failure ? t('settings.webCore.sessions.retryFailed') : t('common.retry')}</Button></SettingsRow> : null}
+          {revoking ? <SettingsRow role="status">{revokeSessions.variables?.length === 1 ? t('settings.webCore.sessions.revokingOne', { count: 1 }) : t('settings.webCore.sessions.revokingMany', { count: revokeSessions.variables?.length ?? 1 })}</SettingsRow> : null}
         </div>
         {pager.lastPage > 1 ? <ListPager {...pager} /> : null}
       </SettingsCard>

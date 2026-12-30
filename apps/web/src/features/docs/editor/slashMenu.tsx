@@ -4,6 +4,7 @@ import { DocumentText, Grid, Hierarchy, LampOn, Link2, Math as MathIcon } from '
 import { MATH_LANGUAGE, MERMAID_LANGUAGE } from '@orbit/editor/codeLanguages'
 import { CALLOUT_DEFAULT_BACKGROUND } from '@orbit/editor/schema'
 import type { PageEditorInstance } from '@orbit/editor/schema'
+import { i18n } from '@/lib/i18n'
 
 /** Group the custom page items join (the reference editor's default "Basic blocks" group). */
 export const PAGE_ITEMS_GROUP = 'Basic blocks'
@@ -27,8 +28,8 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
   const inline: DefaultReactSuggestionItem[] = actions.onInlineDatabase
     ? [
         {
-          title: 'Database – inline',
-          subtext: 'Add a database in this page',
+          title: i18n.t('docs.editor.slash.databaseInline'),
+          subtext: i18n.t('docs.editor.slash.databaseInlineSub'),
           aliases: ['database', 'inline', 'table', 'db'],
           group: PAGE_ITEMS_GROUP,
           icon: <Grid className="size-[18px]" />,
@@ -39,8 +40,8 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
   const linked: DefaultReactSuggestionItem[] = actions.onLinkedView
     ? [
         {
-          title: 'Linked view of database',
-          subtext: 'Show an existing database with its own views',
+          title: i18n.t('docs.editor.slash.linkedView'),
+          subtext: i18n.t('docs.editor.slash.linkedViewSub'),
           aliases: ['linked', 'database', 'view', 'db'],
           group: PAGE_ITEMS_GROUP,
           icon: <Grid className="size-[18px]" />,
@@ -50,16 +51,16 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
     : []
   return [
     {
-      title: 'Sub-page',
-      subtext: 'Create a page under this one',
+      title: i18n.t('docs.editor.slash.subpage'),
+      subtext: i18n.t('docs.editor.slash.subpageSub'),
       aliases: ['subpage', 'new', 'under', 'page'],
       group: PAGE_ITEMS_GROUP,
       icon: <DocumentText className="size-[18px]" />,
       onItemClick: actions.onSubpage,
     },
     {
-      title: 'Database – full page',
-      subtext: 'Create a database under this page',
+      title: i18n.t('docs.editor.slash.databaseFull'),
+      subtext: i18n.t('docs.editor.slash.databaseFullSub'),
       aliases: ['database', 'table', 'db'],
       group: PAGE_ITEMS_GROUP,
       icon: <Grid className="size-[18px]" />,
@@ -68,8 +69,8 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
     ...inline,
     ...linked,
     {
-      title: 'Link a page',
-      subtext: 'Insert a link to an existing page',
+      title: i18n.t('docs.editor.slash.linkPage'),
+      subtext: i18n.t('docs.editor.slash.linkPageSub'),
       aliases: ['link', 'reference', 'mention'],
       group: PAGE_ITEMS_GROUP,
       icon: <Link2 className="size-[18px]" />,
@@ -81,8 +82,8 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
 /** "Callout" (Basic blocks): turns the empty line into a callout, or inserts one below. */
 export function calloutSlashItem(editor: PageEditorInstance): DefaultReactSuggestionItem {
   return {
-    title: 'Callout',
-    subtext: 'Make writing stand out',
+    title: i18n.t('docs.editor.slash.callout'),
+    subtext: i18n.t('docs.editor.slash.calloutSub'),
     aliases: ['callout', 'note', 'tip', 'warning', 'info'],
     group: PAGE_ITEMS_GROUP,
     icon: <LampOn className="size-[18px]" />,
@@ -97,8 +98,8 @@ export function calloutSlashItem(editor: PageEditorInstance): DefaultReactSugges
 /** "Mermaid diagram" (Basic blocks): a code block with the language `mermaid`, which shows its diagram below the code. */
 export function mermaidSlashItem(editor: PageEditorInstance): DefaultReactSuggestionItem {
   return {
-    title: 'Mermaid diagram',
-    subtext: 'Draw a diagram from text',
+    title: i18n.t('docs.editor.slash.mermaid'),
+    subtext: i18n.t('docs.editor.slash.mermaidSub'),
     aliases: ['mermaid', 'diagram', 'flowchart', 'chart', 'graph', 'sequence'],
     group: PAGE_ITEMS_GROUP,
     icon: <Hierarchy className="size-[18px]" />,
@@ -115,8 +116,8 @@ export function mermaidSlashItem(editor: PageEditorInstance): DefaultReactSugges
 /** "Math" (Basic blocks): a code block with the language `latex`, which shows the formula. */
 export function mathSlashItem(editor: PageEditorInstance): DefaultReactSuggestionItem {
   return {
-    title: 'Math',
-    subtext: 'Write a formula',
+    title: i18n.t('docs.editor.slash.math'),
+    subtext: i18n.t('docs.editor.slash.mathSub'),
     aliases: ['math', 'latex', 'tex', 'equation', 'formula', 'katex'],
     group: PAGE_ITEMS_GROUP,
     icon: <MathIcon className="size-[18px]" />,
@@ -133,8 +134,8 @@ export function mathSlashItem(editor: PageEditorInstance): DefaultReactSuggestio
 /** "Inline math" (Basic blocks): a formula in the current sentence. */
 export function inlineMathSlashItem(editor: PageEditorInstance): DefaultReactSuggestionItem {
   return {
-    title: 'Inline math',
-    subtext: 'Formula inside a sentence',
+    title: i18n.t('docs.editor.slash.inlineMath'),
+    subtext: i18n.t('docs.editor.slash.inlineMathSub'),
     aliases: ['inline', 'inline math', 'inline equation'],
     group: PAGE_ITEMS_GROUP,
     icon: <MathIcon className="size-[18px]" />,
@@ -186,8 +187,9 @@ export function preferTitleMatches<T extends { title: string; group?: string }>(
  * plus the page items, filtered by the typed query.
  */
 function withCodePictures(editor: PageEditorInstance, items: DefaultReactSuggestionItem[]) {
-  const withMermaid = insertAfterKey(items, 'code_block', mermaidSlashItem(editor))
-  const index = withMermaid.findIndex((item) => item.title === 'Mermaid diagram')
+  const mermaid = mermaidSlashItem(editor)
+  const withMermaid = insertAfterKey(items, 'code_block', mermaid)
+  const index = withMermaid.indexOf(mermaid)
   const math = [mathSlashItem(editor), inlineMathSlashItem(editor)]
   if (index === -1) return mergeSlashItems(withMermaid, math)
   return [...withMermaid.slice(0, index + 1), ...math, ...withMermaid.slice(index + 1)]

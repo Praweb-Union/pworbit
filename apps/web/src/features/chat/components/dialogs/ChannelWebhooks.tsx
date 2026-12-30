@@ -25,13 +25,14 @@ import { authorName, useChatPeople } from '@/features/chat/components/messages/p
 import { relativeAgo } from '@/features/chat/lib/time'
 import { chatErrorMessage } from './channelLib'
 import { writeClipboard } from '@/lib/clipboard'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 const NAME_MAX = 80
 
 function copy(text: string, done: string) {
   writeClipboard(text).then(
     () => toast.success(done),
-    () => toast.error('Could not copy. Select the text and copy it.'),
+    () => toast.error(i18n.t('chat.dialogs.webhooks.copyFailed')),
   )
 }
 
@@ -45,6 +46,7 @@ function curlExample(url: string): string {
  * channel as that tool. The URL holds the secret, so it shows only right after it is made or rotated.
  */
 export function ChannelWebhooks({ conversation }: { conversation: Conversation }) {
+  const { t } = useTranslation()
   const webhooks = useWebhooks(conversation.id)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
@@ -55,52 +57,51 @@ export function ChannelWebhooks({ conversation }: { conversation: Conversation }
 
   const rotateUrl = async (webhook: ChannelWebhook) => {
     const confirmed = await confirmAction({
-      title: `Make a new URL for ${webhook.name}?`,
-      description: 'The old URL stops working now. Tools that use it must get the new one.',
-      confirmLabel: 'Make new URL',
+      title: t('chat.dialogs.webhooks.rotateTitle', { name: webhook.name }),
+      description: t('chat.dialogs.webhooks.rotateDesc'),
+      confirmLabel: t('chat.dialogs.webhooks.rotateConfirm'),
       danger: true,
     })
     if (!confirmed) return
     rotate.mutate(
       { conversationId: conversation.id, webhookId: webhook.id },
-      { onSuccess: setShown, onError: (error) => toast.error(chatErrorMessage(error, 'Could not make a new URL. Try again.')) },
+      { onSuccess: setShown, onError: (error) => toast.error(chatErrorMessage(error, t('chat.dialogs.webhooks.rotateFailed'))) },
     )
   }
 
   const deleteWebhook = async (webhook: ChannelWebhook) => {
     const confirmed = await confirmAction({
-      title: `Delete ${webhook.name}?`,
-      description: 'Its URL stops working. The messages it posted stay.',
-      confirmLabel: 'Delete',
+      title: t('chat.dialogs.webhooks.deleteTitle', { name: webhook.name }),
+      description: t('chat.dialogs.webhooks.deleteDesc'),
+      confirmLabel: t('chat.dialogs.webhooks.delete'),
       danger: true,
     })
     if (!confirmed) return
     if (shown?.webhook.id === webhook.id) setShown(null)
     remove.mutate(
       { conversationId: conversation.id, webhookId: webhook.id },
-      { onError: (error) => toast.error(chatErrorMessage(error, 'Could not delete the webhook. Try again.')) },
+      { onError: (error) => toast.error(chatErrorMessage(error, t('chat.dialogs.webhooks.deleteFailed'))) },
     )
   }
 
   return (
     <div data-slot="channel-webhooks" className="grid gap-4">
       <p className="text-sm text-muted-foreground">
-        Incoming webhooks let tools such as CI, monitoring or ticketing post messages to #{conversation.name}. Each one has a secret URL that takes a
-        JSON message.
+        {t('chat.dialogs.webhooks.intro', { channel: conversation.name })}
       </p>
 
       {shown ? <WebhookUrl created={shown} onDone={() => setShown(null)} /> : null}
 
       {webhooks.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          {chatErrorMessage(webhooks.error, 'Could not load the webhooks. Try again.')}
+          {chatErrorMessage(webhooks.error, t('chat.dialogs.webhooks.loadFailed'))}
         </p>
       ) : webhooks.isPending ? null : list.length === 0 && !creating ? (
         <div className="grid justify-items-start gap-3 rounded-lg border border-dashed p-4">
-          <p className="text-sm text-muted-foreground">No incoming webhooks yet.</p>
+          <p className="text-sm text-muted-foreground">{t('chat.dialogs.webhooks.empty')}</p>
           <Button type="button" size="sm" onClick={() => setCreating(true)}>
             <Add data-icon="inline-start" />
-            New webhook
+            {t('chat.dialogs.webhooks.newWebhook')}
           </Button>
         </div>
       ) : (
@@ -135,7 +136,7 @@ export function ChannelWebhooks({ conversation }: { conversation: Conversation }
       ) : list.length > 0 ? (
         <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setCreating(true)}>
           <Add data-icon="inline-start" />
-          New webhook
+          {t('chat.dialogs.webhooks.newWebhook')}
         </Button>
       ) : null}
     </div>
@@ -155,10 +156,11 @@ function WebhookRow({
   onRotate: () => void
   onDelete: () => void
 }) {
+  const { t } = useTranslation()
   const [interactivityOpen, setInteractivityOpen] = useState(false)
   const people = useChatPeople()
-  const creator = authorName(people, webhook.createdBy, null, 'a former member')
-  const used = webhook.lastUsedAt === null ? 'never used' : `last used ${relativeAgo(webhook.lastUsedAt)}`
+  const creator = authorName(people, webhook.createdBy, null, t('chat.dialogs.webhooks.formerMember'))
+  const used = webhook.lastUsedAt === null ? t('chat.dialogs.webhooks.neverUsed') : t('chat.dialogs.webhooks.lastUsed', { when: relativeAgo(webhook.lastUsedAt) })
   return (
     <li data-slot="channel-webhook" className="grid gap-2">
       <div className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted/50">
@@ -166,15 +168,15 @@ function WebhookRow({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{webhook.name}</p>
           <p className="truncate text-xs text-muted-foreground">
-            Made by {creator} · {used}
-            {webhook.requestUrl ? ' · buttons on' : ''}
-            {webhook.events ? ' · events on' : ''}
+            {t('chat.dialogs.webhooks.madeBy', { creator, used })}
+            {webhook.requestUrl ? t('chat.dialogs.webhooks.buttonsOn') : ''}
+            {webhook.events ? t('chat.dialogs.webhooks.eventsOn') : ''}
           </p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Options for ${webhook.name}`} />
+              <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('chat.dialogs.webhooks.optionsFor', { name: webhook.name })} />
             }
           >
             <MoreH />
@@ -182,20 +184,20 @@ function WebhookRow({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={onRename}>
               <Edit />
-              Edit
+              {t('chat.dialogs.webhooks.edit')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={onRotate}>
               <Key />
-              Make new URL
+              {t('chat.dialogs.webhooks.makeNewUrl')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setInteractivityOpen((open) => !open)}>
               <Flash />
-              Interactivity
+              {t('chat.dialogs.webhooks.interactivity')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onDelete}>
               <Trash />
-              Delete
+              {t('chat.dialogs.webhooks.delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -213,6 +215,7 @@ function WebhookRow({
  * click's `response_url` or the webhook URL.
  */
 function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: ChannelWebhook; conversationId: string; onClose: () => void }) {
+  const { t } = useTranslation()
   const [requestUrl, setRequestUrl] = useState(webhook.requestUrl ?? '')
   const [secret, setSecret] = useState<string | null>(null)
   const save = useSetWebhookInteractivity()
@@ -231,10 +234,10 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
           setRequestUrl(next.requestUrl ?? '')
           toast.success(
             next.events
-              ? 'Clicks and messages go to the request URL.'
+              ? t('chat.dialogs.webhooks.clicksAndMessages')
               : next.requestUrl
-                ? 'Buttons send clicks to the request URL.'
-                : 'Buttons and events are off.',
+                ? t('chat.dialogs.webhooks.clicksOnly')
+                : t('chat.dialogs.webhooks.interactivityOff'),
           )
         },
       },
@@ -242,16 +245,16 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
   const loadSecret = async (rotate: boolean) => {
     if (rotate) {
       const confirmed = await confirmAction({
-        title: 'Make a new signing secret?',
-        description: 'Clicks are signed with the new secret at once. The receiver must check them with it.',
-        confirmLabel: 'Make new secret',
+        title: t('chat.dialogs.webhooks.newSecretTitle'),
+        description: t('chat.dialogs.webhooks.newSecretDesc'),
+        confirmLabel: t('chat.dialogs.webhooks.newSecretConfirm'),
         danger: true,
       })
       if (!confirmed) return
     }
     signingSecret.mutate(
       { conversationId, webhookId: webhook.id, rotate },
-      { onSuccess: setSecret, onError: (error) => toast.error(chatErrorMessage(error, 'Could not read the signing secret.')) },
+      { onSuccess: setSecret, onError: (error) => toast.error(chatErrorMessage(error, t('chat.dialogs.webhooks.secretFailed'))) },
     )
   }
 
@@ -266,8 +269,8 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
       >
         <Field data-invalid={save.isError || undefined}>
           <FieldLabel htmlFor={urlId}>
-            Request URL
-            <InfoTip text="A click on a button without a link sends a signed block_actions payload here, as Slack does. Answer through its response_url to replace the message, delete it, or reply." />
+            {t('chat.dialogs.webhooks.requestUrl')}
+            <InfoTip text={t('chat.dialogs.webhooks.requestUrlTip')} />
           </FieldLabel>
           <div className="flex gap-2">
             <Input
@@ -279,11 +282,11 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
               onChange={(event) => setRequestUrl(event.target.value)}
             />
             <Button type="submit" disabled={!requestUrl.trim() || !changed || save.isPending}>
-              {save.isPending ? 'Saving…' : 'Save'}
+              {save.isPending ? t('chat.dialogs.common.saving') : t('chat.dialogs.common.save')}
             </Button>
           </div>
           {save.isError ? (
-            <FieldError>{chatErrorMessage(save.error, 'The request URL was not saved.', { conflict: 'Use a public https URL.' })}</FieldError>
+            <FieldError>{chatErrorMessage(save.error, t('chat.dialogs.webhooks.requestUrlFailed'), { conflict: t('chat.dialogs.webhooks.requestUrlConflict') })}</FieldError>
           ) : null}
         </Field>
       </form>
@@ -293,10 +296,10 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-1.5">
               <label htmlFor={eventsId} className="text-sm font-medium">
-                Send messages as events
+                {t('chat.dialogs.webhooks.sendEvents')}
               </label>
               <InfoTip
-                text={`Each member's message in this channel goes to the request URL as a signed event_callback (app_mention when it names @${webhook.name}). The webhook URL's secret can then also read the channel and its threads.`}
+                text={t('chat.dialogs.webhooks.sendEventsTip', { name: webhook.name })}
               />
             </div>
             <Switch
@@ -308,31 +311,31 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
           </div>
 
           <Field>
-            <FieldLabel htmlFor={secretId}>Signing secret</FieldLabel>
+            <FieldLabel htmlFor={secretId}>{t('chat.dialogs.webhooks.signingSecret')}</FieldLabel>
             <div className="flex gap-2">
               <InputGroup>
                 <InputGroupInput id={secretId} readOnly value={secret ?? '••••••••••••••••••••••••••••••••'} className="font-mono text-xs" />
                 <InputGroupAddon align="inline-end">
                   {secret ? (
-                    <InputGroupButton aria-label="Copy signing secret" size="icon-xs" onClick={() => copy(secret, 'Signing secret copied')}>
+                    <InputGroupButton aria-label={t('chat.dialogs.webhooks.copySecret')} size="icon-xs" onClick={() => copy(secret, t('chat.dialogs.webhooks.secretCopied'))}>
                       <Copy />
                     </InputGroupButton>
                   ) : (
                     <InputGroupButton size="xs" disabled={signingSecret.isPending} onClick={() => void loadSecret(false)}>
-                      Reveal
+                      {t('chat.dialogs.webhooks.reveal')}
                     </InputGroupButton>
                   )}
                 </InputGroupAddon>
               </InputGroup>
               <Button type="button" variant="outline" disabled={signingSecret.isPending} onClick={() => void loadSecret(true)}>
                 <Key data-icon="inline-start" />
-                Make new
+                {t('chat.dialogs.webhooks.makeNew')}
               </Button>
             </div>
           </Field>
 
           <div className="grid gap-2">
-            <p className="text-sm font-medium">Last deliveries</p>
+            <p className="text-sm font-medium">{t('chat.dialogs.webhooks.lastDeliveries')}</p>
             {deliveries.data && deliveries.data.length > 0 ? (
               <ul className="grid gap-1 text-xs">
                 {deliveries.data.map((delivery) => {
@@ -349,7 +352,7 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
                 })}
               </ul>
             ) : (
-              <p className="text-xs text-muted-foreground">Nothing sent yet.</p>
+              <p className="text-xs text-muted-foreground">{t('chat.dialogs.webhooks.nothingSent')}</p>
             )}
           </div>
         </>
@@ -358,13 +361,13 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
       <div className="flex items-center justify-between gap-2 border-t pt-4">
         {webhook.requestUrl ? (
           <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={save.isPending} onClick={() => submit(null, false)}>
-            Remove request URL
+            {t('chat.dialogs.webhooks.removeRequestUrl')}
           </Button>
         ) : (
           <span />
         )}
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          Close
+          {t('chat.dialogs.common.close')}
         </Button>
       </div>
     </div>
@@ -381,6 +384,7 @@ function WebhookForm({
   webhook?: ChannelWebhook
   onDone: (created?: CreatedWebhook) => void
 }) {
+  const { t } = useTranslation()
   const create = useCreateWebhook()
   const update = useUpdateWebhook()
   const [name, setName] = useState(webhook?.name ?? '')
@@ -417,11 +421,11 @@ function WebhookForm({
       }}
     >
       <Field>
-        <FieldLabel htmlFor={nameId}>Name</FieldLabel>
-        <Input id={nameId} autoFocus required maxLength={NAME_MAX} placeholder="CI" value={name} onChange={(event) => setName(event.target.value)} />
+        <FieldLabel htmlFor={nameId}>{t('chat.dialogs.webhooks.nameLabel')}</FieldLabel>
+        <Input id={nameId} autoFocus required maxLength={NAME_MAX} placeholder={t('chat.dialogs.webhooks.namePlaceholder')} value={name} onChange={(event) => setName(event.target.value)} />
       </Field>
       <Field data-invalid={iconInvalid || undefined}>
-        <FieldLabel htmlFor={iconId}>Icon URL (optional)</FieldLabel>
+        <FieldLabel htmlFor={iconId}>{t('chat.dialogs.webhooks.iconUrlLabel')}</FieldLabel>
         <Input
           id={iconId}
           type="url"
@@ -431,22 +435,22 @@ function WebhookForm({
           aria-invalid={iconInvalid || undefined}
           onChange={(event) => setIconUrl(event.target.value)}
         />
-        {iconInvalid ? <FieldError>Use an https:// image URL.</FieldError> : null}
+        {iconInvalid ? <FieldError>{t('chat.dialogs.webhooks.iconUrlInvalid')}</FieldError> : null}
       </Field>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {chatErrorMessage(error, 'The webhook was not saved. Try again.', {
-            conflict: 'A channel can have at most 10 incoming webhooks.',
-            forbidden: 'Only the channel creator and workspace owners and admins can manage webhooks.',
+          {chatErrorMessage(error, t('chat.dialogs.webhooks.saveFailed'), {
+            conflict: t('chat.dialogs.webhooks.limitConflict'),
+            forbidden: t('chat.dialogs.webhooks.forbidden'),
           })}
         </p>
       ) : null}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => onDone()}>
-          Cancel
+          {t('chat.dialogs.common.cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={!name.trim() || iconInvalid || pending}>
-          {pending ? 'Saving…' : webhook ? 'Save' : 'Create webhook'}
+          {pending ? t('chat.dialogs.common.saving') : webhook ? t('chat.dialogs.common.save') : t('chat.dialogs.webhooks.createWebhook')}
         </Button>
       </div>
     </form>
@@ -455,16 +459,17 @@ function WebhookForm({
 
 /** The URL of a webhook that was just made or rotated, with a curl example. It does not show again. */
 function WebhookUrl({ created, onDone }: { created: CreatedWebhook; onDone: () => void }) {
+  const { t } = useTranslation()
   const urlId = useId()
   const example = curlExample(created.url)
   return (
     <div data-slot="webhook-url" className="grid gap-3 rounded-lg border p-3">
       <Field>
-        <FieldLabel htmlFor={urlId}>URL of {created.webhook.name}</FieldLabel>
+        <FieldLabel htmlFor={urlId}>{t('chat.dialogs.webhooks.urlOf', { name: created.webhook.name })}</FieldLabel>
         <InputGroup>
           <InputGroupInput id={urlId} readOnly value={created.url} className="font-mono text-xs" onFocus={(event) => event.target.select()} />
           <InputGroupAddon align="inline-end">
-            <InputGroupButton aria-label="Copy URL" size="icon-xs" onClick={() => copy(created.url, 'URL copied')}>
+            <InputGroupButton aria-label={t('chat.dialogs.webhooks.copyUrl')} size="icon-xs" onClick={() => copy(created.url, t('chat.dialogs.webhooks.urlCopied'))}>
               <Copy />
             </InputGroupButton>
           </InputGroupAddon>
@@ -472,20 +477,20 @@ function WebhookUrl({ created, onDone }: { created: CreatedWebhook; onDone: () =
       </Field>
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <Danger aria-hidden="true" className="mt-px size-4 shrink-0 text-amber-500" />
-        Copy it now: Orbit shows this URL only once. Anyone who has it can post to this channel.
+        {t('chat.dialogs.webhooks.urlWarning')}
       </p>
       <div className="grid gap-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium">Try it</span>
-          <Button type="button" variant="ghost" size="xs" onClick={() => copy(example, 'Command copied')}>
+          <span className="text-xs font-medium">{t('chat.dialogs.webhooks.tryIt')}</span>
+          <Button type="button" variant="ghost" size="xs" onClick={() => copy(example, t('chat.dialogs.webhooks.commandCopied'))}>
             <Copy data-icon="inline-start" />
-            Copy
+            {t('chat.dialogs.webhooks.copy')}
           </Button>
         </div>
         <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre">{example}</pre>
       </div>
       <Button type="button" size="sm" variant="outline" className="justify-self-end" onClick={onDone}>
-        Done
+        {t('chat.dialogs.webhooks.done')}
       </Button>
     </div>
   )

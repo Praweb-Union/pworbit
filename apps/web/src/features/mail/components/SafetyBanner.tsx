@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from 'react'
 import { Danger, DocumentText, ProfileCircle, ShieldCross } from 'reicon-react'
 import type { MailMessageView } from '@orbit/api/generated/types.gen'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { useTranslation } from '@/lib/i18n'
 
 const domainOf = (address: string | undefined) => address?.split('@').pop() ?? ''
 
@@ -33,39 +34,38 @@ function Banner({
  * be read in full.
  */
 export function SafetyBanner({ message }: { message: MailMessageView }) {
+  const { t } = useTranslation()
   const address = message.from?.address
   const domain = domainOf(address)
   const banners: ReactNode[] = []
   if (message.auth.dmarc === 'fail') {
     banners.push(
-      <Banner key="auth" kind="auth" icon={ShieldCross} variant="destructive" title="Failed authentication">
-        This message says it is from {domain || 'a domain'}, but that domain did not confirm it (DMARC). It may be forged: do
-        not trust its links or requests.
+      <Banner key="auth" kind="auth" icon={ShieldCross} variant="destructive" title={t('mail.web.safety.authTitle')}>
+        {t('mail.web.safety.authDescription', { domain: domain || t('mail.web.safety.aDomain') })}
       </Banner>,
     )
   }
   if (message.lookalike_member) {
     banners.push(
-      <Banner key="lookalike" kind="lookalike" icon={ProfileCircle} variant="destructive" title="Lookalike name">
-        The sender uses the name of {message.lookalike_member}, but {address ?? 'this address'} is not theirs.
+      <Banner key="lookalike" kind="lookalike" icon={ProfileCircle} variant="destructive" title={t('mail.web.safety.lookalikeTitle')}>
+        {t('mail.web.safety.lookalikeDescription', {
+          member: message.lookalike_member,
+          address: address ?? t('mail.web.safety.thisAddress'),
+        })}
       </Banner>,
     )
   }
   if (message.external) {
     banners.push(
-      <Banner key="joined" kind="joined" icon={Danger} title="Outside reply">
-        This message came from outside the workspace into a conversation that started inside it. Check the sender before
-        you act on it.
+      <Banner key="joined" kind="joined" icon={Danger} title={t('mail.web.safety.joinedTitle')}>
+        {t('mail.web.safety.joinedDescription')}
       </Banner>,
     )
   }
   if (message.warning) {
     banners.push(
-      <Banner key="warning" kind="warning" icon={DocumentText} title="Shown as plain text">
-        {message.warning === 'limit'
-          ? 'This message is too large or too complex to show in full.'
-          : 'This message could not be read in full.'}{' '}
-        Download the original to see all of it.
+      <Banner key="warning" kind="warning" icon={DocumentText} title={t('mail.web.safety.plainTitle')}>
+        {message.warning === 'limit' ? t('mail.web.safety.limit') : t('mail.web.safety.unreadable')}
       </Banner>,
     )
   }

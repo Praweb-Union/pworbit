@@ -2,6 +2,7 @@
 // recipient bounced, why an Outbox message waits, and whether a vacation reply is on.
 import type { MailboxKind, MailOutboundRecipient, MailVacation } from '@orbit/api/generated/types.gen'
 import { ApiProblem } from '@orbit/api/problem'
+import { i18n } from '@/lib/i18n'
 
 export type DeliveryLabel = 'Sending' | 'Delivered' | 'Delayed' | 'Bounced' | 'Suppressed' | 'Partly delivered'
 
@@ -29,12 +30,12 @@ export function recipientState(recipient: DeliveryRecipient): RecipientState {
 }
 
 export const RECIPIENT_LABEL: Record<RecipientState, string> = {
-  sending: 'Sending',
-  delivered: 'Delivered',
-  delayed: 'Delayed',
-  bounced: 'Bounced',
-  suppressed: 'Suppressed',
-  cancelled: 'Not sent',
+  get sending() { return i18n.t('mail.web.status.sending', { defaultValue: 'Sending' }) },
+  get delivered() { return i18n.t('mail.web.status.delivered', { defaultValue: 'Delivered' }) },
+  get delayed() { return i18n.t('mail.web.status.delayed', { defaultValue: 'Delayed' }) },
+  get bounced() { return i18n.t('mail.web.status.bounced', { defaultValue: 'Bounced' }) },
+  get suppressed() { return i18n.t('mail.web.status.suppressed', { defaultValue: 'Suppressed' }) },
+  get cancelled() { return i18n.t('mail.web.status.notSent', { defaultValue: 'Not sent' }) },
 }
 
 /**
@@ -56,27 +57,35 @@ export function deliverySummary(recipients: readonly DeliveryRecipient[]): { lab
   return { label, bounced }
 }
 
-const BOUNCE_REASONS: Record<string, string> = {
-  gave_up: 'Gave up after 5 days',
-  route: 'The sending route has a problem',
-  unreadable: 'Orbit could not read the sent message',
+const BOUNCE_REASONS: Record<string, () => string> = {
+  gave_up: () => i18n.t('mail.web.status.bounceGaveUp', { defaultValue: 'Gave up after 5 days' }),
+  route: () => i18n.t('mail.web.status.bounceRoute', { defaultValue: 'The sending route has a problem' }),
+  unreadable: () => i18n.t('mail.web.status.bounceUnreadable', { defaultValue: 'Orbit could not read the sent message' }),
 }
 
 /** A `hard` bounce names a bad address only with enhanced status 5.1.x or 5.2.1 (or none); the server's suppression rule. */
 function hardReason(lastResponse: string | null | undefined): string {
   const status = lastResponse?.match(/\b[245]\.\d{1,3}\.\d{1,3}\b/)?.[0]
-  if (!status || status.startsWith('5.1.') || status === '5.2.1') return 'The address does not exist or refused the message'
-  return 'The receiving server refused the message'
+  if (!status || status.startsWith('5.1.') || status === '5.2.1') {
+    return i18n.t('mail.web.status.bounceBadAddress', { defaultValue: 'The address does not exist or refused the message' })
+  }
+  return i18n.t('mail.web.status.bounceRefused', { defaultValue: 'The receiving server refused the message' })
 }
 
 /** Why a recipient bounced, by `bounce_kind`. Orbit's own refusal (`rejected`) is its text in `last_response`. */
 export function bounceReason(kind: string | null | undefined, lastResponse: string | null | undefined): string {
-  if (kind === 'rejected') return lastResponse?.trim() || 'Orbit refused to send it'
+  if (kind === 'rejected') {
+    return lastResponse?.trim() || i18n.t('mail.web.status.bounceRejected', { defaultValue: 'Orbit refused to send it' })
+  }
   if (kind === 'hard') return hardReason(lastResponse)
-  return (kind && BOUNCE_REASONS[kind]) || 'The message was not delivered'
+  return (kind && BOUNCE_REASONS[kind]?.()) || i18n.t('mail.web.status.bounceNotDelivered', { defaultValue: 'The message was not delivered' })
 }
 
-export const SUPPRESSED_REASON = 'Not sent: the address bounced or complained before, so it is on the suppression list'
+/** Why a message to a suppressed address is not sent. */
+export const suppressedReason = () =>
+  i18n.t('mail.web.status.suppressedReason', {
+    defaultValue: 'Not sent: the address bounced or complained before, so it is on the suppression list',
+  })
 
 /**
  * Why a message waits in the Outbox (`hold_reason`): every reason the server writes. `limit`: delivery waits for the
@@ -84,27 +93,27 @@ export const SUPPRESSED_REASON = 'Not sent: the address bounced or complained be
  * stopped being ready before its time; it goes once they are ready again.
  */
 export const HOLD_REASONS: Record<string, { text: string; problem: boolean }> = {
-  rate_limit: { text: 'Over the send limit: it goes when the limit allows', problem: false },
-  limit: { text: 'Over the send limit: it goes when the limit allows', problem: false },
-  paused: { text: 'Sending is paused for this workspace', problem: true },
-  dkim_inactive: { text: 'Waiting for the domain’s DKIM record to be active', problem: true },
-  domain_unverified: { text: 'The domain is not verified. It goes once it is', problem: true },
-  inbound_not_live: { text: 'The domain’s MX record is not right. It goes once it is', problem: true },
-  no_route: { text: 'The domain has no send route. Ask an admin', problem: true },
-  mailbox_suspended: { text: 'The mailbox is suspended. It goes once it is active again', problem: true },
-  file_missing: { text: 'A file of the message is gone. Undo it and attach the file again', problem: true },
-  link_origin_missing: { text: 'Orbit has no public address for file links. Ask an admin', problem: true },
-  link_forwarded: { text: 'A forwarded file cannot be sent as a link', problem: true },
-  link_inline: { text: 'An image in the text cannot be sent as a link. Undo it and attach it instead', problem: true },
-  send_as_denied: { text: 'You can no longer send from this address', problem: true },
-  invalid_address: { text: 'An address is not valid. Undo it and fix the address', problem: true },
-  no_recipients: { text: 'It has no recipients. Undo it and add one', problem: true },
-  draft_missing: { text: 'Its draft is gone, so it was not sent', problem: true },
-  build_failed: { text: 'The message could not be built', problem: true },
-  decrypt_failed: { text: 'A file or the original message could not be read', problem: true },
-  storage_quota: { text: 'The workspace storage is full', problem: true },
-  release_failed: { text: 'It could not be prepared. Orbit tries again', problem: true },
-  release_error: { text: 'Something went wrong while preparing it', problem: true },
+  rate_limit: { get text() { return i18n.t('mail.web.status.hold.rateLimit', { defaultValue: 'Over the send limit: it goes when the limit allows' }) }, problem: false },
+  limit: { get text() { return i18n.t('mail.web.status.hold.rateLimit', { defaultValue: 'Over the send limit: it goes when the limit allows' }) }, problem: false },
+  paused: { get text() { return i18n.t('mail.web.status.hold.paused', { defaultValue: 'Sending is paused for this workspace' }) }, problem: true },
+  dkim_inactive: { get text() { return i18n.t('mail.web.status.hold.dkimInactive', { defaultValue: 'Waiting for the domain’s DKIM record to be active' }) }, problem: true },
+  domain_unverified: { get text() { return i18n.t('mail.web.status.hold.domainUnverified', { defaultValue: 'The domain is not verified. It goes once it is' }) }, problem: true },
+  inbound_not_live: { get text() { return i18n.t('mail.web.status.hold.inboundNotLive', { defaultValue: 'The domain’s MX record is not right. It goes once it is' }) }, problem: true },
+  no_route: { get text() { return i18n.t('mail.web.status.hold.noRoute', { defaultValue: 'The domain has no send route. Ask an admin' }) }, problem: true },
+  mailbox_suspended: { get text() { return i18n.t('mail.web.status.hold.mailboxSuspended', { defaultValue: 'The mailbox is suspended. It goes once it is active again' }) }, problem: true },
+  file_missing: { get text() { return i18n.t('mail.web.status.hold.fileMissing', { defaultValue: 'A file of the message is gone. Undo it and attach the file again' }) }, problem: true },
+  link_origin_missing: { get text() { return i18n.t('mail.web.status.hold.linkOriginMissing', { defaultValue: 'Orbit has no public address for file links. Ask an admin' }) }, problem: true },
+  link_forwarded: { get text() { return i18n.t('mail.web.status.hold.linkForwarded', { defaultValue: 'A forwarded file cannot be sent as a link' }) }, problem: true },
+  link_inline: { get text() { return i18n.t('mail.web.status.hold.linkInline', { defaultValue: 'An image in the text cannot be sent as a link. Undo it and attach it instead' }) }, problem: true },
+  send_as_denied: { get text() { return i18n.t('mail.web.status.hold.sendAsDenied', { defaultValue: 'You can no longer send from this address' }) }, problem: true },
+  invalid_address: { get text() { return i18n.t('mail.web.status.hold.invalidAddress', { defaultValue: 'An address is not valid. Undo it and fix the address' }) }, problem: true },
+  no_recipients: { get text() { return i18n.t('mail.web.status.hold.noRecipients', { defaultValue: 'It has no recipients. Undo it and add one' }) }, problem: true },
+  draft_missing: { get text() { return i18n.t('mail.web.status.hold.draftMissing', { defaultValue: 'Its draft is gone, so it was not sent' }) }, problem: true },
+  build_failed: { get text() { return i18n.t('mail.web.status.hold.buildFailed', { defaultValue: 'The message could not be built' }) }, problem: true },
+  decrypt_failed: { get text() { return i18n.t('mail.web.status.hold.decryptFailed', { defaultValue: 'A file or the original message could not be read' }) }, problem: true },
+  storage_quota: { get text() { return i18n.t('mail.web.status.hold.storageQuota', { defaultValue: 'The workspace storage is full' }) }, problem: true },
+  release_failed: { get text() { return i18n.t('mail.web.status.hold.releaseFailed', { defaultValue: 'It could not be prepared. Orbit tries again' }) }, problem: true },
+  release_error: { get text() { return i18n.t('mail.web.status.hold.releaseError', { defaultValue: 'Something went wrong while preparing it' }) }, problem: true },
 }
 
 export interface OutboxItemStatus {
@@ -122,12 +131,21 @@ export function outboxStatus(
 ): OutboxItemStatus {
   const canCancel = item.status === 'held'
   if (item.hold_reason) {
-    const reason = HOLD_REASONS[item.hold_reason] ?? { text: 'Waiting: something went wrong', problem: true }
+    const reason = HOLD_REASONS[item.hold_reason] ?? {
+      text: i18n.t('mail.web.status.hold.unknown', { defaultValue: 'Waiting: something went wrong' }),
+      problem: true,
+    }
     return { ...reason, canCancel }
   }
   const seconds = Math.ceil((new Date(item.release_at).getTime() - now.getTime()) / 1000)
-  if (!canCancel || seconds <= 0) return { text: 'Sending', problem: false, canCancel }
-  const text = seconds < 60 ? `Sending in ${seconds} s` : `Sending in ${Math.ceil(seconds / 60)} min`
+  if (!canCancel || seconds <= 0) return { text: i18n.t('mail.web.status.sending', { defaultValue: 'Sending' }), problem: false, canCancel }
+  const text =
+    seconds < 60
+      ? i18n.t('mail.web.status.sendingInSeconds', { seconds, defaultValue: `Sending in ${seconds} s` })
+      : i18n.t('mail.web.status.sendingInMinutes', {
+          minutes: Math.ceil(seconds / 60),
+          defaultValue: `Sending in ${Math.ceil(seconds / 60)} min`,
+        })
   return { text, problem: false, canCancel }
 }
 
@@ -141,8 +159,13 @@ export function vacationState(vacation: Pick<MailVacation, 'enabled' | 'starts_a
 
 /** Why **Retry** failed: a purged recipient (after 90 days) is too old; else the server's text. */
 export function retryErrorText(error: unknown): string {
-  if (error instanceof ApiProblem && error.code === 'recipient_expired') return 'This message is too old to retry'
-  return error instanceof ApiProblem && error.detail ? error.detail : 'The message could not be sent again.'
+  if (error instanceof ApiProblem && error.code === 'recipient_expired') {
+    return i18n.t('mail.web.status.retryTooOld', { defaultValue: 'This message is too old to retry' })
+  }
+  return (
+    (error instanceof ApiProblem && error.detail ? error.detail : null) ??
+    i18n.t('mail.web.status.retryFailed', { defaultValue: 'The message could not be sent again.' })
+  )
 }
 
 /** The tag after a recipient's address: Bcc recipients are marked (only the sender sees them). */

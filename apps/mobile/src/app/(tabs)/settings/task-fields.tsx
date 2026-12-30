@@ -13,16 +13,18 @@ import { useSetHiddenTaskProperties } from '../../../hooks/account'
 import { useTaskFieldGallery, useTaskFieldWrites } from '../../../hooks/task-fields'
 import { useOrbit } from '../../../orbit-context'
 import { LabelTip, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /** Milestone, cycle and estimate: owners and admins turn them off for the whole workspace. */
 function BuiltInPropertiesCard() {
+  const { t } = useTranslation()
   const { workspace } = useOrbit()
   const save = useSetHiddenTaskProperties()
   const canChange = workspace.permissions.includes('workspace.update')
   return (
     <SettingsCard
-      title="Built-in properties"
-      description="Turn off a property the workspace does not use: tasks, filters and display options stop showing it. Tasks keep their values, and they show again when you turn it back on. Owners and admins change this."
+      title={t('settings.mobileWorkspace.taskFields.builtInProperties')}
+      description={t('settings.mobileWorkspace.taskFields.builtInPropertiesDescription')}
       flush
     >
       {OPTIONAL_TASK_PROPERTIES.map(({ property, label, help }, index) => (
@@ -38,7 +40,7 @@ function BuiltInPropertiesCard() {
           />
         </SettingsRow>
       ))}
-      {save.isError ? <SettingsRow><Note error>Could not save your choice. Try again.</Note></SettingsRow> : null}
+      {save.isError ? <SettingsRow><Note error>{t('settings.mobileWorkspace.taskFields.saveFailed')}</Note></SettingsRow> : null}
     </SettingsCard>
   )
 }
@@ -48,6 +50,7 @@ function BuiltInPropertiesCard() {
  * admins (`can_manage`) edit and delete them. A project adds a field in its settings, under Fields.
  */
 export default function TaskFieldsScreen() {
+  const { t } = useTranslation()
   const fields = useTaskFieldGallery()
   const writes = useTaskFieldWrites()
   // `field` null: a new field
@@ -58,27 +61,27 @@ export default function TaskFieldsScreen() {
 
   const askDelete = (field: TaskField) =>
     setConfirm({
-      title: `Delete ${field.name}?`,
-      description: `${projectsText(field.project_count)}. Every task loses its value of this field. You cannot undo this.`,
-      confirmLabel: 'Delete',
+      title: t('settings.mobileWorkspace.taskFields.deleteTitle', { name: field.name }),
+      description: t('settings.mobileWorkspace.taskFields.deleteDescription', { projects: projectsText(field.project_count) }),
+      confirmLabel: t('settings.mobileWorkspace.taskFields.delete'),
       danger: true,
       onConfirm: () => writes.remove.mutate(field),
     })
 
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={() => fields.refetch()}>
+    <SettingsShell title={t('settings.mobileWorkspace.settingsTitle')} nav={WORKSPACE_NAV} onRefresh={() => fields.refetch()}>
       <BuiltInPropertiesCard />
       <SettingsCard
-        title="Task fields"
-        description="Custom fields that any project of the workspace can add to its tasks, for example a customer, a customer group or a budget. Add a field to a project in its settings, under Fields."
+        title={t('settings.mobileWorkspace.taskFields.title')}
+        description={t('settings.mobileWorkspace.taskFields.description')}
         flush
-        actions={<SmallOutlineButton label="New field" icon="plus" onPress={() => setForm({ field: null })} />}
+        actions={<SmallOutlineButton label={t('settings.mobileWorkspace.taskFields.newField')} icon="plus" onPress={() => setForm({ field: null })} />}
       >
-        {fields.isPending ? <SettingsRow first><Note loading>Loading fields…</Note></SettingsRow> : null}
-        {fields.isError ? <SettingsRow first><Note error>Fields could not be loaded. Pull to retry.</Note></SettingsRow> : null}
-        {fields.isSuccess && list.length === 0 ? <SettingsRow first><Note>No fields yet.</Note></SettingsRow> : null}
+        {fields.isPending ? <SettingsRow first><Note loading>{t('settings.mobileWorkspace.taskFields.loading')}</Note></SettingsRow> : null}
+        {fields.isError ? <SettingsRow first><Note error>{t('settings.mobileWorkspace.taskFields.loadFailed')}</Note></SettingsRow> : null}
+        {fields.isSuccess && list.length === 0 ? <SettingsRow first><Note>{t('settings.mobileWorkspace.taskFields.empty')}</Note></SettingsRow> : null}
         {list.map((field, index) => (
-          <SettingsRow key={field.id} first={index === 0} label={`${field.name}, ${fieldKindLabel(field.kind)}. Actions`} onPress={field.can_manage ? () => setMenu(field) : undefined}>
+          <SettingsRow key={field.id} first={index === 0} label={t('settings.mobileWorkspace.taskFields.rowLabel', { name: field.name, kind: fieldKindLabel(field.kind) })} onPress={field.can_manage ? () => setMenu(field) : undefined}>
             <View className="min-w-0 flex-1 gap-1">
               <Text numberOfLines={1} className="font-noto-medium text-[13px] text-foreground">
                 {field.name}
@@ -98,7 +101,7 @@ export default function TaskFieldsScreen() {
             <Text className="shrink-0 text-[12px] text-muted-foreground">{projectsText(field.project_count)}</Text>
           </SettingsRow>
         ))}
-        {writes.remove.isError ? <SettingsRow><Note error>The field could not be deleted.</Note></SettingsRow> : null}
+        {writes.remove.isError ? <SettingsRow><Note error>{t('settings.mobileWorkspace.taskFields.deleteFailed')}</Note></SettingsRow> : null}
       </SettingsCard>
 
       <ActionSheet
@@ -107,8 +110,8 @@ export default function TaskFieldsScreen() {
         actions={
           menu
             ? [
-                { label: 'Edit', icon: 'edit', onPress: () => setForm({ field: menu }) },
-                { label: 'Delete', icon: 'trash', destructive: true, disabled: writes.remove.isPending, onPress: () => askDelete(menu) },
+                { label: t('settings.mobileWorkspace.taskFields.edit'), icon: 'edit', onPress: () => setForm({ field: menu }) },
+                { label: t('settings.mobileWorkspace.taskFields.delete'), icon: 'trash', destructive: true, disabled: writes.remove.isPending, onPress: () => askDelete(menu) },
               ]
             : []
         }
@@ -119,8 +122,8 @@ export default function TaskFieldsScreen() {
         <TaskFieldForm
           field={form.field}
           gallery={list}
-          submitLabel={form.field ? 'Save' : 'Create field'}
-          errorText={form.field ? 'The field could not be saved. Its name may be in use, or someone else changed it; try again.' : 'The field could not be created. Its name may already be in use.'}
+          submitLabel={form.field ? t('common.save') : t('settings.mobileWorkspace.taskFields.createField')}
+          errorText={form.field ? t('settings.mobileWorkspace.taskFields.updateError') : t('settings.mobileWorkspace.taskFields.createError')}
           onClose={() => setForm(null)}
           onSave={(body) => {
             writes.remove.reset()

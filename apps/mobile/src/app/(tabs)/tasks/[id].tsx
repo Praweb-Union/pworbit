@@ -69,6 +69,7 @@ import { useOrbit } from '../../../orbit-context'
 import { useCycles, useLabels, useMentionPeople, useMilestones, usePeople, useProjects, useSeesProject, useStatuses } from '../../../queries'
 import { errorMessage } from '../../../session-context'
 import { alpha, useTheme } from '../../../theme'
+import { i18n, useTranslation } from '../../../i18n'
 import { Avatar, Button, ErrorView, Icon, IconButton, type IconName, KeyboardSpace, LoadingView, PaneHeader, PriorityIcon, PullRefresh, SafeAreaView, StatusIcon, Text } from '../../../ui'
 import { ProjectMark } from '../../../ui/ProjectMark'
 
@@ -84,42 +85,42 @@ function sheetTitle(sheet: TaskSheet | null, subject: string): string {
   if (!sheet) return ''
   switch (sheet.kind) {
     case 'status':
-      return 'Status'
+      return i18n.t('tasks.mobile.sheetStatus')
     case 'priority':
-      return 'Priority'
+      return i18n.t('tasks.mobile.sheetPriority')
     case 'assignees':
-      return 'Assignees'
+      return i18n.t('tasks.mobile.assignees')
     case 'labels':
-      return 'Labels'
+      return i18n.t('tasks.mobile.labels')
     case 'due':
-      return 'Due date'
+      return i18n.t('tasks.mobile.dueDate')
     case 'repeat':
-      return 'Repeat'
+      return i18n.t('tasks.mobile.sheetRepeat')
     case 'milestone':
-      return 'Milestone'
+      return i18n.t('tasks.mobile.milestone')
     case 'cycle':
-      return 'Cycle'
+      return i18n.t('tasks.mobile.cycle')
     case 'estimate':
-      return 'Estimate'
+      return i18n.t('tasks.mobile.estimate')
     case 'field':
       return sheet.title
     case 'source':
-      return 'Source'
+      return i18n.t('tasks.mobile.source')
     case 'parent-menu':
-      return 'Parent'
+      return i18n.t('tasks.mobile.parent')
     case 'relation-menu':
-      return 'Add relation'
+      return i18n.t('tasks.mobile.addRelation')
     case 'attach':
-      return 'Attach'
+      return i18n.t('tasks.mobile.attach')
     case 'log-time':
-      return 'Log time'
+      return i18n.t('tasks.mobile.logTime')
     case 'time-menu':
-      return `${formatDuration(sheet.entry.minutes)} logged`
+      return i18n.t('tasks.mobile.timeLogged', { duration: formatDuration(sheet.entry.minutes) })
     case 'edit-time':
-      return 'Edit time entry'
+      return i18n.t('tasks.mobile.editTimeEntry')
     case 'pick-task':
-      if (sheet.purpose === 'parent') return `Set parent of ${subject}…`
-      if (sheet.purpose === 'sub-issue') return `Add a sub-issue to ${subject}…`
+      if (sheet.purpose === 'parent') return i18n.t('tasks.mobile.setParentOf', { subject })
+      if (sheet.purpose === 'sub-issue') return i18n.t('tasks.mobile.addSubIssueTo', { subject })
       return relationPickerTitle(sheet.purpose, subject)
   }
 }
@@ -130,6 +131,7 @@ type DraftFile = ShownFile & { image: boolean }
 let draftFileCount = 0
 
 export default function TaskScreen() {
+  const { t } = useTranslation()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { client, workspace, workspaceId, user, session } = useOrbit()
   const queryClient = useQueryClient()
@@ -190,7 +192,7 @@ export default function TaskScreen() {
       setDraftFiles([])
       if (comment) queryClient.setQueryData<api.CommentRecord[]>(keys.comments(workspaceId, id), (list) => (list ? [...list, comment] : [comment]))
     },
-    onError: (error) => Alert.alert('Could not add the comment', errorMessage(error)),
+    onError: (error) => Alert.alert(t('tasks.mobile.commentAddFailed'), errorMessage(error)),
     // every task detail, as useTimeEntryWrites does: a parent's sub-issue total changes too
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['task', workspaceId] }),
   })
@@ -201,11 +203,11 @@ export default function TaskScreen() {
       void queryClient.invalidateQueries({ queryKey: keys.tasks(workspaceId) })
       close()
     },
-    onError: (error) => Alert.alert('Task deletion failed', errorMessage(error)),
+    onError: (error) => Alert.alert(t('tasks.mobile.taskDeleteFailed'), errorMessage(error)),
   })
 
   const close = () => (router.canGoBack() ? router.back() : router.navigate('/tasks'))
-  const nameOf = (userId: string) => people.find((person) => person.id === userId)?.name ?? 'Unknown'
+  const nameOf = (userId: string) => people.find((person) => person.id === userId)?.name ?? t('tasks.mobile.unknown')
   const current = task.data
   const project = projects.data?.find((item) => item.id === current?.project_id)
   const milestones = useMilestones(current?.project_id ?? null)
@@ -227,7 +229,7 @@ export default function TaskScreen() {
       cycles: (cycles.data ?? []).map((cycle) => ({ id: cycle.id, name: cycleLabel(cycle) })),
       identifierOf: (taskId) => {
         const other = known.find((item) => item.id === taskId)
-        return other ? identifier(other, projects.data ?? []) : 'another task'
+        return other ? identifier(other, projects.data ?? []) : t('tasks.mobile.anotherTask')
       },
     })
     return buildFeed(rows, comments.data, time.data?.items)
@@ -240,7 +242,7 @@ export default function TaskScreen() {
       picked = await pickFiles(source)
     } catch (error) {
       sheets.close()
-      return Alert.alert('Could not open the picker', errorMessage(error))
+      return Alert.alert(t('tasks.mobile.pickerOpenFailed'), errorMessage(error))
     }
     sheets.close()
     for (const file of picked) {
@@ -250,7 +252,7 @@ export default function TaskScreen() {
         (record) => setDraftFiles((list) => list.map((item) => (item.key === key ? { ...item, path: attachmentPath(record) } : item))),
         (error: unknown) => {
           setDraftFiles((list) => list.filter((item) => item.key !== key))
-          Alert.alert(`Could not upload “${file.name}”`, errorMessage(error))
+          Alert.alert(t('tasks.mobile.uploadFailed', { name: file.name }), errorMessage(error))
         },
       )
     }
@@ -258,7 +260,7 @@ export default function TaskScreen() {
 
   const header = (
     <PaneHeader className="min-h-12 px-3">
-      <IconButton icon="back" label="Back to tasks" color={alpha(colors.mutedForeground, 0.7)} onPress={close} />
+      <IconButton icon="back" label={t('tasks.mobile.backToTasks')} color={alpha(colors.mutedForeground, 0.7)} onPress={close} />
       <View className="flex-1 flex-row items-center gap-1.5 min-w-0">
         {project ? (
           <Pressable accessibilityRole="link" onPress={() => router.navigate('/tasks')} className="flex-row items-center gap-1.5 shrink">
@@ -275,17 +277,17 @@ export default function TaskScreen() {
             <Icon name="chevronRight" size={14} color={colors.mutedForeground} />
           </Pressable>
         ))}
-        <Text className="text-[12px] leading-[16px] text-muted-foreground">{current ? identifier(current, projects.data ?? []) : 'Task'}</Text>
+        <Text className="text-[12px] leading-[16px] text-muted-foreground">{current ? identifier(current, projects.data ?? []) : t('tasks.mobile.task')}</Text>
       </View>
       {current ? (
         <Button
-          label="Delete"
+          label={t('tasks.mobile.delete')}
           variant="destructive"
           disabled={trash.isPending}
           onPress={() =>
-            Alert.alert('Move to trash?', current.sub_issue_count > 0 ? 'Its sub-issues go to the trash with it. You can restore them from the trash.' : 'You can restore it from the trash.', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Delete', style: 'destructive', onPress: () => trash.mutate(current) },
+            Alert.alert(t('tasks.mobile.moveToTrashTitle'), current.sub_issue_count > 0 ? t('tasks.mobile.moveToTrashSubIssuesDesc') : t('tasks.mobile.moveToTrashDesc'), [
+              { text: t('tasks.mobile.cancel'), style: 'cancel' },
+              { text: t('tasks.mobile.delete'), style: 'destructive', onPress: () => trash.mutate(current) },
             ])
           }
         />
@@ -314,7 +316,7 @@ export default function TaskScreen() {
   const taskLabels = (labels.data ?? []).filter((label) => current.label_ids.includes(label.id))
   const milestone = milestones.data?.find((item) => item.id === current.milestone_id)
   const cycle = cycles.data?.find((item) => item.id === current.cycle_id)
-  const cycleText = cycle ? `${cycleLabel(cycle)}${cycleTiming(cycle, new Date()) === 'current' ? ' · Current' : ''}` : current.cycle_id ? 'Cycle' : 'Add to cycle'
+  const cycleText = cycle ? `${cycleLabel(cycle)}${cycleTiming(cycle, new Date()) === 'current' ? t('tasks.mobile.cycleCurrentSuffix') : ''}` : current.cycle_id ? t('tasks.mobile.cycle') : t('tasks.mobile.addToCycle')
   const children = subIssues.data ?? []
   // a parent is never the task or a loaded sub-issue (deeper ones: the server's parent_cycle); an added sub-issue is
   // never the task, an ancestor or a sub-issue it already has
@@ -356,7 +358,7 @@ export default function TaskScreen() {
           <View>
             <DuplicateBanner task={current} status={status} pending={write.isPending} onUnmark={() => write.mutate({ duplicate_of_id: null })} />
             <Text selectable className="font-noto-semibold text-[20px] leading-[26px]">
-              {current.title || 'Untitled'}
+              {current.title || t('tasks.mobile.untitled')}
             </Text>
             {descriptionText ? (
               <Text selectable className="text-[16px] leading-[24px] mt-[19px]">
@@ -365,8 +367,8 @@ export default function TaskScreen() {
             ) : null}
             <Attachments files={taskFiles} />
             <View className={`flex-row ${descriptionText || taskFiles.length > 0 ? 'mt-[43px]' : 'mt-3.5'}`}>
-              <QuietAction icon="relation" label="Add relation" onPress={() => sheets.open({ kind: 'relation-menu' })} />
-              {current.sub_issue_count === 0 && children.length === 0 && !composingSubIssue ? <QuietAction icon="subIssue" label="Add sub-issue" onPress={() => setComposingSubIssue(true)} /> : null}
+              <QuietAction icon="relation" label={t('tasks.mobile.addRelation')} onPress={() => sheets.open({ kind: 'relation-menu' })} />
+              {current.sub_issue_count === 0 && children.length === 0 && !composingSubIssue ? <QuietAction icon="subIssue" label={t('tasks.mobile.addSubIssue')} onPress={() => setComposingSubIssue(true)} /> : null}
             </View>
           </View>
 
@@ -393,21 +395,21 @@ export default function TaskScreen() {
           />
 
           <View className="border-t border-b border-border py-3.5 flex-row flex-wrap gap-x-3 gap-y-3.5">
-            <PropertyGroup title="Properties" full>
+            <PropertyGroup title={t('tasks.mobile.properties')} full>
               <View className="flex-row flex-wrap gap-1">
-                <Chip pull label={`Status: ${status?.name ?? 'None'}`} onPress={ownStatuses.length > 0 ? () => sheets.open({ kind: 'status' }) : undefined}>
+                <Chip pull label={t('tasks.mobile.statusWithValue', { value: status?.name ?? t('tasks.mobile.noneLabel') })} onPress={ownStatuses.length > 0 ? () => sheets.open({ kind: 'status' }) : undefined}>
                   <StatusIcon status={status} size={16} />
-                  <ChipText>{status?.name ?? 'No status'}</ChipText>
+                  <ChipText>{status?.name ?? t('tasks.mobile.noStatus')}</ChipText>
                 </Chip>
-                <Chip pull label={`Priority: ${PRIORITY_LABEL[priorityOf(current)]}`} onPress={() => sheets.open({ kind: 'priority' })}>
+                <Chip pull label={t('tasks.mobile.priorityWithValue', { value: PRIORITY_LABEL[priorityOf(current)] })} onPress={() => sheets.open({ kind: 'priority' })}>
                   <PriorityIcon priority={current.priority} size={16} />
-                  <ChipText>{priorityOf(current) === 'none' ? 'Set priority' : PRIORITY_LABEL[priorityOf(current)]}</ChipText>
+                  <ChipText>{priorityOf(current) === 'none' ? t('tasks.mobile.setPriority') : PRIORITY_LABEL[priorityOf(current)]}</ChipText>
                 </Chip>
-                <Chip pull label="Assignees" onPress={() => sheets.open({ kind: 'assignees' })}>
+                <Chip pull label={t('tasks.mobile.assignees')} onPress={() => sheets.open({ kind: 'assignees' })}>
                   {current.assignee_ids.length === 0 ? (
                     <>
                       <Icon name="user" size={14} color={colors.mutedForeground} />
-                      <ChipText muted>Assignee</ChipText>
+                      <ChipText muted>{t('tasks.mobile.assignee')}</ChipText>
                     </>
                   ) : (
                     <>
@@ -421,33 +423,33 @@ export default function TaskScreen() {
               </View>
               <View className="flex-row mt-1 -ml-2">
                 <Chip
-                  label={current.parent ? `Parent: ${refIdentifier(current.parent)} ${current.parent.title}` : 'Set parent'}
+                  label={current.parent ? t('tasks.mobile.parentWithValue', { id: refIdentifier(current.parent), title: current.parent.title }) : t('tasks.mobile.setParent')}
                   onPress={() => sheets.open(current.parent ? { kind: 'parent-menu' } : { kind: 'pick-task', purpose: 'parent' })}
                 >
                   <Icon name="subIssue" size={14} color={colors.mutedForeground} />
                   {current.parent ? (
                     <>
                       <ChipText muted>{refIdentifier(current.parent)}</ChipText>
-                      <ChipText>{current.parent.title || 'Untitled'}</ChipText>
+                      <ChipText>{current.parent.title || t('tasks.mobile.untitled')}</ChipText>
                     </>
                   ) : (
-                    <ChipText muted>Set parent</ChipText>
+                    <ChipText muted>{t('tasks.mobile.setParent')}</ChipText>
                   )}
                 </Chip>
               </View>
             </PropertyGroup>
-            <PropertyGroup title="Labels">
+            <PropertyGroup title={t('tasks.mobile.labels')}>
               {taskLabels.length === 0 ? (
                 <View className="-ml-2 flex-row">
-                  <Chip label="Add label" onPress={() => sheets.open({ kind: 'labels' })}>
+                  <Chip label={t('tasks.mobile.addLabel')} onPress={() => sheets.open({ kind: 'labels' })}>
                     <Icon name="tag" size={14} color={colors.mutedForeground} />
-                    <ChipText muted>Add label</ChipText>
+                    <ChipText muted>{t('tasks.mobile.addLabel')}</ChipText>
                   </Chip>
                 </View>
               ) : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Labels: ${taskLabels.map((label) => label.name).join(', ')}`}
+                  accessibilityLabel={t('tasks.mobile.labelsWithValue', { value: taskLabels.map((label) => label.name).join(', ') })}
                   onPress={() => sheets.open({ kind: 'labels' })}
                   className="flex-row flex-wrap gap-1"
                 >
@@ -460,50 +462,50 @@ export default function TaskScreen() {
                 </Pressable>
               )}
             </PropertyGroup>
-            <PropertyGroup title="Project">{project ? <Pill project={project} name={project.name} /> : <ChipText muted>—</ChipText>}</PropertyGroup>
-            <PropertyGroup title="Source">
+            <PropertyGroup title={t('tasks.mobile.project')}>{project ? <Pill project={project} name={project.name} /> : <ChipText muted>—</ChipText>}</PropertyGroup>
+            <PropertyGroup title={t('tasks.mobile.source')}>
               {current.source_url ? (
-                <Pressable accessibilityRole="link" accessibilityLabel={`Open source ${current.source_url}`} onPress={() => void openURL(current.source_url!)} className="max-w-full flex-row items-center gap-1 h-7">
+                <Pressable accessibilityRole="link" accessibilityLabel={t('tasks.mobile.openSource', { url: current.source_url })} onPress={() => void openURL(current.source_url!)} className="max-w-full flex-row items-center gap-1 h-7">
                   <Icon name="arrowUpRightSquare" size={14} color={colors.mutedForeground} />
                   <ChipText>{sourceHost(current.source_url)}</ChipText>
                 </Pressable>
               ) : null}
               <View className="-ml-2 flex-row">
-                <Chip label={current.source_url ? 'Edit source' : 'Add source'} onPress={() => sheets.open({ kind: 'source' })}>
-                  <ChipText muted>{current.source_url ? 'Edit source' : 'Add source'}</ChipText>
+                <Chip label={current.source_url ? t('tasks.mobile.editSource') : t('tasks.mobile.addSource')} onPress={() => sheets.open({ kind: 'source' })}>
+                  <ChipText muted>{current.source_url ? t('tasks.mobile.editSource') : t('tasks.mobile.addSource')}</ChipText>
                 </Chip>
               </View>
             </PropertyGroup>
-            <PropertyGroup title="Due date">
+            <PropertyGroup title={t('tasks.mobile.dueDate')}>
               <View className="-ml-2 flex-row">
-                <Chip label="Due date" onPress={() => sheets.open({ kind: 'due' })}>
+                <Chip label={t('tasks.mobile.dueDate')} onPress={() => sheets.open({ kind: 'due' })}>
                   <Icon name="calendar" size={14} color={colors.foreground} />
                   <ChipText>{dueDateLabel(current.due_at, current.due_start_at)}</ChipText>
                 </Chip>
               </View>
             </PropertyGroup>
-            <PropertyGroup title="Repeat">
+            <PropertyGroup title={t('tasks.mobile.repeat')}>
               <View className="-ml-2 flex-row">
-                <Chip label="Repeat" onPress={() => sheets.open({ kind: 'repeat' })}>
+                <Chip label={t('tasks.mobile.repeat')} onPress={() => sheets.open({ kind: 'repeat' })}>
                   <Icon name="repeat" size={14} color={current.recurrence ? colors.foreground : colors.mutedForeground} />
                   <ChipText muted={!current.recurrence}>{recurrenceLabel(current.recurrence)}</ChipText>
                 </Chip>
               </View>
             </PropertyGroup>
             {showsTaskProperty(workspace, 'milestone') ? (
-              <PropertyGroup title="Milestone">
+              <PropertyGroup title={t('tasks.mobile.milestone')}>
                 <View className="-ml-2 flex-row max-w-full">
-                  <Chip label={milestone ? `Milestone: ${milestone.name}` : 'Set milestone'} onPress={() => sheets.open({ kind: 'milestone' })}>
+                  <Chip label={milestone ? t('tasks.mobile.milestoneWithValue', { name: milestone.name }) : t('tasks.mobile.setMilestone')} onPress={() => sheets.open({ kind: 'milestone' })}>
                     <Icon name="target" size={14} color={milestone ? colors.foreground : colors.mutedForeground} />
-                    <ChipText muted={!current.milestone_id}>{milestone?.name ?? (current.milestone_id ? 'Milestone' : 'Set milestone')}</ChipText>
+                    <ChipText muted={!current.milestone_id}>{milestone?.name ?? (current.milestone_id ? t('tasks.mobile.milestone') : t('tasks.mobile.setMilestone'))}</ChipText>
                   </Chip>
                 </View>
               </PropertyGroup>
             ) : null}
             {showsTaskProperty(workspace, 'cycle') ? (
-              <PropertyGroup title="Cycle">
+              <PropertyGroup title={t('tasks.mobile.cycle')}>
                 <View className="-ml-2 flex-row max-w-full">
-                  <Chip label={cycle ? `Cycle: ${cycleText}` : 'Add to cycle'} onPress={() => sheets.open({ kind: 'cycle' })}>
+                  <Chip label={cycle ? t('tasks.mobile.cycleWithValue', { cycle: cycleText }) : t('tasks.mobile.addToCycle')} onPress={() => sheets.open({ kind: 'cycle' })}>
                     <Icon name="refresh" size={14} color={cycle ? colors.foreground : colors.mutedForeground} />
                     <ChipText muted={!current.cycle_id}>{cycleText}</ChipText>
                   </Chip>
@@ -511,11 +513,11 @@ export default function TaskScreen() {
               </PropertyGroup>
             ) : null}
             {showsTaskProperty(workspace, 'estimate') ? (
-              <PropertyGroup title="Estimate">
+              <PropertyGroup title={t('tasks.mobile.estimate')}>
                 <View className="-ml-2 flex-row">
-                  <Chip label={current.estimate === null ? 'Set estimate' : `Estimate: ${estimateLabel(current.estimate)}`} onPress={() => sheets.open({ kind: 'estimate' })}>
+                  <Chip label={current.estimate === null ? t('tasks.mobile.setEstimate') : t('tasks.mobile.estimateWithValue', { value: estimateLabel(current.estimate) })} onPress={() => sheets.open({ kind: 'estimate' })}>
                     <Icon name="chart" size={14} color={current.estimate === null ? colors.mutedForeground : colors.foreground} />
-                    <ChipText muted={current.estimate === null}>{current.estimate === null ? 'Set estimate' : estimateLabel(current.estimate)}</ChipText>
+                    <ChipText muted={current.estimate === null}>{current.estimate === null ? t('tasks.mobile.setEstimate') : estimateLabel(current.estimate)}</ChipText>
                   </Chip>
                 </View>
               </PropertyGroup>
@@ -525,9 +527,9 @@ export default function TaskScreen() {
                 return (
                   <PropertyGroup key={field.id} title={field.name}>
                     <View className="-ml-2 flex-row flex-wrap items-center max-w-full">
-                      <Chip label={timeTotal ? `${field.name}: ${timeTotal.own}. Log time` : 'Log time'} onPress={() => sheets.open({ kind: 'log-time' })}>
+                      <Chip label={timeTotal ? t('tasks.mobile.timeSummaryLabel', { name: field.name, time: timeTotal.own }) : t('tasks.mobile.logTime')} onPress={() => sheets.open({ kind: 'log-time' })}>
                         <Icon name="timer" size={14} color={time.data?.total_minutes ? colors.foreground : colors.mutedForeground} />
-                        <ChipText muted={!time.data?.total_minutes}>{time.data?.total_minutes ? timeTotal!.own : 'Log time'}</ChipText>
+                        <ChipText muted={!time.data?.total_minutes}>{time.data?.total_minutes ? timeTotal!.own : t('tasks.mobile.logTime')}</ChipText>
                       </Chip>
                       {timeTotal?.subIssues ? <ChipText muted>{timeTotal.subIssues}</ChipText> : null}
                     </View>
@@ -541,11 +543,11 @@ export default function TaskScreen() {
                 <PropertyGroup key={field.id} title={field.name}>
                   <View className="-ml-2 flex-row max-w-full">
                     <Chip
-                      label={`${field.name}: ${text || 'none'}`}
+                      label={t('tasks.mobile.fieldWithValue', { name: field.name, value: text || t('tasks.mobile.none') })}
                       onPress={() => checkbox ? setFieldValue.mutate({ fieldId: field.id, value: value !== true }) : sheets.open({ kind: 'field', fieldId: field.id, title: field.name })}
                     >
                       {checkbox ? <Icon name={value === true ? 'check' : 'square'} size={14} color={value === true ? colors.primary : colors.mutedForeground} /> : null}
-                      <ChipText muted={!text}>{checkbox ? (value === true ? 'Yes' : 'No') : text || `Set ${field.name}`}</ChipText>
+                      <ChipText muted={!text}>{checkbox ? (value === true ? t('tasks.mobile.yes') : t('tasks.mobile.no')) : text || t('tasks.mobile.setField', { name: field.name })}</ChipText>
                     </Chip>
                   </View>
                 </PropertyGroup>
@@ -556,10 +558,10 @@ export default function TaskScreen() {
           <TaskPulls taskId={current.id} />
 
           <View>
-            <Text className="font-noto-semibold text-[14px] leading-[20px] mb-2">Activity</Text>
+            <Text className="font-noto-semibold text-[14px] leading-[20px] mb-2">{t('tasks.mobile.activity')}</Text>
             {activity.isError || comments.isError ? (
               <Pressable onPress={() => void Promise.all([activity.refetch(), comments.refetch()])}>
-                <Text className="text-[12px] text-destructive">Could not load the activity. Tap to retry.</Text>
+                <Text className="text-[12px] text-destructive">{t('tasks.mobile.activityLoadFailed')}</Text>
               </Pressable>
             ) : (
               feed.map((entry) =>
@@ -696,9 +698,9 @@ export default function TaskScreen() {
         {sheet?.kind === 'parent-menu' && current.parent ? (
           <MenuChoices
             items={[
-              { key: 'open', label: 'Open parent', icon: 'arrowRight' },
-              { key: 'change', label: 'Change parent…', icon: 'subIssue' },
-              { key: 'remove', label: 'Remove parent', icon: 'close' },
+              { key: 'open', label: t('tasks.mobile.openParent'), icon: 'arrowRight' },
+              { key: 'change', label: t('tasks.mobile.changeParent'), icon: 'subIssue' },
+              { key: 'remove', label: t('tasks.mobile.removeParent'), icon: 'close' },
             ]}
             onSelect={(key) => {
               if (key === 'change') return sheets.open({ kind: 'pick-task', purpose: 'parent' })
@@ -717,8 +719,8 @@ export default function TaskScreen() {
         {sheet?.kind === 'attach' ? (
           <MenuChoices
             items={[
-              { key: 'photos', label: 'Photo library', icon: 'sticker' },
-              { key: 'files', label: 'Choose file', icon: 'attach' },
+              { key: 'photos', label: t('tasks.mobile.photoLibrary'), icon: 'sticker' },
+              { key: 'files', label: t('tasks.mobile.chooseFile'), icon: 'attach' },
             ]}
             onSelect={(source) => void attach(source)}
           />
@@ -740,16 +742,16 @@ export default function TaskScreen() {
         {sheet?.kind === 'time-menu' ? (
           <MenuChoices
             items={[
-              { key: 'edit', label: 'Edit', icon: 'edit' },
-              { key: 'delete', label: 'Delete', icon: 'trash' },
+              { key: 'edit', label: t('tasks.mobile.edit'), icon: 'edit' },
+              { key: 'delete', label: t('tasks.mobile.delete'), icon: 'trash' },
             ]}
             onSelect={(key) => {
               if (key === 'edit') return sheets.open({ kind: 'edit-time', entry: sheet.entry })
               // the alert shows over the open sheet: iOS cannot present it while the sheet slides out
-              Alert.alert('Delete this time entry?', `${formatDuration(sheet.entry.minutes)} on this task will no longer count.`, [
-                { text: 'Cancel', style: 'cancel' },
+              Alert.alert(t('tasks.mobile.deleteTimeEntryTitle'), t('tasks.mobile.deleteTimeEntryDesc', { duration: formatDuration(sheet.entry.minutes) }), [
+                { text: t('tasks.mobile.cancel'), style: 'cancel' },
                 {
-                  text: 'Delete',
+                  text: t('tasks.mobile.delete'),
                   style: 'destructive',
                   onPress: () => {
                     sheets.close()
@@ -840,13 +842,14 @@ function Timeline({
   nameOf: (userId: string) => string
   statusOf: (statusId: string) => api.StatusRecord | undefined
 }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const folded = foldRun(run)
   const items = unfolded ? run : folded.items
   const rows: ReactNode[] = []
   items.forEach((item, index) => {
     const status = item.statusId ? statusOf(item.statusId) : undefined
-    const actor = item.actorName ?? (item.actorId ? nameOf(item.actorId) : 'Someone')
+    const actor = item.actorName ?? (item.actorId ? nameOf(item.actorId) : t('tasks.mobile.someone'))
     rows.push(
       <TimelineRow
         key={item.id}
@@ -866,7 +869,7 @@ function Timeline({
             <View className={unfolded ? 'rotate-180' : undefined}>
               <Icon name="chevronDown" size={14} color={colors.mutedForeground} />
             </View>
-            <Text className="font-noto-medium text-[12px] leading-[16px] text-muted-foreground">{unfolded ? 'Show less' : `Show ${folded.hidden} more`}</Text>
+            <Text className="font-noto-medium text-[12px] leading-[16px] text-muted-foreground">{unfolded ? t('tasks.mobile.showLess') : t('tasks.mobile.showMore', { count: folded.hidden })}</Text>
           </Pressable>
         </TimelineRow>,
       )
@@ -901,6 +904,7 @@ function SpentBadge({ entry }: { entry: TimeEntry | undefined }) {
 
 /** A comment and its replies in one card. */
 function Thread({ thread, nameOf, filesOf, spentOf }: { thread: CommentThread; nameOf: (userId: string) => string; filesOf: (comment: api.CommentRecord) => ShownFile[]; spentOf: (commentId: string) => TimeEntry | undefined }) {
+  const { t } = useTranslation()
   return (
     <View className="my-3 rounded-lg border border-border bg-card/50 overflow-hidden">
       {[thread.root, ...thread.replies].map((comment, index) => (
@@ -914,7 +918,7 @@ function Thread({ thread, nameOf, filesOf, spentOf }: { thread: CommentThread; n
               <Text className="text-[11px] text-muted-foreground/70 leading-[21px]">·</Text>
               <Text className="font-noto-medium text-[11px] text-muted-foreground">
                 {relativeAgo(comment.created_at)}
-                {comment.updated_at !== comment.created_at ? ' (edited)' : ''}
+                {comment.updated_at !== comment.created_at ? t('tasks.mobile.editedSuffix') : ''}
               </Text>
               <SpentBadge entry={spentOf(comment.id)} />
             </View>
@@ -963,6 +967,7 @@ function CommentComposer({
   onAttach: () => void
   projectId: string
 }) {
+  const { t } = useTranslation()
   const { colors, scheme } = useTheme()
   const [focused, setFocused] = useState(false)
   const seesProject = useSeesProject(projectId)
@@ -977,14 +982,14 @@ function CommentComposer({
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholder="Leave a comment… Use @ to mention"
+        placeholder={t('tasks.mobile.commentPlaceholder')}
         editorSize
         placeholderTextColor={colors.mutedForeground}
         selectionColor={colors.primary}
         keyboardAppearance={scheme}
         multiline
         numberOfLines={1}
-        accessibilityLabel="Comment"
+        accessibilityLabel={t('tasks.mobile.comment')}
         className="min-h-9 max-h-40 px-3 pt-[13px] pb-0 font-noto text-[13px] leading-[19px] text-foreground"
       />
       {files.length > 0 ? (
@@ -993,10 +998,10 @@ function CommentComposer({
         </View>
       ) : null}
       <View className="flex-row justify-end items-center gap-1 p-1.5">
-        <IconButton icon="attach" label="Attach" color={colors.mutedForeground} onPress={onAttach} />
+        <IconButton icon="attach" label={t('tasks.mobile.attach')} color={colors.mutedForeground} onPress={onAttach} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={sending ? 'Sending…' : 'Send'}
+          accessibilityLabel={sending ? t('tasks.mobile.sending') : t('tasks.mobile.send')}
           accessibilityState={{ disabled: !canSend }}
           disabled={!canSend}
           onPress={onSend}

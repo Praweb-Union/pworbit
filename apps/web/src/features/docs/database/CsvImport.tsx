@@ -27,6 +27,7 @@ import {
 import type { Property } from '@orbit/database/types'
 import { csvImportErrorMessage } from './csvImportText'
 import { PROPERTY_TYPES } from './propertyMeta'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 const PREVIEW_ROWS = 5
 const IMPORT_TYPES: ImportType[] = ['text', 'number', 'select', 'multi_select', 'status', 'date', 'person', 'checkbox', 'url', 'email', 'phone']
@@ -56,7 +57,7 @@ function parseTarget(value: string): ColumnTarget {
 /** "3 values in “Price”" lines of a dry run that clears values. */
 function clearedLines(result: DatabaseImportResult, table: CsvTable): string[] {
   return result.columns.flatMap((column, index) =>
-    column.cleared > 0 ? [`${column.cleared.toLocaleString()} ${column.cleared === 1 ? 'value' : 'values'} in “${table.header[index]}”`] : [],
+    column.cleared > 0 ? [i18n.t('docs.db.csv.clearedLine', { count: column.cleared, name: table.header[index] })] : [],
   )
 }
 
@@ -78,6 +79,7 @@ export function CsvImportFlow({
   onImported: (result: DatabaseImportResult, database: Page | null) => void
   onCancel?: () => void
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -95,12 +97,12 @@ export function CsvImportFlow({
     if (!file) return
     setError(null)
     if (file.size > MAX_CSV_BYTES) {
-      setError(`“${file.name}” is larger than 5 MB. Split it into smaller files.`)
+      setError(t('docs.db.csv.tooLarge', { name: file.name }))
       return
     }
     const records = parseCsv(await file.text())
     if (records.length === 0) {
-      setError(`“${file.name}” has no rows.`)
+      setError(t('docs.db.csv.noRows', { name: file.name }))
       return
     }
     setLoaded({ fileName: file.name, records })
@@ -133,17 +135,17 @@ export function CsvImportFlow({
           }}
         >
           <DocumentUpload className="size-6 text-muted-foreground/70" />
-          <p className="text-sm text-muted-foreground">Drop a .csv file here (5 MB and 100 columns at most), or</p>
+          <p className="text-sm text-muted-foreground">{t('docs.db.csv.drop')}</p>
           <input
             ref={input}
             type="file"
             accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
             className="hidden"
-            aria-label="CSV file"
+            aria-label={t('docs.db.csv.file')}
             onChange={(event) => void read(event.target.files?.[0])}
           />
           <Button type="button" variant="outline" onClick={() => input.current?.click()}>
-            Choose file
+            {t('docs.obsidian.chooseFile')}
           </Button>
         </div>
         {error ? <ErrorLine>{error}</ErrorLine> : null}
@@ -203,7 +205,7 @@ export function CsvImportFlow({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <span className="min-w-0 truncate font-medium text-foreground">{loaded.fileName}</span>
         <span className="text-muted-foreground tabular-nums">
-          {rowCount.toLocaleString()} {rowCount === 1 ? 'row' : 'rows'} · {table.header.length} {table.header.length === 1 ? 'column' : 'columns'}
+          {t('docs.db.csv.rows', { count: rowCount })} · {t('docs.db.csv.columns', { count: table.header.length })}
         </span>
         <Label className="ml-auto flex items-center gap-2 text-sm font-normal">
           <Checkbox
@@ -214,13 +216,13 @@ export function CsvImportFlow({
               setPending(null)
             }}
           />
-          First row is the header
+          {t('docs.db.csv.firstRowHeader')}
         </Label>
         <Button type="button" variant="ghost" size="sm" onClick={() => setLoaded(null)}>
-          Choose another file
+          {t('docs.db.csv.chooseAnother')}
         </Button>
       </div>
-      <ul aria-label="Columns" className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border">
+      <ul aria-label={t('docs.db.csv.columns')} className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border">
         {table.header.map((name, index) => {
           const sample = table.rows.map((row) => row[index]?.trim() ?? '').find((cell) => cell !== '') ?? ''
           const target = targets[index] ?? { kind: 'skip' }
@@ -228,7 +230,7 @@ export function CsvImportFlow({
             <li key={index} className="flex items-center gap-3 px-3 py-1.5">
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm text-foreground">{name}</span>
-                <span className="truncate text-xs text-muted-foreground">{sample || 'Empty'}</span>
+                <span className="truncate text-xs text-muted-foreground">{sample || t('docs.db.csv.empty')}</span>
               </div>
               <span aria-hidden="true" className="text-muted-foreground">
                 →
@@ -242,7 +244,7 @@ export function CsvImportFlow({
                   setPending(null)
                 }}
               >
-                <SelectTrigger className="w-52" aria-label={`Import “${name}” as`}>
+                <SelectTrigger className="w-52" aria-label={t('docs.db.csv.importAs', { name })}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>{choices.content}</SelectContent>
@@ -256,7 +258,7 @@ export function CsvImportFlow({
         <div role="alert" className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
           <span className="flex items-center gap-2 font-medium text-foreground">
             <Warning className="size-4 text-amber-600" aria-hidden="true" />
-            {pending.result.cleared.toLocaleString()} {pending.result.cleared === 1 ? 'value does not fit its property' : 'values do not fit their property'} and will be left empty
+            {t(pending.result.cleared === 1 ? 'docs.db.csv.doesNotFitOne' : 'docs.db.csv.doesNotFitMany', { count: pending.result.cleared.toLocaleString() })}
           </span>
           <ul className="list-disc pl-6 text-muted-foreground">
             {clearedLines(pending.result, table).map((line) => (
@@ -270,12 +272,12 @@ export function CsvImportFlow({
         {problem ? <span className="mr-auto text-sm text-muted-foreground">{problem}</span> : null}
         {onCancel ? (
           <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancel
+            {t('docs.common.cancel')}
           </Button>
         ) : null}
         <Button type="button" disabled={problem !== null || busy} onClick={() => void (pending ? send(false) : start())}>
           {busy ? <Spinner className="size-4" /> : null}
-          {pending ? 'Import anyway' : `Import ${rowCount.toLocaleString()} ${rowCount === 1 ? 'row' : 'rows'}`}
+          {pending ? t('docs.db.csv.importAnyway') : t('docs.db.csv.importRows', { rows: t('docs.db.csv.rows', { count: rowCount }) })}
         </Button>
       </div>
     </div>
@@ -285,7 +287,7 @@ export function CsvImportFlow({
 /** "New number", "New URL". */
 function newLabel(type: ImportType): string {
   const label = PROPERTY_TYPES[type].label
-  return `New ${label === label.toUpperCase() ? label : label.toLowerCase()}`
+  return i18n.t('docs.db.csv.newLabel', { type: label === label.toUpperCase() ? label : label.toLowerCase() })
 }
 
 /** The target menu: the database's properties (a merge), new properties of each type, Skip. */
@@ -294,9 +296,9 @@ function targetChoices(destination: CsvDestination) {
   const existing = destination.kind === 'merge' ? destination.properties.filter((property) => property.type === 'title' || IMPORT_TYPES.includes(property.type as ImportType)) : []
   for (const property of existing) items.push({ value: `p:${property.id}`, label: property.name })
   const canAdd = destination.kind === 'new' || destination.canAddProperties
-  if (destination.kind === 'new') items.push({ value: 'n:title', label: 'Title' })
+  if (destination.kind === 'new') items.push({ value: 'n:title', label: i18n.t('docs.db.csv.title') })
   if (canAdd) for (const type of IMPORT_TYPES) items.push({ value: `n:${type}`, label: newLabel(type) })
-  items.push({ value: 'skip', label: 'Skip' })
+  items.push({ value: 'skip', label: i18n.t('docs.db.csv.skip') })
   const item = (value: string, label: string, icon?: ReactNode) => (
     <SelectItem key={value} value={value}>
       {icon}
@@ -311,29 +313,30 @@ function targetChoices(destination: CsvDestination) {
     <>
       {existing.length > 0 ? (
         <SelectGroup>
-          <SelectLabel>Properties</SelectLabel>
+          <SelectLabel>{i18n.t('docs.db.csv.properties')}</SelectLabel>
           {existing.map((property) => item(`p:${property.id}`, property.name, iconOf(property.type)))}
         </SelectGroup>
       ) : null}
       {canAdd ? (
         <SelectGroup>
-          <SelectLabel>{destination.kind === 'new' ? 'Property type' : 'New property'}</SelectLabel>
-          {destination.kind === 'new' ? item('n:title', 'Title', iconOf('title')) : null}
+          <SelectLabel>{destination.kind === 'new' ? i18n.t('docs.db.column.propertyType') : i18n.t('docs.db.csv.newProperty')}</SelectLabel>
+          {destination.kind === 'new' ? item('n:title', i18n.t('docs.db.csv.title'), iconOf('title')) : null}
           {IMPORT_TYPES.map((type) => item(`n:${type}`, newLabel(type), iconOf(type)))}
         </SelectGroup>
       ) : null}
-      <SelectGroup>{item('skip', 'Skip')}</SelectGroup>
+      <SelectGroup>{item('skip', i18n.t('docs.db.csv.skip'))}</SelectGroup>
     </>
   )
   return { items, content }
 }
 
 function Preview({ table, targets }: { table: CsvTable; targets: ColumnTarget[] }) {
+  const { t } = useTranslation()
   const rows = table.rows.slice(0, PREVIEW_ROWS)
   if (rows.length === 0) return null
   return (
     <div className="min-w-0 overflow-x-auto rounded-lg border border-border">
-      <table aria-label="Preview" className="w-max min-w-full border-collapse text-xs">
+      <table aria-label={t('docs.db.csv.preview')} className="w-max min-w-full border-collapse text-xs">
         <thead>
           <tr>
             {table.header.map((name, index) => (
@@ -392,14 +395,15 @@ export function MergeCsvDialog({
   onClose: () => void
   onMerged: (result: DatabaseImportResult) => void
 }) {
+  const { t } = useTranslation()
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="flex flex-col sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Merge with CSV</DialogTitle>
+          <DialogTitle>{t('docs.db.csv.mergeTitle')}</DialogTitle>
           <DialogDescription>
-            Adds each row of the file as a new row. Existing rows stay as they are.
-            {canAddProperties ? null : ' The database is locked, so columns can only go to existing properties.'}
+            {t('docs.db.csv.mergeDesc')}
+            {canAddProperties ? null : t('docs.db.csv.lockedNote')}
           </DialogDescription>
         </DialogHeader>
         <CsvImportFlow

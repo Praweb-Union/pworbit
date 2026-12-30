@@ -5,6 +5,7 @@ import { queryKeys } from '@/api/queryKeys'
 import { useCurrentUser, useSetupStatus } from '@/features/auth/api'
 import { useWorkspaces } from '@/features/workspaces/api'
 import { onConnectionRetry, queryLostConnection, reportConnection, useConnection } from '@/lib/connection'
+import { useTranslation } from '@/lib/i18n'
 
 /** The queries the gates above the shell render from. */
 const CORE_QUERY_KEYS = [queryKeys.setup, queryKeys.currentUser, queryKeys.workspaces]
@@ -44,6 +45,7 @@ function useCoreQueryConnection(live: boolean) {
  */
 export function ConnectionBanner({ live }: { live: boolean }) {
   useCoreQueryConnection(live)
+  const { t } = useTranslation()
   const { phase } = useConnection()
   if (phase !== 'lost') return null
   return (
@@ -53,7 +55,7 @@ export function ConnectionBanner({ live }: { live: boolean }) {
       className="pointer-events-none absolute top-2 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-popover px-2.5 py-0.5 text-[0.6875rem] text-muted-foreground shadow-sm duration-200 animate-in fade-in"
     >
       <WifiOff className="size-3 shrink-0" />
-      <span className="min-w-0 truncate">Reconnecting…</span>
+      <span className="min-w-0 truncate">{t('ui.reconnecting')}</span>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import {
 import type { NotificationRecord } from '@orbit/api/generated/types.gen'
 import { fetchAllPages } from '@/api/pagination'
 import { taskPath } from '@/lib/taskLinks'
+import { i18n } from '@/lib/i18n'
 import type { StatusCategory } from '@/features/tasks/api/models'
 
 function required<T>(data: T | undefined, message: string): T {
@@ -28,7 +29,7 @@ export function useNotifications(workspaceId: string, unread = false) {
           query: { unread, cursor, limit: 100 },
           throwOnError: true,
         })
-        return required(data, 'Notifications response was empty.')
+        return required(data, i18n.t('chat.inbox.api.notificationsEmpty'))
       })
       return page.items
     },
@@ -48,7 +49,7 @@ export function useLatestNotifications(workspaceId: string, { unread = false, li
         query: { unread, limit },
         throwOnError: true,
       })
-      const page = required(data, 'Notifications response was empty.')
+      const page = required(data, i18n.t('chat.inbox.api.notificationsEmpty'))
       return { items: page.items, more: Boolean(page.next_cursor) }
     },
   })
@@ -68,7 +69,7 @@ export function useHasUnreadNotifications(workspaceId: string, enabled = true) {
         query: { unread: true, limit: 1 },
         throwOnError: true,
       })
-      return required(data, 'Notifications response was empty.').items.length > 0
+      return required(data, i18n.t('chat.inbox.api.notificationsEmpty')).items.length > 0
     },
   })
 }
@@ -82,7 +83,7 @@ export function useMarkNotificationRead(workspaceId: string) {
         path: { workspace_id: workspaceId, notification_id: notificationId },
         throwOnError: true,
       })
-      return required(data, 'Read notification response was empty.')
+      return required(data, i18n.t('chat.inbox.api.readNotificationEmpty'))
     },
     // the dot goes at once in every list (the page, the bell's popover); the refresh after it confirms it
     onMutate: async (notificationId) => {
@@ -114,7 +115,7 @@ export function useMarkAllNotificationsRead(workspaceId: string) {
         path: { workspace_id: workspaceId },
         throwOnError: true,
       })
-      return required(data, 'Read-all response was empty.')
+      return required(data, i18n.t('chat.inbox.api.readAllEmpty'))
     },
     // Stay pending until the unread count refreshes, so the button does not re-enable for a moment.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.workspace(workspaceId) }),
@@ -187,39 +188,46 @@ export function isMention(notification: NotificationRecord): boolean {
 export function notificationCopy(notification: NotificationRecord, pageTitle?: string, actorName?: string): { title: string; body: string } {
   if (notification.kind.startsWith('github_')) {
     // the GitHub login: who acted may have no Orbit account
-    const who = notification.github_actor_login ?? 'Someone'
+    const who = notification.github_actor_login ?? i18n.t('chat.inbox.copy.someone')
     const body = `${notification.github_repository ?? ''}#${notification.github_pull_number ?? ''}`
-    if (notification.kind === 'github_review_requested') return { title: `${who} asked for your review`, body }
-    if (notification.kind === 'github_merged') return { title: `${who} merged your pull request`, body }
-    if (notification.github_review_state === 'approved') return { title: `${who} approved your pull request`, body }
-    if (notification.github_review_state === 'changes_requested') return { title: `${who} requested changes`, body }
-    return { title: `${who} commented on your pull request`, body }
+    if (notification.kind === 'github_review_requested') return { title: i18n.t('chat.inbox.copy.githubReviewRequested', { who }), body }
+    if (notification.kind === 'github_merged') return { title: i18n.t('chat.inbox.copy.githubMerged', { who }), body }
+    if (notification.github_review_state === 'approved') return { title: i18n.t('chat.inbox.copy.githubApproved', { who }), body }
+    if (notification.github_review_state === 'changes_requested') return { title: i18n.t('chat.inbox.copy.githubChangesRequested', { who }), body }
+    return { title: i18n.t('chat.inbox.copy.githubCommented', { who }), body }
   }
   if (notification.kind === 'import_finished') {
-    const name = IMPORTS[notification.import_source ?? '']?.name ?? 'An'
+    const name = IMPORTS[notification.import_source ?? '']?.name ?? i18n.t('chat.inbox.copy.importFallbackName')
     return notification.import_status === 'failed'
-      ? { title: `${name} import failed`, body: 'Open the import to see what happened.' }
-      : { title: `${name} import complete`, body: 'Open the import to see what was imported.' }
+      ? { title: i18n.t('chat.inbox.copy.importFailed', { name }), body: i18n.t('chat.inbox.copy.importFailedBody') }
+      : { title: i18n.t('chat.inbox.copy.importComplete', { name }), body: i18n.t('chat.inbox.copy.importCompleteBody') }
   }
   if (notification.kind === 'chat_mentioned') {
-    return { title: `${actorName ?? 'Someone'} mentioned you in chat`, body: 'Open the conversation to see the message.' }
+    const name = actorName ?? i18n.t('chat.inbox.copy.someone')
+    return { title: i18n.t('chat.inbox.copy.chatMentioned', { name }), body: i18n.t('chat.inbox.copy.chatMentionedBody') }
   }
   if (notification.kind === 'chat_reported') {
-    return { title: `${actorName ?? 'Someone'} reported a chat message`, body: 'Open the reports to see the message.' }
+    const name = actorName ?? i18n.t('chat.inbox.copy.someone')
+    return { title: i18n.t('chat.inbox.copy.chatReported', { name }), body: i18n.t('chat.inbox.copy.chatReportedBody') }
   }
   if (notification.kind === 'page_mentioned') {
-    const page = pageTitle === undefined ? 'a page' : `“${pageTitle.trim() || 'Untitled'}”`
-    return { title: `${actorName ?? 'Someone'} mentioned you in ${page}`, body: 'Open the page to see where.' }
+    const name = actorName ?? i18n.t('chat.inbox.copy.someone')
+    const title = pageTitle === undefined
+      ? i18n.t('chat.inbox.copy.pageMentionedAny', { name })
+      : i18n.t('chat.inbox.copy.pageMentioned', { name, title: pageTitle.trim() || i18n.t('chat.inbox.copy.untitled') })
+    return { title, body: i18n.t('chat.inbox.copy.pageBody') }
   }
   if (notification.kind === 'page_comment_mentioned') {
-    const page = pageTitle === undefined ? 'a page' : `“${pageTitle.trim() || 'Untitled'}”`
-    return { title: 'You were mentioned in a comment', body: `Someone mentioned you in a comment on ${page}.` }
+    const body = pageTitle === undefined
+      ? i18n.t('chat.inbox.copy.pageCommentBodyAny')
+      : i18n.t('chat.inbox.copy.pageCommentBody', { title: pageTitle.trim() || i18n.t('chat.inbox.copy.untitled') })
+    return { title: i18n.t('chat.inbox.copy.pageCommentTitle'), body }
   }
   if (notification.kind === 'comment_mentioned') {
-    return { title: 'You were mentioned', body: 'Someone mentioned you in a task comment.' }
+    return { title: i18n.t('chat.inbox.copy.mentionedTitle'), body: i18n.t('chat.inbox.copy.commentMentionBody') }
   }
   if (notification.kind === 'description_mentioned') {
-    return { title: 'You were mentioned', body: 'Someone mentioned you in a task description.' }
+    return { title: i18n.t('chat.inbox.copy.mentionedTitle'), body: i18n.t('chat.inbox.copy.descriptionMentionBody') }
   }
-  return { title: 'You were assigned a task', body: 'A task was assigned to you.' }
+  return { title: i18n.t('chat.inbox.copy.taskAssignedTitle'), body: i18n.t('chat.inbox.copy.taskAssignedBody') }
 }

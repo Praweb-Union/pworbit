@@ -15,8 +15,9 @@ import {
   recipientTag,
   retryErrorText,
   type RecipientState,
-  SUPPRESSED_REASON,
+  suppressedReason,
 } from '@/features/mail/mailStatus'
+import { useTranslation } from '@/lib/i18n'
 
 /** The longest server reply a tooltip shows. */
 const RESPONSE_CHARS = 600
@@ -44,15 +45,13 @@ function StateIcon({ state, className }: { state: RecipientState; className?: st
   return <Icon className={cn('size-3.5 shrink-0', TONE[state], className)} aria-hidden="true" />
 }
 
-const HELP =
-  'Delivered means the next mail server accepted the message. Orbit does not track whether it was opened. Delayed: the receiving server has not accepted it for more than 4 hours; Orbit keeps trying for 5 days.'
-
 /**
  * The delivery of a sent message (§9.1 U10): one quiet line with the summary (the help text on hover). With more than
  * one recipient, a click opens a status for each; the list opens by itself when something needs attention. A recipient
  * that bounced says why (the server's reply in a tooltip, as text) and offers **Retry**.
  */
 export function DeliveryStatus({ outboundId, recipients }: { outboundId: string; recipients: MailOutboundRecipient[] }) {
+  const { t } = useTranslation()
   const { label, bounced } = deliverySummary(recipients)
   const shown = recipients.filter((recipient) => recipient.status !== 'cancelled')
   const attention = label !== 'Sending' && label !== 'Delivered'
@@ -63,14 +62,34 @@ export function DeliveryStatus({ outboundId, recipients }: { outboundId: string;
   const state = SUMMARY_STATE[label]
   const many = shown.length > 1
   const failed = shown.filter((recipient) => ['bounced', 'suppressed'].includes(recipientState(recipient))).length
+  const labelText = (() => {
+    switch (label) {
+      case 'Sending':
+        return t('mail.web.status.summary.sending')
+      case 'Delivered':
+        return t('mail.web.status.summary.delivered')
+      case 'Delayed':
+        return t('mail.web.status.summary.delayed')
+      case 'Bounced':
+        return t('mail.web.status.summary.bounced')
+      case 'Suppressed':
+        return t('mail.web.status.summary.suppressed')
+      case 'Partly delivered':
+        return t('mail.web.status.summary.partlyDelivered')
+    }
+  })()
   const summary = (
     <>
       <StateIcon state={state} />
-      <Tip label={HELP}>
-        <span className={cn('cursor-default', TONE[state])}>{label}</span>
+      <Tip label={t('mail.web.delivery.help')}>
+        <span className={cn('cursor-default', TONE[state])}>{labelText}</span>
       </Tip>
-      {many && failed > 0 && label === 'Partly delivered' ? <span className="text-muted-foreground">· {failed} not delivered</span> : null}
-      {many && bounced.length > 0 && label !== 'Partly delivered' ? <span className="text-muted-foreground">· {bounced.length} bounced</span> : null}
+      {many && failed > 0 && label === 'Partly delivered' ? (
+        <span className="text-muted-foreground">· {t('mail.web.delivery.notDelivered', { count: failed })}</span>
+      ) : null}
+      {many && bounced.length > 0 && label !== 'Partly delivered' ? (
+        <span className="text-muted-foreground">· {t('mail.web.delivery.bouncedCount', { count: bounced.length })}</span>
+      ) : null}
     </>
   )
 
@@ -93,7 +112,7 @@ export function DeliveryStatus({ outboundId, recipients }: { outboundId: string;
         </div>
       )}
       {many && open ? (
-        <ul className="flex flex-col gap-1" aria-label="Delivery to each recipient">
+        <ul className="flex flex-col gap-1" aria-label={t('mail.web.delivery.toEachRecipient')}>
           {shown.map((recipient) => {
             const recipientNow = recipientState(recipient)
             return (
@@ -101,7 +120,7 @@ export function DeliveryStatus({ outboundId, recipients }: { outboundId: string;
                 <StateIcon state={recipientNow} />
                 <span className="min-w-0 truncate text-foreground/90">{recipient.address}</span>
                 {recipientTag(recipient.kind) ? (
-                  <span className="rounded border px-1 text-[0.625rem] leading-4 text-muted-foreground">{recipientTag(recipient.kind)}</span>
+                  <span className="rounded border px-1 text-[0.625rem] leading-4 text-muted-foreground">{t('mail.web.delivery.bcc')}</span>
                 ) : null}
                 <span className={TONE[recipientNow]}>{RECIPIENT_LABEL[recipientNow]}</span>
                 <RecipientProblem outboundId={outboundId} recipient={recipient} />
@@ -116,10 +135,11 @@ export function DeliveryStatus({ outboundId, recipients }: { outboundId: string;
 
 /** Why a recipient was not delivered (the server's reply in a tooltip, as text, never as HTML) and its **Retry**. */
 function RecipientProblem({ outboundId, recipient }: { outboundId: string; recipient: MailOutboundRecipient }) {
+  const { t } = useTranslation()
   const retry = useRetryRecipient()
   const state = recipientState(recipient)
   if (state !== 'bounced' && state !== 'suppressed') return null
-  const reason = state === 'bounced' ? bounceReason(recipient.bounce_kind, recipient.last_response) : SUPPRESSED_REASON
+  const reason = state === 'bounced' ? bounceReason(recipient.bounce_kind, recipient.last_response) : suppressedReason()
   const response = recipient.last_response?.trim().slice(0, RESPONSE_CHARS)
   return (
     <>
@@ -133,7 +153,13 @@ function RecipientProblem({ outboundId, recipient }: { outboundId: string; recip
         <span className="min-w-0 text-muted-foreground">{reason}</span>
       )}
       {recipient.retryable ? (
-        <Tip label={state === 'suppressed' ? 'Remove the address from the suppression list and send again' : 'Send to this address again'}>
+        <Tip
+          label={
+            state === 'suppressed'
+              ? t('mail.web.delivery.retrySuppressedHint')
+              : t('mail.web.delivery.retryBouncedHint')
+          }
+        >
           <Button
             size="xs"
             variant="outline"
@@ -142,14 +168,14 @@ function RecipientProblem({ outboundId, recipient }: { outboundId: string; recip
               retry.mutate(
                 { outboundId, recipientId: recipient.id },
                 {
-                  onSuccess: () => toast(`Sending to ${recipient.address} again.`),
+                  onSuccess: () => toast(t('mail.web.delivery.sendingAgain', { address: recipient.address })),
                   onError: (error) => toast.error(retryErrorText(error)),
                 },
               )
             }
           >
             <Refresh />
-            Retry
+            {t('mail.web.actions.retry')}
           </Button>
         </Tip>
       ) : null}

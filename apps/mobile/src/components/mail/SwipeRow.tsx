@@ -2,7 +2,23 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Animated, Easing, PanResponder, type PanResponderGestureState, View } from 'react-native'
 
 import type { SwipeStep } from '../../data/mail-swipe'
+import { useTranslation } from '../../i18n'
 import { Icon, Text } from '../../ui'
+
+const SWIPE_LABEL_KEYS: Record<string, string> = {
+  Archive: 'archive',
+  'Move to inbox': 'moveToInbox',
+  Trash: 'trash',
+  Restore: 'restore',
+  Read: 'read',
+  Unread: 'unread',
+  Unstar: 'unstar',
+  Star: 'star',
+  Spam: 'spam',
+  'Not spam': 'notSpam',
+  Reply: 'reply',
+  'Reply all': 'replyAll',
+}
 
 type Side = 'left' | 'right'
 
@@ -29,6 +45,7 @@ export function SwipeRow({
   resetKey: unknown
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   const x = useRef(new Animated.Value(0)).current
   const [width, setWidth] = useState(0)
   const [side, setSide] = useState<Side | null>(null)
@@ -99,7 +116,7 @@ export function SwipeRow({
       {step ? (
         <Animated.View style={{ backgroundColor: step.color, opacity }} className={`absolute inset-0 flex-row items-center gap-2 px-5 ${side === 'left' ? 'justify-end' : 'justify-start'}`}>
           <Icon name={step.icon} size={18} color="#ffffff" />
-          <Text className="font-noto-medium text-[13px] text-white">{step.label}</Text>
+          <Text className="font-noto-medium text-[13px] text-white">{SWIPE_LABEL_KEYS[step.label] ? t(`mail.mobile.swipe.${SWIPE_LABEL_KEYS[step.label]}`) : step.label}</Text>
         </Animated.View>
       ) : null}
       <Animated.View style={{ transform: [{ translateX: x }] }} className="bg-background" {...responder.panHandlers}>

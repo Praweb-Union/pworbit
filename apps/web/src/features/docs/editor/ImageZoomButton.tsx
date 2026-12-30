@@ -4,8 +4,10 @@ import { useBlockNoteEditor, useComponentsContext, useEditorState } from '@block
 import { proxiedImageUrl } from '@orbit/editor/outsideUrl'
 import { SearchZoomIn } from 'reicon-react'
 import type { Attachment } from '@/lib/attachmentLib'
+import { useTranslation } from '@/lib/i18n'
 
 export function ImageZoomButton({ onZoom }: { onZoom: (image: Attachment) => void }) {
+  const { t } = useTranslation()
   const Components = useComponentsContext()!
   const editor = useBlockNoteEditor<BlockSchema, InlineContentSchema, StyleSchema>()
 
@@ -24,14 +26,14 @@ export function ImageZoomButton({ onZoom }: { onZoom: (image: Attachment) => voi
   const open = async () => {
     const source = proxiedImageUrl(block.props.url, window.location.origin)
     const url = editor.resolveFileUrl ? await editor.resolveFileUrl(source) : source
-    onZoom({ id: block.id, fileName: block.props.name || 'Image', mimeType: '', fileSize: 0, url })
+    onZoom({ id: block.id, fileName: block.props.name || t('docs.editor.imageFile'), mimeType: '', fileSize: 0, url })
   }
 
   return (
     <Components.FormattingToolbar.Button
       className="bn-button"
-      label="Zoom image"
-      mainTooltip="Zoom image"
+      label={t('docs.editor.zoomImage')}
+      mainTooltip={t('docs.editor.zoomImage')}
       icon={<SearchZoomIn className="size-4" />}
       onClick={() => void open()}
     />

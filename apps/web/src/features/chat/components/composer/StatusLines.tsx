@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n'
 import { useChatContext } from '../../api/chatContext'
 import { useConnectionStatus, useTyping } from '../../api/liveStore'
 import { typingLabel } from '../messages/messageText'
@@ -8,10 +9,11 @@ import { useChatPeople } from '../messages/people'
  * changes, so the composer does not move.
  */
 export function TypingLine({ conversationId, threadRootId = null }: { conversationId: string; threadRootId?: string | null }) {
+  const { t } = useTranslation()
   const { currentUserId } = useChatContext()
   const people = useChatPeople()
   const typing = useTyping(conversationId, threadRootId)
-  const names = typing.filter((id) => id !== currentUserId).map((id) => people.byId.get(id)?.name ?? 'Someone')
+  const names = typing.filter((id) => id !== currentUserId).map((id) => people.byId.get(id)?.name ?? t('chat.messages.someone'))
   const label = typingLabel(names)
   return (
     <div
@@ -26,11 +28,12 @@ export function TypingLine({ conversationId, threadRootId = null }: { conversati
 
 /** Shown above the composer while the connection is down. Sending stays possible: messages wait as "Sending". */
 export function ConnectionLine() {
+  const { t } = useTranslation()
   const status = useConnectionStatus()
   if (status === 'connected') return null
   return (
     <div role="status" data-slot="connection-line" className="shrink-0 px-4 pb-1 text-xs text-muted-foreground max-[899px]:px-3">
-      Reconnecting… Messages you send now are sent when you are back online.
+      {t('chat.composer.reconnecting')}
     </div>
   )
 }

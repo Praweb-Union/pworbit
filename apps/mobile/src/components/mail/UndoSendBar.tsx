@@ -7,6 +7,7 @@ import { Alert, View } from 'react-native'
 import { mailKeys } from '../../data/keys'
 import * as mail from '../../data/mail-api'
 import { refreshSendViews, setPendingSend, usePendingSend } from '../../hooks/mail'
+import { useTranslation } from '../../i18n'
 import { useOrbit } from '../../orbit-context'
 import { errorMessage } from '../../session-context'
 import { Button, Text } from '../../ui'
@@ -16,6 +17,7 @@ import { Button, Text } from '../../ui'
  * it on the server and opens its draft again; after the time it is gone.
  */
 export function UndoSendBar() {
+  const { t } = useTranslation()
   const { client, workspaceId } = useOrbit()
   const queryClient = useQueryClient()
   const pending = usePendingSend()
@@ -42,7 +44,7 @@ export function UndoSendBar() {
       router.push({ pathname: '/mail/compose', params: { draft: draft.id } })
     } catch (error) {
       setPendingSend(null)
-      Alert.alert(error instanceof ApiProblem && error.code === 'already_sent' ? 'Too late: the message was already sent.' : 'The message could not be stopped. Check Sent.', error instanceof ApiProblem && error.code === 'already_sent' ? undefined : errorMessage(error))
+      Alert.alert(error instanceof ApiProblem && error.code === 'already_sent' ? t('mail.mobile.outbound.alreadySent') : t('mail.mobile.undo.cancelFailed'), error instanceof ApiProblem && error.code === 'already_sent' ? undefined : errorMessage(error))
     } finally {
       setBusy(false)
     }
@@ -50,8 +52,8 @@ export function UndoSendBar() {
 
   return (
     <View accessibilityLiveRegion="polite" className="mx-3 mb-2 flex-row items-center gap-3 rounded-lg border border-border bg-popover px-3 py-2">
-      <Text className="flex-1 text-[13px]">Sending in {seconds} s</Text>
-      <Button label="Undo" variant="outline" size="sm" loading={busy} onPress={() => void undo()} />
+      <Text className="flex-1 text-[13px]">{t('mail.mobile.undo.sending', { seconds })}</Text>
+      <Button label={t('mail.mobile.undo.undo')} variant="outline" size="sm" loading={busy} onPress={() => void undo()} />
     </View>
   )
 }

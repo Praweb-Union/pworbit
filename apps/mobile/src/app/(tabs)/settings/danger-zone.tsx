@@ -9,18 +9,20 @@ import { billingKey, workspaceBilling } from '../../../data/billing'
 import { useAuthOptions, useDeleteWorkspace } from '../../../hooks/account'
 import { useOrbit } from '../../../orbit-context'
 import { Button, Input, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /** The web's Danger zone: the owner deletes the workspace after typing its name. */
 export default function DangerZoneScreen() {
+  const { t } = useTranslation()
   const { workspace } = useOrbit()
   const canDelete = workspace.permissions.includes('workspace.delete')
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV}>
+    <SettingsShell title={t('settings.mobileCore.general.title')} nav={WORKSPACE_NAV}>
       {canDelete ? (
         <DeleteWorkspace key={workspace.id} />
       ) : (
-        <SettingsCard title="Danger zone">
-          <Text className="text-[14px] leading-[21px]">Only the workspace owner can delete this workspace.</Text>
+        <SettingsCard title={t('settings.mobileCore.dangerZone.title')}>
+          <Text className="text-[14px] leading-[21px]">{t('settings.mobileCore.dangerZone.ownerOnly')}</Text>
         </SettingsCard>
       )}
     </SettingsShell>
@@ -28,6 +30,7 @@ export default function DangerZoneScreen() {
 }
 
 function DeleteWorkspace() {
+  const { t } = useTranslation()
   const { client, workspace, workspaces } = useOrbit()
   const deletion = useDeleteWorkspace()
   const cloud = useAuthOptions().data?.billing_enabled === true
@@ -52,10 +55,10 @@ function DeleteWorkspace() {
 
   return (
     <>
-      <SettingsCard title="Danger zone" description="Delete this workspace and remove access for all members." danger>
+      <SettingsCard title={t('settings.mobileCore.dangerZone.title')} description={t('settings.mobileCore.dangerZone.description')} danger>
         <View className="items-start">
           <Button
-            label="Delete workspace"
+            label={t('settings.mobileCore.dangerZone.deleteWorkspace')}
             variant="destructive"
             onPress={() => {
               setConfirmation('')
@@ -67,30 +70,30 @@ function DeleteWorkspace() {
       </SettingsCard>
       <Dialog
         visible={open}
-        title="Delete workspace?"
-        description={`Deleting "${workspace.name}" removes access to its projects and tasks for everyone.`}
+        title={t('settings.mobileCore.dangerZone.deleteTitle')}
+        description={t('settings.mobileCore.dangerZone.deleteDescription', { name: workspace.name })}
         onClose={close}
         footer={
           <>
-            <Button label="Cancel" variant="ghost" disabled={deletion.isPending} onPress={close} />
-            <Button label={deletion.isPending ? 'Deleting…' : 'Delete workspace'} variant="destructive" disabled={confirmation !== workspace.name || deletion.isPending} onPress={submit} />
+            <Button label={t('common.cancel')} variant="ghost" disabled={deletion.isPending} onPress={close} />
+            <Button label={deletion.isPending ? t('settings.mobileCore.dangerZone.deleting') : t('settings.mobileCore.dangerZone.deleteWorkspace')} variant="destructive" disabled={confirmation !== workspace.name || deletion.isPending} onPress={submit} />
           </>
         }
       >
-        {workspaces.length === 1 ? <Note error>This is your last workspace. After deletion, you will have no workspace access.</Note> : null}
+        {workspaces.length === 1 ? <Note error>{t('settings.mobileCore.dangerZone.lastWorkspace')}</Note> : null}
         {subscribed ? (
           <Note error>
-            Deleting cancels the subscription at once, with no refund for the rest of the billing period. The workspace stays in the trash for 30 days; restoring it does not restore the subscription.
+            {t('settings.mobileCore.dangerZone.subscriptionNote')}
           </Note>
         ) : null}
         {/* the web's field: label, then the hint, then the input */}
         <View className="gap-2">
-          <FieldLabel>Confirm workspace name</FieldLabel>
+          <FieldLabel>{t('settings.mobileCore.dangerZone.confirmLabel')}</FieldLabel>
           <Text className="text-[14px] leading-[21px] text-muted-foreground">
-            Type <Text className="font-noto-semibold text-[14px] leading-[21px] text-foreground">{workspace.name}</Text> to confirm deletion.
+            {t('settings.mobileCore.dangerZone.confirmHintBefore')}<Text className="font-noto-semibold text-[14px] leading-[21px] text-foreground">{workspace.name}</Text>{t('settings.mobileCore.dangerZone.confirmHintAfter')}
           </Text>
           <Input
-            accessibilityLabel="Confirm workspace name"
+            accessibilityLabel={t('settings.mobileCore.dangerZone.confirmLabel')}
             value={confirmation}
             onChangeText={setConfirmation}
             editable={!deletion.isPending}
@@ -101,7 +104,7 @@ function DeleteWorkspace() {
             onSubmitEditing={submit}
           />
         </View>
-        {deletion.isError ? <Note error>Workspace deletion failed. Try again.</Note> : null}
+        {deletion.isError ? <Note error>{t('settings.mobileCore.dangerZone.deleteFailed')}</Note> : null}
       </Dialog>
     </>
   )

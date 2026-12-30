@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
+import { useTranslation } from '@/lib/i18n'
 import { useMessageMaxLength } from '../../api/queries'
 import type { Message } from '../../api/types'
 import { replaceEmoticons } from '../../lib/emoticons'
@@ -12,6 +13,7 @@ import { useMessageList } from './messageListContext'
 
 /** Edits a message in place. `Enter` saves, `Esc` cancels (and goes no further: it does not close the pane). */
 export function MessageEditor({ message }: { message: Message }) {
+  const { t } = useTranslation()
   const { people, saveEdit, endEdit } = useMessageList()
   const [text, setText] = useState(() => decodeMentions(message.body, people.members, people.channels))
   const input = useRef<HTMLTextAreaElement>(null)
@@ -56,7 +58,7 @@ export function MessageEditor({ message }: { message: Message }) {
         ref={input}
         value={text}
         rows={1}
-        aria-label="Edit message"
+        aria-label={t('chat.messages.editMessage')}
         aria-invalid={tooLong || undefined}
         className="max-h-[40cqh] min-h-9 resize-none bg-background focus-visible:border-input focus-visible:ring-0"
         onChange={(event) => setText(event.target.value)}
@@ -64,16 +66,19 @@ export function MessageEditor({ message }: { message: Message }) {
       />
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Button size="sm" disabled={!canSave} onClick={save}>
-          Save
+          {t('chat.messages.save')}
         </Button>
         <Button size="sm" variant="ghost" onClick={endEdit}>
-          Cancel
+          {t('chat.messages.cancel')}
         </Button>
         {tooLong ? (
-          <span className="text-destructive">{body.length - maxLength} characters over the limit</span>
+          <span className="text-destructive">{t('chat.messages.charsOverLimit', { over: body.length - maxLength })}</span>
         ) : (
           <span className="max-[899px]:hidden">
-            <Kbd>Enter</Kbd> to save, <Kbd>Esc</Kbd> to cancel
+            <Kbd>Enter</Kbd>
+            {t('chat.messages.editorSaveShortcut')}
+            <Kbd>Esc</Kbd>
+            {t('chat.messages.editorCancelShortcut')}
           </span>
         )}
       </div>

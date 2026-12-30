@@ -3,6 +3,7 @@ import { apiClient } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { listSessions, revokeSession } from '@orbit/api/generated/sdk.gen'
 import type { SessionRecord } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 
 export interface SessionView extends SessionRecord {
   current: boolean
@@ -11,7 +12,7 @@ export interface SessionView extends SessionRecord {
 }
 
 export function sessionView(session: SessionRecord): SessionView {
-  return { ...session, device: 'Signed-in device', browser: 'Orbit web' }
+  return { ...session, device: i18n.t('settings.webCore.sessions.device'), browser: i18n.t('settings.webCore.sessions.browser') }
 }
 
 export function useSessions() {
@@ -19,7 +20,7 @@ export function useSessions() {
     queryKey: queryKeys.sessions,
     queryFn: async () => {
       const { data } = await listSessions({ client: apiClient, throwOnError: true })
-      if (!data) throw new Error('Sessions response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.sessions.empty'))
       return data.map(sessionView)
     },
   })
@@ -30,7 +31,7 @@ export class SessionRevocationError extends Error {
   total: number
 
   constructor(failedIds: string[], total: number) {
-    super(`${failedIds.length} of ${total} sessions could not be revoked.`)
+    super(i18n.t('settings.webCore.sessions.revokeFailed', { failed: failedIds.length, total }))
     this.failedIds = failedIds
     this.total = total
   }

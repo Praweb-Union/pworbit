@@ -7,6 +7,7 @@ import { InfoTip } from '@/components/common/InfoTip'
 import { Tip } from '@/components/common/Tip'
 import { Button } from '@/components/ui/button'
 import { writeClipboard } from '@/lib/clipboard'
+import { i18n, useTranslation } from '@/lib/i18n'
 import { relativeHost, type SetupStep, type StepState } from './domainSetup'
 
 /** How long a copy button shows its check. */
@@ -14,6 +15,7 @@ const COPIED_MS = 1500
 
 /** Copies on demand; `copied` is true for a moment after a copy worked. A failed copy says so in a toast. */
 function useCopy() {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -24,7 +26,7 @@ function useCopy() {
         clearTimeout(timer.current)
         timer.current = setTimeout(() => setCopied(false), COPIED_MS)
       },
-      () => toast.error('Could not copy. Select the text and copy it yourself.'),
+      () => toast.error(t('mail.webSettings.records.copyFailed')),
     )
   }
   return { copied, copy }
@@ -32,10 +34,11 @@ function useCopy() {
 
 /** An icon button that copies `text`; its icon turns into a check for a moment. */
 export function CopyButton({ text, label }: { text: string; label: string }) {
+  const { t } = useTranslation()
   const { copied, copy } = useCopy()
-  const name = `Copy ${label.toLowerCase()}`
+  const name = t('mail.webSettings.records.copyLabel', { label: label.toLowerCase() })
   return (
-    <Tip label={copied ? 'Copied' : name}>
+    <Tip label={copied ? t('mail.webSettings.common.copied') : name}>
       <Button type="button" variant="ghost" size="icon-xs" aria-label={name} onClick={() => copy(text)}>
         {copied ? <CopySuccess className="text-emerald-600 dark:text-emerald-400" /> : <Copy />}
       </Button>
@@ -45,6 +48,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
 /** A value to copy: the whole field is the button. A long value shows two lines until **Show all**. */
 function CopyField({ label, text, children, long = false }: { label: string; text: string; children?: ReactNode; long?: boolean }) {
+  const { t } = useTranslation()
   const { copied, copy } = useCopy()
   const [expanded, setExpanded] = useState(false)
   const folded = long && !expanded
@@ -52,7 +56,7 @@ function CopyField({ label, text, children, long = false }: { label: string; tex
     <div className="flex min-w-0 flex-col items-start gap-1">
       <button
         type="button"
-        aria-label={`Copy ${label.toLowerCase()}: ${text}`}
+        aria-label={t('mail.webSettings.records.copyFieldAria', { label: label.toLowerCase(), text })}
         onClick={() => copy(text)}
         className={cn(
           'group/copy flex w-full min-w-0 items-start gap-2 rounded-md border bg-muted/30 px-2 py-1 text-left font-mono text-xs text-foreground transition-colors duration-100 hover:border-foreground/25 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-muted',
@@ -62,13 +66,13 @@ function CopyField({ label, text, children, long = false }: { label: string; tex
         <span className={cn('min-w-0 flex-1 py-px break-all', folded && 'line-clamp-2')}>{children ?? text}</span>
         <span aria-hidden className={cn('flex shrink-0 items-center gap-1 pt-px font-sans text-[0.6875rem] text-muted-foreground group-hover/copy:text-foreground', copied && 'text-emerald-600 group-hover/copy:text-emerald-600 dark:text-emerald-400')}>
           {copied ? <CopySuccess className="size-3.5" /> : <Copy className="size-3.5" />}
-          {copied ? 'Copied' : null}
+          {copied ? t('mail.webSettings.common.copied') : null}
         </span>
       </button>
-      <span role="status" className="sr-only">{copied ? `${label} copied` : ''}</span>
+      <span role="status" className="sr-only">{copied ? t('mail.webSettings.records.labelCopied', { label }) : ''}</span>
       {long ? (
         <button type="button" className="text-[0.6875rem] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setExpanded((value) => !value)}>
-          {expanded ? 'Show less' : 'Show all'}
+          {expanded ? t('mail.webSettings.common.showLess') : t('mail.webSettings.common.showAll')}
         </button>
       ) : null}
     </div>
@@ -82,13 +86,13 @@ const LONG_VALUE = 120
 function recordResult(record: MailDnsRecord, checked: boolean): { text: string; tone: 'ok' | 'todo' | 'problem' } {
   switch (record.status.status) {
     case 'ok':
-      return { text: 'Found', tone: 'ok' }
+      return { text: i18n.t('mail.webSettings.records.found'), tone: 'ok' }
     case 'missing':
-      return { text: 'Not found yet', tone: 'todo' }
+      return { text: i18n.t('mail.webSettings.records.notFoundYet'), tone: 'todo' }
     case 'wrong':
-      return { text: `Found another value: ${record.status.found || '(empty)'}`, tone: 'problem' }
+      return { text: i18n.t('mail.webSettings.records.foundAnother', { found: record.status.found || i18n.t('mail.webSettings.records.empty') }), tone: 'problem' }
     case 'unknown':
-      return { text: checked ? 'The DNS did not answer' : 'Not checked yet', tone: 'todo' }
+      return { text: checked ? i18n.t('mail.webSettings.records.dnsDidNotAnswer') : i18n.t('mail.webSettings.records.notCheckedYet'), tone: 'todo' }
   }
 }
 
@@ -97,23 +101,27 @@ function recordResult(record: MailDnsRecord, checked: boolean): { text: string; 
  * result is shown, found or not (the step has several records; with one, the step's summary says it).
  */
 function RecordCard({ record, zone, checked, own }: { record: MailDnsRecord; zone: string; checked: boolean; own: boolean }) {
+  const { t } = useTranslation()
   const host = relativeHost(record.name, zone)
   const suffix = host === '@' ? null : record.name.slice(host.length)
   const result = recordResult(record, checked)
+  const hostLabel = t('mail.webSettings.records.host')
+  const valueLabel = t('mail.webSettings.records.value')
+  const atNote = host === '@' ? t('mail.webSettings.records.hostTipAt') : ''
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-lg border bg-background p-3 text-xs">
-      <span className="pt-1 text-muted-foreground">Type</span>
-      <span className="pt-1 font-mono font-medium">{record.type}{record.priority != null ? <span className="ml-3 font-sans font-normal text-muted-foreground">Priority <span className="font-mono text-foreground">{record.priority}</span></span> : null}</span>
+      <span className="pt-1 text-muted-foreground">{t('mail.webSettings.records.type')}</span>
+      <span className="pt-1 font-mono font-medium">{record.type}{record.priority != null ? <span className="ml-3 font-sans font-normal text-muted-foreground">{t('mail.webSettings.records.priority')} <span className="font-mono text-foreground">{record.priority}</span></span> : null}</span>
       <span className="flex items-center gap-1 pt-1 text-muted-foreground">
-        Host
-        <InfoTip size={12} text={`Most DNS panels add ${zone} themselves: enter only this part.${host === '@' ? ' @ means the domain itself; some panels want it empty.' : ''} If your panel wants the full name, enter ${record.name}.`} />
+        {hostLabel}
+        <InfoTip size={12} text={t('mail.webSettings.records.hostTip', { zone, atNote, name: record.name })} />
       </span>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <div className="min-w-0 max-w-full"><CopyField label="Host" text={host} /></div>
+        <div className="min-w-0 max-w-full"><CopyField label={hostLabel} text={host} /></div>
         {suffix ? <span className="font-mono text-[0.6875rem] break-all text-muted-foreground/70" title={record.name}>{suffix}</span> : null}
       </div>
-      <span className="pt-1 text-muted-foreground">Value</span>
-      <CopyField label="Value" text={record.value} long={record.value.length > LONG_VALUE} />
+      <span className="pt-1 text-muted-foreground">{valueLabel}</span>
+      <CopyField label={valueLabel} text={record.value} long={record.value.length > LONG_VALUE} />
       {record.status.status === 'wrong' || own ? (
         <>
           <span aria-hidden />
@@ -124,15 +132,22 @@ function RecordCard({ record, zone, checked, own }: { record: MailDnsRecord; zon
   )
 }
 
-const STATE_LABEL: Record<StepState, string> = { done: 'Done', todo: 'To do', problem: 'Problem', unknown: 'Not known yet', blocked: 'Blocked' }
+const STATE_LABEL: Record<StepState, string> = {
+  done: 'mail.webSettings.stepState.done',
+  todo: 'mail.webSettings.stepState.todo',
+  problem: 'mail.webSettings.stepState.problem',
+  unknown: 'mail.webSettings.stepState.unknown',
+  blocked: 'mail.webSettings.stepState.blocked',
+}
 
 /** The step's state as a circle: a check when done, a cross for a wrong value, else its number. */
 function StepIcon({ state, index }: { state: StepState; index: number }) {
-  if (state === 'done') return <TickCircle role="img" aria-label={STATE_LABEL[state]} weight="Filled" className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-  if (state === 'problem') return <CloseCircle role="img" aria-label={STATE_LABEL[state]} weight="Filled" className="size-5 shrink-0 text-destructive" />
-  if (state === 'blocked') return <Danger role="img" aria-label={STATE_LABEL[state]} className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+  const { t } = useTranslation()
+  if (state === 'done') return <TickCircle role="img" aria-label={t(STATE_LABEL[state])} weight="Filled" className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+  if (state === 'problem') return <CloseCircle role="img" aria-label={t(STATE_LABEL[state])} weight="Filled" className="size-5 shrink-0 text-destructive" />
+  if (state === 'blocked') return <Danger role="img" aria-label={t(STATE_LABEL[state])} className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
   return (
-    <span role="img" aria-label={STATE_LABEL[state]} className="flex size-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/50 text-[0.625rem] font-semibold text-muted-foreground tabular-nums">
+    <span role="img" aria-label={t(STATE_LABEL[state])} className="flex size-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/50 text-[0.625rem] font-semibold text-muted-foreground tabular-nums">
       {index + 1}
     </span>
   )
@@ -161,6 +176,7 @@ export function SetupStepRow({
   extra?: ReactNode
   blocked?: ReactNode
 }) {
+  const { t } = useTranslation()
   // unique on the page: two domains can share a zone (example.com and mail.example.com)
   const bodyId = useId()
   const tone = step.state === 'done' ? 'text-emerald-600 dark:text-emerald-400' : step.state === 'problem' ? 'text-destructive' : step.state === 'blocked' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
@@ -171,7 +187,7 @@ export function SetupStepRow({
         <span className="text-[0.8125rem] font-medium text-foreground">{step.title}</span>
         {/* above the button, which covers the whole row */}
         <span className="relative z-10 flex"><InfoTip text={step.help} /></span>
-        {step.optional ? <span className="rounded-sm bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">Recommended</span> : null}
+        {step.optional ? <span className="rounded-sm bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">{t('mail.webSettings.common.recommended')}</span> : null}
         <span className={cn('ml-auto text-xs', tone)}>{step.summary}</span>
         <button
           type="button"

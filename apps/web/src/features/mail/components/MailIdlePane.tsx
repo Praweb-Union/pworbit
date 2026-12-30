@@ -1,16 +1,17 @@
 import { DirectboxNotif, TickCircle } from 'reicon-react'
 import type { CommandId } from '@/shortcuts/commands'
 import { Shortcut } from '@/shortcuts/Shortcut'
+import { useTranslation } from '@/lib/i18n'
 
 /** The keys the idle pane teaches: the ones used many times a day. */
-const KEYS: Array<{ id: CommandId; label: string }> = [
-  { id: 'mail.compose', label: 'New message' },
-  { id: 'mail.down', label: 'Next conversation' },
-  { id: 'mail.up', label: 'Previous conversation' },
-  { id: 'mail.open', label: 'Open' },
-  { id: 'mail.reply', label: 'Reply' },
-  { id: 'mail.archive', label: 'Archive' },
-  { id: 'mail.search', label: 'Search' },
+const KEYS: Array<{ id: CommandId; labelKey: string }> = [
+  { id: 'mail.compose', labelKey: 'mail.web.idle.keyNewMessage' },
+  { id: 'mail.down', labelKey: 'mail.web.idle.keyNext' },
+  { id: 'mail.up', labelKey: 'mail.web.idle.keyPrevious' },
+  { id: 'mail.open', labelKey: 'mail.web.idle.keyOpen' },
+  { id: 'mail.reply', labelKey: 'mail.web.actions.reply' },
+  { id: 'mail.archive', labelKey: 'mail.web.actions.archive' },
+  { id: 'mail.search', labelKey: 'mail.web.idle.keySearch' },
 ]
 
 /**
@@ -18,6 +19,7 @@ const KEYS: Array<{ id: CommandId; label: string }> = [
  * list fast. Not a dead "select a conversation".
  */
 export function MailIdlePane({ unread, inbox }: { unread: number; inbox: boolean }) {
+  const { t } = useTranslation()
   const caughtUp = inbox && unread === 0
   const Icon = caughtUp ? TickCircle : DirectboxNotif
   return (
@@ -27,16 +29,20 @@ export function MailIdlePane({ unread, inbox }: { unread: number; inbox: boolean
           <Icon className="size-5" />
         </span>
         <p className="m-0 text-sm font-medium text-foreground">
-          {caughtUp ? 'You are all caught up' : unread > 0 ? `${unread > 999 ? '999+' : unread} unread` : 'No conversation open'}
+          {caughtUp
+            ? t('mail.web.idle.caughtUp')
+            : unread > 0
+              ? t('mail.web.idle.unread', { count: unread > 999 ? '999+' : unread })
+              : t('mail.web.idle.noConversation')}
         </p>
         <p className="m-0 max-w-64 text-xs text-muted-foreground">
-          {caughtUp ? 'New mail shows up in the list.' : 'Pick one from the list, or use the keys below.'}
+          {caughtUp ? t('mail.web.idle.caughtUpHint') : t('mail.web.idle.pickHint')}
         </p>
       </div>
       <dl className="m-0 grid w-full max-w-64 grid-cols-[1fr_auto] gap-x-6 gap-y-2 rounded-xl border bg-card/50 px-4 py-3 text-left text-xs">
         {KEYS.map((key) => (
           <div key={key.id} className="contents">
-            <dt className="text-muted-foreground">{key.label}</dt>
+            <dt className="text-muted-foreground">{t(key.labelKey)}</dt>
             <dd className="m-0 justify-self-end"><Shortcut id={key.id} /></dd>
           </div>
         ))}

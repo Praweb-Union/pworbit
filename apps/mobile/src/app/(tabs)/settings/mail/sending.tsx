@@ -4,23 +4,25 @@ import { Note, SettingsCard, SettingsRow, SettingsShell, WORKSPACE_NAV } from '.
 import { mailProblem, since } from '../../../../data/mail-settings'
 import { useMailEnabled, useSendPolicy } from '../../../../hooks/mail'
 import { useBillingEnabled } from '../../../../hooks/workspace-settings'
+import { useTranslation } from '../../../../i18n'
 import { useOrbit } from '../../../../orbit-context'
 
 /** The web's Settings → Mail → Sending: the workspace's tier and limits, and a paused banner. Its routes are in Providers. */
 export default function MailSendingScreen() {
+  const { t } = useTranslation()
   const { workspace } = useOrbit()
   const mailEnabled = useMailEnabled()
   const canManage = workspace.permissions.includes('mail.manage')
   const policy = useSendPolicy(mailEnabled && canManage)
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={mailEnabled && canManage ? () => policy.refetch() : undefined}>
+    <SettingsShell title={t('mail.mobileSettings.common.settings')} nav={WORKSPACE_NAV} onRefresh={mailEnabled && canManage ? () => policy.refetch() : undefined}>
       {!mailEnabled ? (
-        <SettingsCard title="Sending">
-          <Note>Mail is off on this Orbit server.</Note>
+        <SettingsCard title={t('mail.mobileSettings.sending.title')}>
+          <Note>{t('mail.mobileSettings.common.mailOff')}</Note>
         </SettingsCard>
       ) : !canManage ? (
-        <SettingsCard title="Sending">
-          <Note>Only workspace owners and administrators can manage mail.</Note>
+        <SettingsCard title={t('mail.mobileSettings.sending.title')}>
+          <Note>{t('mail.mobileSettings.common.managersOnly')}</Note>
         </SettingsCard>
       ) : (
         <>
@@ -33,43 +35,44 @@ export default function MailSendingScreen() {
 }
 
 function PausedAlert() {
+  const { t } = useTranslation()
   const policy = useSendPolicy(true)
   if (!policy.data?.paused_at) return null
   return (
     <Callout
       destructive
-      title="Sending is paused for this workspace"
-      description={`${policy.data.pause_reason ? `${policy.data.pause_reason} ` : ''}Paused ${since(policy.data.paused_at)}. New messages wait in the Outbox until the server admin resumes sending.`}
+      title={t('mail.mobileSettings.sending.pausedTitle')}
+      description={t('mail.mobileSettings.sending.pausedDescription', {
+        reason: policy.data.pause_reason ? `${policy.data.pause_reason} ` : '',
+        time: since(policy.data.paused_at),
+      })}
     />
   )
 }
 
 function SendLimitsCard() {
+  const { t } = useTranslation()
   const policy = useSendPolicy(true)
   const cloud = useBillingEnabled()
   return (
     <SettingsCard
-      title="Limits"
-      description={
-        cloud
-          ? 'Limits apply only to mail sent through a shared route: the server’s default route or Direct. Your own relay or email API has no Orbit limits. Recipients are counted, not messages.'
-          : 'Limits apply only to mail sent through a shared route: the server’s default route or Direct. Your own relay or email API has no Orbit limits. A workspace has no limits until your server admin sets them.'
-      }
+      title={t('mail.mobileSettings.sending.limitsTitle')}
+      description={t(cloud ? 'mail.mobileSettings.sending.limitsDescCloud' : 'mail.mobileSettings.sending.limitsDescSelfHosted')}
       flush
     >
       {policy.isPending ? (
         <SettingsRow first>
-          <Note loading>Loading limits…</Note>
+          <Note loading>{t('mail.mobileSettings.sending.loadingLimits')}</Note>
         </SettingsRow>
       ) : null}
       {policy.isError ? (
         <SettingsRow first>
-          <Note error>{mailProblem(policy.error, 'The limits could not be loaded.')}</Note>
+          <Note error>{mailProblem(policy.error, t('mail.mobileSettings.sending.limitsLoadFailed'))}</Note>
         </SettingsRow>
       ) : null}
       {policy.data && policy.data.shared_domains === 0 ? (
         <SettingsRow first>
-          <Note>No limits: all your domains send through your own relay or email API.</Note>
+          <Note>{t('mail.mobileSettings.sending.noLimits')}</Note>
         </SettingsRow>
       ) : null}
       {policy.data && policy.data.shared_domains > 0 ? <PolicyRows policy={policy.data} /> : null}

@@ -19,6 +19,7 @@ import { useCreateTimeEntry, useUpdateTimeEntry } from '@/features/tasks/api/tim
 import { formatDuration, parseDuration } from '@orbit/api/duration'
 import { todayLocalDate } from '@/features/tasks/timeLib'
 import { personOption } from './pickerOptions'
+import { useTranslation } from '@/lib/i18n'
 
 interface TimeEntryDialogProps {
   task: Pick<Task, 'id' | 'projectId'>
@@ -33,6 +34,7 @@ interface TimeEntryDialogProps {
 /** Logs time on a task, or edits a logged entry. With `time.manage` in the project, the time can be another member's. */
 export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: TimeEntryDialogProps) {
   const { workspace } = useWorkspace()
+  const { t } = useTranslation()
   const canManage = useCanIn('time.manage', task.projectId)
   const project = useProjects(workspace.id).data?.find((item) => item.id === task.projectId)
   const members = useProjectAudience(workspace.id, project, users).filter((user) => !user.suspended || user.id === entry?.user_id)
@@ -46,7 +48,7 @@ export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: 
   const [userId, setUserId] = useState(entry?.user_id ?? currentUserId)
   const ids = { duration: useId(), date: useId(), note: useId(), billable: useId() }
   const minutes = parseDuration(duration)
-  const durationError = durationTouched && minutes === null ? 'Enter a time such as 1h 30m, up to 24h.' : null
+  const durationError = durationTouched && minutes === null ? t('tasks.task.timeInvalid') : null
   const pending = createEntry.isPending || updateEntry.isPending
   const failure = createEntry.error ?? updateEntry.error
   const person = members.find((member) => member.id === userId)
@@ -66,11 +68,11 @@ export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: 
   }
 
   return (
-    <Modal title={entry ? 'Edit time' : 'Log time'} onClose={onClose} className="sm:max-w-md" dismissible={!pending}>
+    <Modal title={entry ? t('tasks.task.editTime') : t('tasks.task.logTime')} onClose={onClose} className="sm:max-w-md" dismissible={!pending}>
       <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
         <div className="grid grid-cols-2 items-start gap-3">
           <Field data-invalid={durationError ? true : undefined}>
-            <FieldLabel htmlFor={ids.duration} className="items-center gap-1.5">Duration <InfoTip text="Hours and minutes, such as 1h 30m, 90m or 1.5h. A bare number is minutes." /></FieldLabel>
+            <FieldLabel htmlFor={ids.duration} className="items-center gap-1.5">{t('tasks.task.duration')} <InfoTip text={t('tasks.task.durationHelp')} /></FieldLabel>
             <Input
               id={ids.duration}
               autoFocus
@@ -83,41 +85,41 @@ export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: 
             {durationError ? <FieldError>{durationError}</FieldError> : null}
           </Field>
           <Field>
-            <FieldLabel htmlFor={ids.date}>Date</FieldLabel>
+            <FieldLabel htmlFor={ids.date}>{t('tasks.task.date')}</FieldLabel>
             <Input id={ids.date} type="date" required value={workedOn} onChange={(event) => setWorkedOn(event.target.value)} />
           </Field>
         </div>
         {canManage ? (
           <Field>
-            <FieldLabel>Person</FieldLabel>
+            <FieldLabel>{t('tasks.task.person')}</FieldLabel>
             <SearchPicker
-              label="Person"
-              placeholder="Log time for…"
-              emptyText="No people match"
+              label={t('tasks.task.person')}
+              placeholder={t('tasks.task.logTimeForPlaceholder')}
+              emptyText={t('tasks.task.noPeopleMatch')}
               options={members.map(personOption)}
               selected={[userId]}
               onSelect={setUserId}
               trigger={
-                <Button type="button" variant="outline" className="justify-start" aria-label={`Person: ${person?.name ?? 'Me'}`}>
+                <Button type="button" variant="outline" className="justify-start" aria-label={t('tasks.task.personAria', { name: person?.name ?? t('tasks.task.me') })}>
                   <UserAvatar user={person} size={16} />
-                  <span className="truncate">{person?.name ?? 'Me'}</span>
+                  <span className="truncate">{person?.name ?? t('tasks.task.me')}</span>
                 </Button>
               }
             />
           </Field>
         ) : null}
         <Field>
-          <FieldLabel htmlFor={ids.note} className="items-center gap-1.5">Note <InfoTip text="What you worked on. Markdown works." /></FieldLabel>
+          <FieldLabel htmlFor={ids.note} className="items-center gap-1.5">{t('tasks.task.note')} <InfoTip text={t('tasks.task.noteHelp')} /></FieldLabel>
           <Textarea id={ids.note} rows={3} maxLength={10000} value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
         <label htmlFor={ids.billable} className="flex items-center gap-2 text-sm">
           <Switch id={ids.billable} checked={billable} onCheckedChange={(checked: boolean) => setBillable(checked)} />
-          Billable
+          {t('tasks.task.billable')}
         </label>
-        {failure ? <FieldError>{failure instanceof ApiProblem ? failure.detail : 'The time could not be saved. Try again.'}</FieldError> : null}
+        {failure ? <FieldError>{failure instanceof ApiProblem ? failure.detail : t('tasks.task.timeSaveFailed')}</FieldError> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</DialogClose>
-          <Button type="submit" disabled={pending}>{entry ? 'Save' : 'Log time'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" disabled={pending} />}>{t('tasks.task.cancel')}</DialogClose>
+          <Button type="submit" disabled={pending}>{entry ? t('tasks.task.save') : t('tasks.task.logTime')}</Button>
         </DialogFooter>
       </form>
     </Modal>

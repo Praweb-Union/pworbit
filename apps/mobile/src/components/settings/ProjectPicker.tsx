@@ -2,20 +2,22 @@ import { Pressable, View } from 'react-native'
 
 import { useTheme } from '../../theme'
 import { Icon, Text } from '../../ui'
+import { useTranslation } from '../../i18n'
 
 /**
  * The web's `ProjectPicker`: a project checklist with "Select all" above two or more projects. With `onAllChange`,
  * `all` covers every project, including future ones, and hides the list.
  */
 export function ProjectPicker({ projects, selected, onChange, all = false, onAllChange, empty }: { projects: { id: string; name: string }[]; selected: string[]; onChange: (ids: string[]) => void; all?: boolean; onAllChange?: (all: boolean) => void; empty?: string }) {
+  const { t } = useTranslation()
   const some = selected.length > 0 && selected.length < projects.length
   return (
-    <View accessibilityLabel="Projects" className="gap-3">
-      {onAllChange ? <CheckRow label="All projects, including future ones" checked={all} onPress={() => onAllChange(!all)} /> : null}
+    <View accessibilityLabel={t('settings.mobileCore.projectPicker.label')} className="gap-3">
+      {onAllChange ? <CheckRow label={t('settings.mobileCore.projectPicker.allProjects')} checked={all} onPress={() => onAllChange(!all)} /> : null}
       {all ? null : (
         <>
           {projects.length > 1 ? (
-            <CheckRow label="Select all" muted checked={selected.length === projects.length} indeterminate={some} onPress={() => onChange(selected.length === projects.length ? [] : projects.map((project) => project.id))} />
+            <CheckRow label={t('settings.mobileCore.projectPicker.selectAll')} muted checked={selected.length === projects.length} indeterminate={some} onPress={() => onChange(selected.length === projects.length ? [] : projects.map((project) => project.id))} />
           ) : null}
           {projects.map((project) => {
             const checked = selected.includes(project.id)

@@ -33,27 +33,43 @@ import { GuestBadge } from '@/components/common/GuestBadge'
 import { GuestChannelsField } from '@/features/settings/components/GuestChannelsField'
 import { INVITABLE_ROLES, invitationRequest, type InvitableRole } from '@/features/settings/lib/invitation'
 import { writeClipboard } from '@/lib/clipboard'
+import { useTranslation } from '@/lib/i18n'
 
 type Role = User['role']
 type Sort = 'name_asc' | 'name_desc' | 'email_asc' | 'role'
 
 const ROLES: Role[] = ['Owner', 'Admin', 'Member', 'Guest']
-// `items` lets Select.Value render the option label instead of the raw value.
-const ROLE_FILTER_OPTIONS = [{ value: 'all', label: 'All roles' }, ...ROLES.map((role) => ({ value: role, label: role }))]
-const SORT_OPTIONS: { value: Sort; label: string }[] = [
-  { value: 'name_asc', label: 'Name A–Z' },
-  { value: 'name_desc', label: 'Name Z–A' },
-  { value: 'email_asc', label: 'Email A–Z' },
-  { value: 'role', label: 'Role' },
-]
-const INVITE_ROLE_OPTIONS = INVITABLE_ROLES.map((role) => ({ value: role, label: role }))
 const EMPTY_USERS: User[] = []
+
+function roleKey(value: string): string | undefined {
+  switch (value.toLowerCase()) {
+    case 'owner': return 'settings.webWorkspace.roleNames.owner'
+    case 'admin': return 'settings.webWorkspace.roleNames.admin'
+    case 'member': return 'settings.webWorkspace.roleNames.member'
+    case 'guest': return 'settings.webWorkspace.roleNames.guest'
+  }
+  return undefined
+}
 
 function initial(user: User) {
   return (user.name || user.email).charAt(0).toUpperCase()
 }
 
 export function MembersPage() {
+  const { t } = useTranslation()
+  const roleLabel = (value: string) => {
+    const key = roleKey(value)
+    return key ? t(key) : value
+  }
+  // `items` lets Select.Value render the option label instead of the raw value.
+  const roleFilterOptions = [{ value: 'all', label: t('settings.webWorkspace.members.allRoles') }, ...ROLES.map((role) => ({ value: role, label: roleLabel(role) }))]
+  const sortOptions: { value: Sort; label: string }[] = [
+    { value: 'name_asc', label: t('settings.webWorkspace.members.sort.nameAsc') },
+    { value: 'name_desc', label: t('settings.webWorkspace.members.sort.nameDesc') },
+    { value: 'email_asc', label: t('settings.webWorkspace.members.sort.emailAsc') },
+    { value: 'role', label: t('settings.webWorkspace.members.sort.role') },
+  ]
+  const inviteRoleOptions = INVITABLE_ROLES.map((role) => ({ value: role, label: roleLabel(role) }))
   const { workspace } = useWorkspace()
   const canManage = useCan('members.manage')
   const currentUser = useCurrentUser()
@@ -106,8 +122,8 @@ export function MembersPage() {
   }, [users, search, roleFilter, sortBy])
   const { visible, pager, resetPage } = usePagedList(filtered)
 
-  if (membersQuery.isPending) return <SettingsCard title="Members"><p><LoadingText>Loading workspace members…</LoadingText></p></SettingsCard>
-  if (loadFailed(membersQuery)) return <SettingsCard title="Members"><p role="alert">Workspace members could not be loaded. No mock data was substituted.</p></SettingsCard>
+  if (membersQuery.isPending) return <SettingsCard title={t('settings.webWorkspace.members.title')}><p><LoadingText>{t('settings.webWorkspace.members.loading')}</LoadingText></p></SettingsCard>
+  if (loadFailed(membersQuery)) return <SettingsCard title={t('settings.webWorkspace.members.title')}><p role="alert">{t('settings.webWorkspace.members.loadFailed')}</p></SettingsCard>
 
   const generateLink = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -136,7 +152,7 @@ export function MembersPage() {
       await createInvitation.mutateAsync(request.body)
       setInviteLink(null)
       setInviteEmail('')
-      toast(`Invitation sent to ${email}`)
+      toast(t('settings.webWorkspace.members.invitationSent', { email }))
     } catch {
       // Mutation feedback remains visible in the form.
     }
@@ -148,17 +164,17 @@ export function MembersPage() {
       await writeClipboard(inviteLink.url)
       setCopied(true)
       setCopyError(false)
-      toast('Invitation link copied')
+      toast(t('settings.webWorkspace.members.linkCopied'))
     } catch {
       setCopied(false)
       setCopyError(true)
-      toast.error('Could not copy the invitation link.')
+      toast.error(t('settings.webWorkspace.members.copyLinkFailed'))
     }
   }
 
   return (
     <>
-      <SettingsCard title="Members" flush>
+      <SettingsCard title={t('settings.webWorkspace.members.title')} flush>
         <div className="flex items-center justify-between gap-2 border-b p-3 max-[899px]:flex-col max-[899px]:items-stretch">
           <InputGroup className="max-w-96 max-[899px]:max-w-none">
             <InputGroupAddon align="inline-start">
@@ -167,8 +183,8 @@ export function MembersPage() {
             <InputGroupInput
               type="search"
               className="text-xs"
-              placeholder="Search members"
-              aria-label="Search members"
+              placeholder={t('settings.webWorkspace.members.search')}
+              aria-label={t('settings.webWorkspace.members.search')}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
@@ -180,7 +196,7 @@ export function MembersPage() {
                 <InputGroupButton
                   size="icon-xs"
                   className="text-muted-foreground"
-                  aria-label="Clear search"
+                  aria-label={t('settings.webWorkspace.members.clearSearch')}
                   onClick={() => {
                     setSearch('')
                     resetPage()
@@ -193,33 +209,33 @@ export function MembersPage() {
           </InputGroup>
           <div className="flex gap-2 max-[899px]:flex-col">
             <Select
-              items={ROLE_FILTER_OPTIONS}
+              items={roleFilterOptions}
               value={roleFilter}
               onValueChange={(value) => {
                 setRoleFilter(value as 'all' | Role)
                 resetPage()
               }}
             >
-              <SelectTrigger aria-label="Filter by role" className="w-36 max-[899px]:w-full">
+              <SelectTrigger aria-label={t('settings.webWorkspace.members.filterByRole')} className="w-36 max-[899px]:w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ROLE_FILTER_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                {roleFilterOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select
-              items={SORT_OPTIONS}
+              items={sortOptions}
               value={sortBy}
               onValueChange={(value) => {
                 setSortBy(value as Sort)
                 resetPage()
               }}
             >
-              <SelectTrigger aria-label="Sort members" className="w-40 max-[899px]:w-full">
+              <SelectTrigger aria-label={t('settings.webWorkspace.members.sortMembers')} className="w-40 max-[899px]:w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SORT_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                {sortOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -229,10 +245,10 @@ export function MembersPage() {
           <>
             <MemberTable>
               <MemberRow kind="header">
-                <span>Name</span>
-                <span>Email</span>
-                <span>Role</span>
-                <span className="text-right">Actions</span>
+                <span>{t('settings.webWorkspace.members.columns.name')}</span>
+                <span>{t('settings.webWorkspace.members.columns.email')}</span>
+                <span>{t('settings.webWorkspace.members.columns.role')}</span>
+                <span className="text-right">{t('settings.webWorkspace.members.columns.actions')}</span>
               </MemberRow>
               {visible.map((user) => (
                 <MemberRow key={user.id} data-member-row>
@@ -248,13 +264,13 @@ export function MembersPage() {
                     </ProfileTrigger>
                     {user.id === currentUser.data?.id ? (
                       <Badge data-tone="accent">
-                        You
+                        {t('settings.webWorkspace.members.you')}
                       </Badge>
                     ) : null}
                   </div>
                   <div className="truncate text-xs text-muted-foreground">{user.email}</div>
                   <div className="flex min-w-0 flex-wrap gap-1">
-                    {user.role === 'Guest' ? <GuestBadge className="h-5 text-xs" /> : <Badge variant="secondary">{user.role}</Badge>}
+                    {user.role === 'Guest' ? <GuestBadge className="h-5 text-xs" /> : <Badge variant="secondary">{roleLabel(user.role)}</Badge>}
                     {user.customRole ? <Badge variant="outline" className="max-w-full truncate" title={user.customRole.name}>{user.customRole.name}</Badge> : null}
                   </div>
                   <div className="flex justify-end">
@@ -264,13 +280,13 @@ export function MembersPage() {
                         <DropdownMenuTrigger
                           render={<Button variant="outline" size="sm" className="text-[0.6875rem]" />}
                         >
-                          Manage
+                          {t('settings.webWorkspace.members.manage')}
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-auto min-w-52">
                           {/* a guest becomes a member (and joins the public channels); nobody becomes a guest */}
                           {user.can.changeRole && user.role === 'Guest' ? (
                             <DropdownMenuItem onClick={() => changeRole.mutate({ membershipId: user.membershipId, version: user.version, role: 'member' })}>
-                              Convert to member
+                              {t('settings.webWorkspace.members.convertToMember')}
                             </DropdownMenuItem>
                           ) : null}
                           {(user.can.changeRole && user.role !== 'Guest' ? (['Admin', 'Member'] as const) : []).filter((role) => role !== user.role).map((role) => (
@@ -278,22 +294,22 @@ export function MembersPage() {
                               key={role}
                               onClick={() => changeRole.mutate({ membershipId: user.membershipId, version: user.version, role: role === 'Admin' ? 'admin' : 'member' })}
                             >
-                              Make {role.toLowerCase()}
+                              {t(role === 'Admin' ? 'settings.webWorkspace.members.makeAdmin' : 'settings.webWorkspace.members.makeMember')}
                             </DropdownMenuItem>
                           ))}
                           {offersCustomRoles(user) ? (
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuGroup>
-                                <DropdownMenuLabel>Custom role</DropdownMenuLabel>
+                                <DropdownMenuLabel>{t('settings.webWorkspace.members.customRole')}</DropdownMenuLabel>
                                 {customRoles.filter((role) => role.id !== user.customRole?.id).map((role) => (
                                   <DropdownMenuItem key={role.id} onClick={() => setCustomRole.mutate({ membershipId: user.membershipId, version: user.version, roleId: role.id })}>
-                                    Give {role.name}
+                                    {t('settings.webWorkspace.members.giveCustomRole', { name: role.name })}
                                   </DropdownMenuItem>
                                 ))}
                                 {user.customRole ? (
                                   <DropdownMenuItem onClick={() => setCustomRole.mutate({ membershipId: user.membershipId, version: user.version, roleId: null })}>
-                                    Remove custom role
+                                    {t('settings.webWorkspace.members.removeCustomRole')}
                                   </DropdownMenuItem>
                                 ) : null}
                               </DropdownMenuGroup>
@@ -301,10 +317,10 @@ export function MembersPage() {
                           ) : null}
                           {user.can.transferOwnership ? (
                             <DropdownMenuItem onClick={async () => {
-                              if (await confirmAction({ title: `Transfer ownership of ${workspace.name} to ${user.name}?`, confirmLabel: 'Transfer ownership', danger: true })) {
+                              if (await confirmAction({ title: t('settings.webWorkspace.members.transferTitle', { workspace: workspace.name, user: user.name }), confirmLabel: t('settings.webWorkspace.members.transferOwnership'), danger: true })) {
                                 transferOwnership.mutate({ membershipId: user.membershipId, membershipVersion: user.version, workspaceVersion: workspace.version })
                               }
-                            }}>Transfer ownership</DropdownMenuItem>
+                            }}>{t('settings.webWorkspace.members.transferOwnership')}</DropdownMenuItem>
                           ) : null}
                           {user.can.remove ? (
                             <>
@@ -315,7 +331,7 @@ export function MembersPage() {
                                 data-danger="true"
                                 onClick={() => removeMember.mutate({ membershipId: user.membershipId, version: user.version })}
                               >
-                                Remove member
+                                {t('settings.webWorkspace.members.removeMember')}
                               </DropdownMenuItem>
                             </>
                           ) : null}
@@ -333,34 +349,34 @@ export function MembersPage() {
             <EmptyState
               size="sm"
               icon={Users}
-              title="No matching members"
-              description="Try a different name, email address, or role."
+              title={t('settings.webWorkspace.members.noMatchesTitle')}
+              description={t('settings.webWorkspace.members.noMatchesDescription')}
             />
           </div>
         )}
-        {changeRole.isError ? <p role="alert" className="text-destructive">Role change failed. <Button variant="ghost" onClick={() => changeRole.variables && changeRole.mutate(changeRole.variables)}>Retry</Button></p> : null}
-        {removeMember.isError ? <p role="alert" className="text-destructive">Member removal failed. <Button variant="ghost" onClick={() => removeMember.variables && removeMember.mutate(removeMember.variables)}>Retry</Button></p> : null}
-        {transferOwnership.isError ? <p role="alert" className="text-destructive">Ownership transfer failed. <Button variant="ghost" onClick={() => transferOwnership.variables && transferOwnership.mutate(transferOwnership.variables)}>Retry</Button></p> : null}
-        {setCustomRole.isError ? <p role="alert" className="text-destructive">{setCustomRole.error instanceof ApiProblem ? setCustomRole.error.detail : 'The custom role could not be changed.'}</p> : null}
-        {memberSaving ? <p role="status">Saving member change…</p> : null}
+        {changeRole.isError ? <p role="alert" className="text-destructive">{t('settings.webWorkspace.members.roleChangeFailed')} <Button variant="ghost" onClick={() => changeRole.variables && changeRole.mutate(changeRole.variables)}>{t('common.retry')}</Button></p> : null}
+        {removeMember.isError ? <p role="alert" className="text-destructive">{t('settings.webWorkspace.members.removeFailed')} <Button variant="ghost" onClick={() => removeMember.variables && removeMember.mutate(removeMember.variables)}>{t('common.retry')}</Button></p> : null}
+        {transferOwnership.isError ? <p role="alert" className="text-destructive">{t('settings.webWorkspace.members.transferFailed')} <Button variant="ghost" onClick={() => transferOwnership.variables && transferOwnership.mutate(transferOwnership.variables)}>{t('common.retry')}</Button></p> : null}
+        {setCustomRole.isError ? <p role="alert" className="text-destructive">{setCustomRole.error instanceof ApiProblem ? setCustomRole.error.detail : t('settings.webWorkspace.members.customRoleFailed')}</p> : null}
+        {memberSaving ? <p role="status">{t('settings.webWorkspace.members.saving')}</p> : null}
       </SettingsCard>
 
       {canManage ? (
         <form id="invitations" onSubmit={(event) => void generateLink(event)}>
           <SettingsCard
-            title="Invite a member"
-            description="Create a reusable invitation link or deliver it by email."
+            title={t('settings.webWorkspace.members.inviteTitle')}
+            description={t('settings.webWorkspace.members.inviteDescription')}
             actions={
               <>
-                <Tip label={emailEnabled ? 'Email the invitation link' : 'Email delivery is not configured'}>
+                <Tip label={emailEnabled ? t('settings.webWorkspace.members.emailInviteTip') : t('settings.webWorkspace.members.emailNotConfigured')}>
                   <Button type="button" variant="outline" disabled={!emailEnabled || createInvitation.isPending} onClick={(event) => { if (event.currentTarget.form?.reportValidity()) void emailInvitation() }}>
                     <Bell className="size-3.5" />
-                    Send email
+                    {t('settings.webWorkspace.members.sendEmail')}
                   </Button>
                 </Tip>
                 <Button type="submit" disabled={createInvitation.isPending}>
                   <Plus className="size-3.5" />
-                  Generate link
+                  {t('settings.webWorkspace.members.generateLink')}
                 </Button>
               </>
             }
@@ -368,12 +384,12 @@ export function MembersPage() {
             <FieldGrid>
               <Field>
                 <FieldLabel htmlFor="invite-email">
-                  Email address <RequiredMark />
+                  {t('settings.webWorkspace.members.emailAddress')} <RequiredMark />
                 </FieldLabel>
                 <Input
                   id="invite-email"
                   type="email"
-                  placeholder="teammate@example.com"
+                  placeholder={t('settings.webWorkspace.members.emailPlaceholder')}
                   required
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
@@ -381,14 +397,14 @@ export function MembersPage() {
               </Field>
               <Field>
                 <FieldLabel htmlFor="invite-role">
-                  Role
+                  {t('settings.webWorkspace.members.roleLabel')}
                 </FieldLabel>
-                <Select items={INVITE_ROLE_OPTIONS} value={inviteRole} onValueChange={(value) => setInviteRole(value as InvitableRole)}>
+                <Select items={inviteRoleOptions} value={inviteRole} onValueChange={(value) => setInviteRole(value as InvitableRole)}>
                   <SelectTrigger id="invite-role">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {INVITE_ROLE_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                    {inviteRoleOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </Field>
@@ -399,35 +415,35 @@ export function MembersPage() {
               <div className="mt-4 flex items-end gap-2">
                 <Field>
                   <FieldLabel htmlFor="invite-link">
-                    Invitation link ({inviteLink.role})
+                    {t('settings.webWorkspace.members.invitationLinkFor', { role: roleLabel(inviteLink.role) })}
                   </FieldLabel>
                   <Input id="invite-link" value={inviteLink.url} readOnly />
                 </Field>
                 <Button type="button" variant="outline" onClick={copyLink}>
                   <Copy className="size-3.5" />
-                  {copied ? 'Copied' : 'Copy'}
+                  {copied ? t('settings.webWorkspace.members.copied') : t('settings.webWorkspace.members.copy')}
                 </Button>
               </div>
             ) : null}
-            {createInvitation.isError ? <p role="alert" className="text-destructive">{createInvitation.error instanceof ApiProblem ? createInvitation.error.detail : 'The invitation could not be created.'}</p> : null}
-            {copyError ? <p role="alert" className="text-destructive">The invitation link could not be copied. Select and copy it manually.</p> : null}
+            {createInvitation.isError ? <p role="alert" className="text-destructive">{createInvitation.error instanceof ApiProblem ? createInvitation.error.detail : t('settings.webWorkspace.members.createFailed')}</p> : null}
+            {copyError ? <p role="alert" className="text-destructive">{t('settings.webWorkspace.members.copyManual')}</p> : null}
           </SettingsCard>
         </form>
       ) : null}
 
-      {canManage && invitations.isPending ? <SettingsCard title="Pending invitations"><p><LoadingText>Loading invitations…</LoadingText></p></SettingsCard> : null}
-      {canManage && invitations.isError ? <SettingsCard title="Pending invitations"><p role="alert">Invitations could not be loaded. <Button variant="ghost" onClick={() => void invitations.refetch()}>Retry</Button></p></SettingsCard> : null}
+      {canManage && invitations.isPending ? <SettingsCard title={t('settings.webWorkspace.members.pendingTitle')}><p><LoadingText>{t('settings.webWorkspace.members.loadingInvitations')}</LoadingText></p></SettingsCard> : null}
+      {canManage && invitations.isError ? <SettingsCard title={t('settings.webWorkspace.members.pendingTitle')}><p role="alert">{t('settings.webWorkspace.members.invitationsLoadFailed')} <Button variant="ghost" onClick={() => void invitations.refetch()}>{t('common.retry')}</Button></p></SettingsCard> : null}
       {canManage && pendingInvitations.length > 0 ? (
-        <SettingsCard title="Pending invitations" flush>
+        <SettingsCard title={t('settings.webWorkspace.members.pendingTitle')} flush>
           <MemberTable>
             {pendingInvitations.map((invitation) => <MemberRow key={invitation.id}>
-              <span className="truncate">{invitation.email}</span><span className="text-xs text-muted-foreground">Expires {new Date(invitation.expires_at).toLocaleDateString()}</span><Badge variant="secondary">{invitation.role}</Badge>
-              <span className="text-right"><Button variant="ghost" disabled={revokeInvitation.isPending} onClick={() => revokeInvitation.mutate(invitation.id)}>Revoke</Button></span>
+              <span className="truncate">{invitation.email}</span><span className="text-xs text-muted-foreground">{t('settings.webWorkspace.members.expiresOn', { date: new Date(invitation.expires_at).toLocaleDateString() })}</span><Badge variant="secondary">{invitation.role}</Badge>
+              <span className="text-right"><Button variant="ghost" disabled={revokeInvitation.isPending} onClick={() => revokeInvitation.mutate(invitation.id)}>{t('settings.webWorkspace.members.revoke')}</Button></span>
             </MemberRow>)}
           </MemberTable>
         </SettingsCard>
       ) : null}
-      {revokeInvitation.isError ? <p role="alert" className="text-destructive">Invitation revocation failed. <Button variant="ghost" onClick={() => revokeInvitation.variables && revokeInvitation.mutate(revokeInvitation.variables)}>Retry</Button></p> : null}
+      {revokeInvitation.isError ? <p role="alert" className="text-destructive">{t('settings.webWorkspace.members.revokeFailed')} <Button variant="ghost" onClick={() => revokeInvitation.variables && revokeInvitation.mutate(revokeInvitation.variables)}>{t('common.retry')}</Button></p> : null}
     </>
   )
 }

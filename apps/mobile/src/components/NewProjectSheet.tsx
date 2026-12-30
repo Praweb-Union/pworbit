@@ -5,11 +5,13 @@ import { createProject, projectDraft, projects, type ProjectRecord } from '../da
 import { keys } from '../data/keys'
 import { useOrbit } from '../orbit-context'
 import { Button, Input } from '../ui'
+import { useTranslation } from '../i18n'
 import { ChoiceGroup } from './chat/Sheet'
 import { Dialog } from './settings/Dialog'
 
 /** The web's `NewProjectModal`: a name and who sees it, then Create project. A failure keeps the dialog and the name for a retry. */
 export function NewProjectSheet({ visible, onClose, onCreated }: { visible: boolean; onClose: () => void; onCreated: (project: ProjectRecord) => void }) {
+  const { t } = useTranslation()
   const { client, workspaceId } = useOrbit()
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
@@ -49,17 +51,17 @@ export function NewProjectSheet({ visible, onClose, onCreated }: { visible: bool
   return (
     <Dialog
       visible={visible}
-      title="New project"
+      title={t('tasks.mobile.newProject')}
       onClose={close}
       footer={
         <>
-          <Button label="Cancel" variant="outline" disabled={create.isPending} onPress={close} />
-          <Button label={create.isPending ? 'Creating…' : 'Create project'} disabled={!name.trim() || create.isPending} onPress={submit} />
+          <Button label={t('tasks.mobile.cancel')} variant="outline" disabled={create.isPending} onPress={close} />
+          <Button label={create.isPending ? t('tasks.mobile.creating') : t('tasks.mobile.createProject')} disabled={!name.trim() || create.isPending} onPress={submit} />
         </>
       }
     >
       <Input
-        label="Project name"
+        label={t('tasks.mobile.projectName')}
         required
         autoFocus
         value={name}
@@ -67,15 +69,15 @@ export function NewProjectSheet({ visible, onClose, onCreated }: { visible: bool
         onChangeText={setName}
         returnKeyType="done"
         onSubmitEditing={submit}
-        error={create.isError ? 'Project creation failed. Try again.' : undefined}
+        error={create.isError ? t('tasks.mobile.projectCreateFailed') : undefined}
       />
       <ChoiceGroup
-        label="Access"
+        label={t('tasks.mobile.access')}
         value={access}
         onChange={setAccess}
         options={[
-          { value: 'workspace', label: 'Workspace', description: 'Every member of the workspace sees it.', icon: 'people' },
-          { value: 'private', label: 'Private', description: 'Only the people you add, and workspace owners and admins.', icon: 'lock' },
+          { value: 'workspace', label: t('tasks.mobile.workspace'), description: t('tasks.mobile.workspaceAccessDesc'), icon: 'people' },
+          { value: 'private', label: t('tasks.mobile.private'), description: t('tasks.mobile.privateAccessDesc'), icon: 'lock' },
         ]}
       />
     </Dialog>

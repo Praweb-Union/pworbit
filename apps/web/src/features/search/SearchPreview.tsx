@@ -9,6 +9,7 @@ import { splitByRanges } from '@/features/chat/components/panes/highlight'
 import { decodeMentions } from '@/features/chat/lib/mentionTokens'
 import { spaceKey, spaceLabel } from '@/features/docs/pageTree'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { i18n, useTranslation } from '@/lib/i18n'
 import { Highlighted, type RowContext } from './SearchResultRow'
 import { identifierOf, itemKey, itemTitle, withoutQuotedReply } from './items'
 
@@ -28,6 +29,7 @@ function Passage({ children }: { children: React.ReactNode }) {
 }
 
 function TaskPreview({ item, workspaceId, context }: { item: Extract<SearchItem, { kind: 'task' }>; workspaceId: string; context: RowContext }) {
+  const { t } = useTranslation()
   const task = useQuery({
     queryKey: ['workspace', workspaceId, 'search-preview', 'task', item.id],
     staleTime: 30_000,
@@ -44,7 +46,7 @@ function TaskPreview({ item, workspaceId, context }: { item: Extract<SearchItem,
           {assignees.map((member) => (
             <span key={member.id} className="flex items-center gap-1"><UserAvatar user={member} size={16} />{member.name}</span>
           ))}
-          {task.data?.due_at ? <span>Due {new Date(task.data.due_at).toLocaleDateString()}</span> : null}
+          {task.data?.due_at ? <span>{t('docs.search.due', { date: new Date(task.data.due_at).toLocaleDateString() })}</span> : null}
         </div>
       ) : null}
       {item.snippet ? <Passage><Highlighted text={item.snippet} ranges={item.snippet_highlights} /></Passage> : null}
@@ -54,6 +56,7 @@ function TaskPreview({ item, workspaceId, context }: { item: Extract<SearchItem,
 }
 
 function MessagePreview({ item, workspaceId, context }: { item: Extract<SearchItem, { kind: 'message' }>; workspaceId: string; context: RowContext }) {
+  const { t } = useTranslation()
   // A few messages before and after the hit, as the conversation shows them.
   const around = useQuery({
     queryKey: ['workspace', workspaceId, 'search-preview', 'message', item.message.id],
@@ -83,7 +86,7 @@ function MessagePreview({ item, workspaceId, context }: { item: Extract<SearchIt
           <li key={message.id} className={hit ? '-ml-2.5 border-l-2 border-primary pl-2' : ''} data-hit={hit || undefined}>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <UserAvatar user={author ?? { name: '?', color: '#888' }} size={16} />
-              <span className="font-medium text-foreground/90">{author?.name ?? 'Someone'}</span>
+              <span className="font-medium text-foreground/90">{author?.name ?? t('docs.common.someone')}</span>
               <span>{dateTime.format(new Date(message.created_at))}</span>
             </div>
             <p className={hit ? 'mt-0.5 text-[0.8125rem] whitespace-pre-wrap' : 'mt-0.5 text-[0.8125rem] whitespace-pre-wrap text-foreground/70'}>
@@ -99,6 +102,7 @@ function MessagePreview({ item, workspaceId, context }: { item: Extract<SearchIt
 }
 
 function Body({ item, workspaceId, context }: { item: SearchItem; workspaceId: string; context: RowContext }) {
+  const { t } = useTranslation()
   switch (item.kind) {
     case 'task':
       return <TaskPreview item={item} workspaceId={workspaceId} context={context} />
@@ -107,8 +111,8 @@ function Body({ item, workspaceId, context }: { item: SearchItem; workspaceId: s
     case 'page':
       return (
         <>
-          <Meta>{item.database_title !== null ? `Row of ${item.database_title || 'Untitled'}` : spaceLabel(spaceKey(item), context.teamspaces)}</Meta>
-          {item.snippet ? <Passage><Highlighted text={item.snippet} ranges={item.snippet_highlights} /></Passage> : <Passage>Only the title matches.</Passage>}
+          <Meta>{item.database_title !== null ? t('docs.search.rowOf', { title: item.database_title || t('docs.common.untitled') }) : spaceLabel(spaceKey(item), context.teamspaces)}</Meta>
+          {item.snippet ? <Passage><Highlighted text={item.snippet} ranges={item.snippet_highlights} /></Passage> : <Passage>{t('docs.search.onlyTitle')}</Passage>}
         </>
       )
     case 'task_comment':
@@ -116,7 +120,7 @@ function Body({ item, workspaceId, context }: { item: SearchItem; workspaceId: s
       const author = context.members.find((member) => member.id === item.author_id)
       return (
         <>
-          <Meta>{`Comment by ${author?.name ?? 'someone'} · ${dateTime.format(new Date(item.created_at))}`}</Meta>
+          <Meta>{t('docs.search.commentBy', { name: author?.name ?? t('docs.common.someoneLower'), date: dateTime.format(new Date(item.created_at)) })}</Meta>
           <Passage><Highlighted text={item.snippet} ranges={item.snippet_highlights} /></Passage>
         </>
       )
@@ -127,7 +131,7 @@ function Body({ item, workspaceId, context }: { item: SearchItem; workspaceId: s
       return (
         <>
           <Meta>{from}</Meta>
-          <Meta>{`${dateTime.format(new Date(item.last_message_at))} · ${item.message_count} ${item.message_count === 1 ? 'message' : 'messages'}`}</Meta>
+          <Meta>{`${dateTime.format(new Date(item.last_message_at))} · ${t('docs.search.messageCount', { count: item.message_count })}`}</Meta>
           {passage ? <Passage>{passage}</Passage> : null}
         </>
       )
@@ -135,7 +139,7 @@ function Body({ item, workspaceId, context }: { item: SearchItem; workspaceId: s
     case 'conversation':
       return (
         <>
-          <Meta>{item.name ? 'Channel' : 'Direct message'}</Meta>
+          <Meta>{item.name ? t('docs.search.channel') : t('docs.search.directMessage')}</Meta>
           {item.topic ? <Passage>{item.topic}</Passage> : null}
         </>
       )
@@ -152,7 +156,7 @@ function Body({ item, workspaceId, context }: { item: SearchItem; workspaceId: s
       )
     }
     case 'project':
-      return <Meta>{`Project · ${item.project_key}${item.private ? ' · Private' : ''}`}</Meta>
+      return <Meta>{t('docs.search.projectMeta', { key: item.project_key, privatePart: item.private ? t('docs.search.privatePart') : '' })}</Meta>
     case 'pull':
       return <Meta>{`${item.repository} #${item.number} · ${item.state}`}</Meta>
   }
@@ -161,17 +165,18 @@ function Body({ item, workspaceId, context }: { item: SearchItem; workspaceId: s
 /** A message's conversation, as the result row names it: `#name`, or "Direct message". */
 function conversationName(id: string, context: RowContext): string {
   const conversation = context.conversations.find((candidate) => candidate.id === id)
-  if (!conversation) return 'Message'
-  return conversation.kind === 'dm' ? 'Direct message' : `#${conversation.name}`
+  if (!conversation) return i18n.t('docs.search.messageFallback')
+  return conversation.kind === 'dm' ? i18n.t('docs.search.directMessage') : `#${conversation.name}`
 }
 
 /** The pane beside the results; `item` is the selected result (none for a command or a destination). */
 export function SearchPreview({ item, workspaceId, context }: { item: SearchItem | null; workspaceId: string; context: RowContext }) {
+  const { t } = useTranslation()
   // the selection must rest a moment before anything loads
   const settled = useDebouncedValue(item, SETTLE_MS)
   const shown = settled && item && itemKey(settled) === itemKey(item) ? settled : null
   return (
-    <aside aria-label="Preview" className="hidden min-h-0 w-[18rem] shrink-0 overflow-y-auto border-l border-border/60 px-4 py-3 md:block" data-search-preview>
+    <aside aria-label={t('docs.search.preview')} className="hidden min-h-0 w-[18rem] shrink-0 overflow-y-auto border-l border-border/60 px-4 py-3 md:block" data-search-preview>
       {shown ? (
         <>
           <h3 className="line-clamp-2 text-[0.875rem] font-semibold">{shown.kind === 'message' ? conversationName(shown.conversation_id, context) : itemTitle(shown)}</h3>
@@ -179,7 +184,7 @@ export function SearchPreview({ item, workspaceId, context }: { item: SearchItem
         </>
       ) : (
         // a command or a destination has nothing to show; a result shows here once the selection rests on it
-        item ? null : <p className="grid h-full place-items-center px-4 text-center text-xs text-muted-foreground/70">Move to a result to see it here.</p>
+        item ? null : <p className="grid h-full place-items-center px-4 text-center text-xs text-muted-foreground/70">{t('docs.search.moveToResult')}</p>
       )}
     </aside>
   )

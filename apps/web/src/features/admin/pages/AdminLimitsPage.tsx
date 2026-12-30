@@ -13,6 +13,7 @@ import { SetByEnvironment } from '@/features/admin/components/SetByEnvironment'
 import { useMailEnabled } from '@/features/mail/enabled'
 import { FieldGrid } from '@/features/settings/components/SettingsParts'
 import { LoadingText } from '@/components/ui/spinner'
+import { useTranslation } from '@/lib/i18n'
 
 function problemText(error: unknown, fallback: string) {
   return error instanceof ApiProblem ? error.detail : fallback
@@ -20,9 +21,10 @@ function problemText(error: unknown, fallback: string) {
 
 /** Limits → Workspaces: what one account and one workspace may use. */
 export function AdminLimitsPage() {
+  const { t } = useTranslation()
   const settings = useInstanceSettings()
-  if (settings.isPending) return <SettingsCard title="Limits"><p><LoadingText>Loading settings…</LoadingText></p></SettingsCard>
-  if (settings.isError) return <SettingsCard title="Limits"><p role="alert">Settings could not be loaded. <Button variant="ghost" onClick={() => void settings.refetch()}>Retry</Button></p></SettingsCard>
+  if (settings.isPending) return <SettingsCard title={t('admin.web.limits.title')}><p><LoadingText>{t('admin.web.limits.loading')}</LoadingText></p></SettingsCard>
+  if (settings.isError) return <SettingsCard title={t('admin.web.limits.title')}><p role="alert">{t('admin.web.limits.loadError')} <Button variant="ghost" onClick={() => void settings.refetch()}>{t('admin.web.limits.retry')}</Button></p></SettingsCard>
   // Remount on save so the forms show what the server stored.
   const key = JSON.stringify(settings.data.limits)
   return (
@@ -35,7 +37,8 @@ export function AdminLimitsPage() {
 
 /** Limits → Email: the send limits of the tiers and of each workspace. */
 export function AdminEmailLimitsPage() {
-  if (!useMailEnabled()) return <SettingsCard title="Email"><p className="m-0 text-sm text-muted-foreground">Mail is off. Enable it in Admin → Mail to set send limits.</p></SettingsCard>
+  const { t } = useTranslation()
+  if (!useMailEnabled()) return <SettingsCard title={t('admin.web.limits.emailTitle')}><p className="m-0 text-sm text-muted-foreground">{t('admin.web.limits.mailOff')}</p></SettingsCard>
   return (
     <>
       <TierDefaultsCard />
@@ -64,6 +67,7 @@ function parseChatLimit(value: string): number | undefined {
 }
 
 function LimitsCard({ limits }: { limits: LimitsView }) {
+  const { t } = useTranslation()
   const save = useSaveLimits()
   const [workspaces, setWorkspaces] = useState(limits.max_owned_workspaces ? String(limits.max_owned_workspaces) : '')
   const [storage, setStorage] = useState(limits.workspace_storage_quota_bytes ? String(limits.workspace_storage_quota_bytes / BYTES_PER_GB) : '')
@@ -74,39 +78,39 @@ function LimitsCard({ limits }: { limits: LimitsView }) {
     const maxOwnedWorkspaces = parseLimit(workspaces)
     const storageQuota = parseLimit(storage, BYTES_PER_GB)
     if (maxOwnedWorkspaces === undefined || storageQuota === undefined) {
-      toast.error('Enter a number, or leave the field empty for no limit.')
+      toast.error(t('admin.web.limits.numberError'))
       return
     }
     const chatMessageMaxChars = parseChatLimit(chatChars)
     if (chatMessageMaxChars === undefined) {
-      toast.error(`Enter a chat message length from ${CHAT_CHARS_MIN} to ${CHAT_CHARS_MAX}.`)
+      toast.error(t('admin.web.limits.chatLengthError', { min: CHAT_CHARS_MIN, max: CHAT_CHARS_MAX }))
       return
     }
     save.mutate({ max_owned_workspaces: maxOwnedWorkspaces, workspace_storage_quota_bytes: storageQuota, chat_message_max_chars: chatMessageMaxChars }, {
-      onSuccess: () => toast('Limits saved'),
-      onError: (error) => toast.error(problemText(error, 'The limits could not be saved.')),
+      onSuccess: () => toast(t('admin.web.limits.saved')),
+      onError: (error) => toast.error(problemText(error, t('admin.web.limits.saveError'))),
     })
   }
 
   return (
     <form onSubmit={submit}>
-      <SettingsCard title="Limits" description="What one account and one workspace may use. Empty or 0 means no limit, except for chat messages. A lower limit removes or cuts nothing that exists.">
+      <SettingsCard title={t('admin.web.limits.title')} description={t('admin.web.limits.description')}>
         <FieldGrid>
           <Field>
-            <FieldLabel htmlFor="limit-workspaces">Workspaces per account <InfoTip text="Workspaces one account may own, not counting the trash. Admins have no limit." /></FieldLabel>
-            <Input id="limit-workspaces" type="number" min={0} step={1} placeholder="No limit" value={workspaces} onChange={(event) => setWorkspaces(event.target.value)} />
+            <FieldLabel htmlFor="limit-workspaces">{t('admin.web.limits.workspacesLabel')} <InfoTip text={t('admin.web.limits.workspacesTip')} /></FieldLabel>
+            <Input id="limit-workspaces" type="number" min={0} step={1} placeholder={t('admin.web.limits.noLimitPlaceholder')} value={workspaces} onChange={(event) => setWorkspaces(event.target.value)} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="limit-storage">Storage per workspace (GB) <InfoTip text="Files, emoji and stickers of one workspace, each file counted once." /></FieldLabel>
-            <Input id="limit-storage" type="number" min={0} step="any" placeholder="No limit" value={storage} onChange={(event) => setStorage(event.target.value)} />
+            <FieldLabel htmlFor="limit-storage">{t('admin.web.limits.storageLabel')} <InfoTip text={t('admin.web.limits.storageTip')} /></FieldLabel>
+            <Input id="limit-storage" type="number" min={0} step="any" placeholder={t('admin.web.limits.noLimitPlaceholder')} value={storage} onChange={(event) => setStorage(event.target.value)} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="limit-chat-chars">Chat message length (characters) <InfoTip text={`The most characters a new or edited chat message can have: ${CHAT_CHARS_MIN}–${CHAT_CHARS_MAX}. Existing messages keep their text. A longer message must be shortened to be edited.`} /></FieldLabel>
+            <FieldLabel htmlFor="limit-chat-chars">{t('admin.web.limits.chatCharsLabel')} <InfoTip text={t('admin.web.limits.chatCharsTip', { min: CHAT_CHARS_MIN, max: CHAT_CHARS_MAX })} /></FieldLabel>
             <Input id="limit-chat-chars" type="number" required min={CHAT_CHARS_MIN} max={CHAT_CHARS_MAX} step={1} value={chatChars} onChange={(event) => setChatChars(event.target.value)} />
           </Field>
         </FieldGrid>
         <div className="mt-4 flex justify-end">
-          <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save limits'}</Button>
+          <Button type="submit" disabled={save.isPending}>{save.isPending ? t('admin.web.limits.saving') : t('admin.web.limits.saveLimits')}</Button>
         </div>
       </SettingsCard>
     </form>
@@ -115,6 +119,7 @@ function LimitsCard({ limits }: { limits: LimitsView }) {
 
 /** Outside images that one server loads at once through Orbit (mail, messages, pages, link cards). */
 function ImageFetchesCard({ limits, environment }: { limits: LimitsView; environment: EnvironmentView }) {
+  const { t } = useTranslation()
   const save = useSaveLimits()
   const [fetches, setFetches] = useState(String(limits.image_proxy_fetches))
 
@@ -122,29 +127,29 @@ function ImageFetchesCard({ limits, environment }: { limits: LimitsView; environ
     event.preventDefault()
     const value = Number(fetches)
     if (!Number.isInteger(value) || value < 1 || value > 256) {
-      toast.error('Enter a whole number from 1 to 256.')
+      toast.error(t('admin.web.limits.fetchesError'))
       return
     }
     // The other limits go along unchanged: a save sets all of them.
     save.mutate({ max_owned_workspaces: limits.max_owned_workspaces, workspace_storage_quota_bytes: limits.workspace_storage_quota_bytes, image_proxy_fetches: value }, {
-      onSuccess: () => toast('Image limit saved'),
-      onError: (error) => toast.error(problemText(error, 'The image limit could not be saved.')),
+      onSuccess: () => toast(t('admin.web.limits.imageSaved')),
+      onError: (error) => toast.error(problemText(error, t('admin.web.limits.imageSaveError'))),
     })
   }
 
   return (
     <form onSubmit={submit}>
-      <SettingsCard title="Outside images" description="Images from other servers (in mail, messages, pages and link cards) load through Orbit, so those servers do not learn who reads them.">
+      <SettingsCard title={t('admin.web.limits.imagesTitle')} description={t('admin.web.limits.imagesDescription')}>
         <FieldGrid>
           <Field>
-            <FieldLabel htmlFor="limit-image-fetches">Images loaded at once per server <InfoTip text="More images wait for a free turn, up to 10 seconds. One user has at most 6 at once. Each image can use up to 5 MB of memory while it loads. Every server applies a change within a minute." /></FieldLabel>
+            <FieldLabel htmlFor="limit-image-fetches">{t('admin.web.limits.imageFetchesLabel')} <InfoTip text={t('admin.web.limits.imageFetchesTip')} /></FieldLabel>
             <Input id="limit-image-fetches" type="number" min={1} max={256} step={1} value={fetches} disabled={environment.image_proxy_fetches || save.isPending} onChange={(event) => setFetches(event.target.value)} />
             {environment.image_proxy_fetches ? <SetByEnvironment variable="ORBIT_IMAGE_PROXY_FETCHES" /> : null}
           </Field>
         </FieldGrid>
         {environment.image_proxy_fetches ? null : (
           <div className="mt-4 flex justify-end">
-            <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save image limit'}</Button>
+            <Button type="submit" disabled={save.isPending}>{save.isPending ? t('admin.web.limits.saving') : t('admin.web.limits.saveImageLimit')}</Button>
           </div>
         )}
       </SettingsCard>

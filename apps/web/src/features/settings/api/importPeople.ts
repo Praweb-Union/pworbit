@@ -4,6 +4,7 @@ import type { ImportPerson } from '@orbit/api/generated/types.gen'
 import { apiClient } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { listImportPeople, updateImportPerson } from '@orbit/api/generated/sdk.gen'
+import { i18n } from '@/lib/i18n'
 
 /** Shared by the list and the mapping, so the list shows a mapping at once. */
 function importPeopleKey(workspaceId: string) {
@@ -21,7 +22,7 @@ export function useImportPeople(workspaceId: string, enabled = true) {
     enabled,
     queryFn: async () => {
       const { data } = await listImportPeople({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })
-      if (!data) throw new Error('Import people response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.importPeople.listEmpty'))
       return data.items
     },
     refetchInterval: (current) => (current.state.data?.some((person) => person.assigning) ? 2000 : false),
@@ -42,7 +43,7 @@ export function useMapImportPerson(workspaceId: string) {
   return useMutation({
     mutationFn: async ({ personId, userId }: { personId: string; userId: string | null }) => {
       const { data } = await updateImportPerson({ client: apiClient, path: { workspace_id: workspaceId, person_id: personId }, body: { user_id: userId }, throwOnError: true })
-      if (!data) throw new Error('Import person response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.importPeople.empty'))
       return data
     },
     onSuccess: (person) => {

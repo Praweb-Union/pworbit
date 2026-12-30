@@ -1,19 +1,29 @@
 import { addDays } from 'date-fns'
 import type { Cycle, Milestone } from '@/features/tasks/api/models'
 import { shortDate } from '@/lib/format'
+import { i18n } from '@/lib/i18n'
 
 /** The quick picks of the estimate picker (Fibonacci-like points); any whole number up to `MAX_ESTIMATE` can be typed. */
 export const ESTIMATE_OPTIONS = [0, 1, 2, 3, 5, 8, 13] as const
 export const MAX_ESTIMATE = 1000
 
+/** Russian plural category of a count, used to pick the right English/Russian form key. */
+export function countPlural(count: number): 'One' | 'Few' | 'Many' {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return 'One'
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'Few'
+  return 'Many'
+}
+
 /** "1 point", "3 points". */
 export function estimateLabel(points: number): string {
-  return `${points} ${points === 1 ? 'point' : 'points'}`
+  return i18n.t(`tasks.task.estimatePoints${countPlural(points)}`, { points })
 }
 
 /** "1 pt", "3 pts": the list and board chip. */
 export function estimateShortLabel(points: number): string {
-  return `${points} ${points === 1 ? 'pt' : 'pts'}`
+  return i18n.t(`tasks.task.estimateShort${countPlural(points)}`, { points })
 }
 
 /** A typed estimate: a whole number from 0 to `MAX_ESTIMATE`, else null. */
@@ -26,7 +36,7 @@ export function parseEstimate(text: string): number | null {
 
 /** The cycle's name, or "Cycle 3" when it has none. */
 export function cycleName(cycle: Pick<Cycle, 'name' | 'number'>): string {
-  return cycle.name?.trim() || `Cycle ${cycle.number}`
+  return cycle.name?.trim() || i18n.t('tasks.task.cycleDefaultName', { number: cycle.number })
 }
 
 export type CycleTiming = 'current' | 'upcoming' | 'past'
@@ -131,8 +141,8 @@ type PlanningCounts = { task_count: number; completed_count: number; estimate_to
 
 /** "3/8 tasks", plus "· 5/13 pts" once a task in it is estimated, plus "· 2 carried over" for a cycle whose unfinished tasks moved on. Cancelled and duplicate tasks are not counted. */
 export function planningProgress(counts: PlanningCounts): string {
-  const tasks = `${counts.completed_count}/${counts.task_count} ${counts.task_count === 1 ? 'task' : 'tasks'}`
-  const points = counts.estimate_total > 0 ? ` · ${counts.estimate_completed}/${counts.estimate_total} pts` : ''
-  const carried = counts.carried_over_count ? ` · ${counts.carried_over_count} carried over` : ''
+  const tasks = i18n.t(`tasks.task.progressTasks${countPlural(counts.task_count)}`, { completed: counts.completed_count, total: counts.task_count })
+  const points = counts.estimate_total > 0 ? i18n.t('tasks.task.progressPoints', { completed: counts.estimate_completed, total: counts.estimate_total }) : ''
+  const carried = counts.carried_over_count ? i18n.t('tasks.task.progressCarried', { count: counts.carried_over_count }) : ''
   return `${tasks}${points}${carried}`
 }

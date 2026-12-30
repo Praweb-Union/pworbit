@@ -5,6 +5,7 @@ import type { StatusRecord, TaskRecord } from '../data/orbit'
 import type { FieldChip } from '../data/task-display'
 import { useTheme } from '../theme'
 import { Avatar, Icon, PriorityIcon, StatusIcon, Text } from '../ui'
+import { useTranslation } from '../i18n'
 import { LabelPill } from './tasks/pickers'
 
 export interface TaskRowProps {
@@ -22,6 +23,7 @@ export interface TaskRowProps {
  * chips would not fit beside it at phone width.
  */
 export function TaskRow({ task, status, assignee, fieldChips = [], onPress }: TaskRowProps) {
+  const { t } = useTranslation()
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,7 +41,7 @@ export function TaskRow({ task, status, assignee, fieldChips = [], onPress }: Ta
       </Glyph>
       <View className="flex-1 min-w-0 gap-1">
         <Text numberOfLines={1} className="font-noto-medium text-[13px]">
-          {task.title || 'Untitled'}
+          {task.title || t('tasks.mobile.untitled')}
         </Text>
         {fieldChips.length > 0 ? (
           <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">

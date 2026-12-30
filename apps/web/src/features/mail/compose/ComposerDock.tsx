@@ -18,6 +18,7 @@ import { dockCapacity, layoutDock, type ComposerDockStore, type DockWindow } fro
 import { useAnnounceSent, useUndoSendShortcut } from './undoSend'
 import { useArchiveAfterSend, useComposerDock, useNewEmail } from './useComposerDock'
 import type { SentHandler } from './useComposerSend'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 const subscribeResize = (onChange: () => void) => {
   window.addEventListener('resize', onChange)
@@ -107,8 +108,8 @@ export function ComposerDock() {
 /** A window's name: its subject, else what kind of message it is. */
 function draftTitle(draft: { subject: string; mode: string } | undefined): string {
   if (draft?.subject.trim()) return draft.subject.trim()
-  if (!draft || draft.mode === 'new') return 'New message'
-  return draft.mode.startsWith('forward') ? 'Forward' : 'Reply'
+  if (!draft || draft.mode === 'new') return i18n.t('mail.web.compose.newMessage')
+  return draft.mode.startsWith('forward') ? i18n.t('mail.web.compose.forwardTitle') : i18n.t('mail.web.compose.replyTitle')
 }
 
 function DockWindowFrame({
@@ -125,6 +126,7 @@ function DockWindowFrame({
   store: ComposerDockStore
   autoFocus: boolean
 }) {
+  const { t } = useTranslation()
   const { draftId, state, openedAt, animate } = entry
   const full = state === 'full'
   const title = draftTitle(useDraft(draftId).data)
@@ -202,7 +204,7 @@ function DockWindowFrame({
       role="dialog"
       // a window sits beside the page (the page keeps its keys); full screen is modal
       aria-modal={full}
-      aria-label={`Draft: ${title}`}
+      aria-label={t('mail.web.common.draftAria', { title })}
       hidden={!visible}
       inert={behindModal}
       data-slot="composer-window"
@@ -234,18 +236,19 @@ function DockWindowFrame({
             <Tip
               label={
                 <span className="flex items-center gap-2">
-                  Minimize <ShortcutKeys keys="Escape" />
+                  {t('mail.web.composerDock.minimize')} <ShortcutKeys keys="Escape" />
                 </span>
               }
             >
-              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Minimize" onClick={() => store.minimize(draftId)}>
+              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('mail.web.composerDock.minimize')} onClick={() => store.minimize(draftId)}>
                 <Minus />
               </Button>
             </Tip>
             <Tip
               label={
                 <span className="flex items-center gap-2">
-                  {full ? 'Exit full screen' : 'Full screen'} <ShortcutKeys keys="Mod+Shift+E" />
+                  {full ? t('mail.web.composerDock.exitFullScreen') : t('mail.web.composerDock.fullScreen')}{' '}
+                  <ShortcutKeys keys="Mod+Shift+E" />
                 </span>
               }
             >
@@ -253,7 +256,7 @@ function DockWindowFrame({
                 variant="ghost"
                 size="icon-sm"
                 className="text-muted-foreground max-[899px]:hidden"
-                aria-label={full ? 'Exit full screen' : 'Full screen'}
+                aria-label={full ? t('mail.web.composerDock.exitFullScreen') : t('mail.web.composerDock.fullScreen')}
                 onClick={() => (full ? store.open(draftId) : store.expand(draftId))}
               >
                 {full ? <Minimize /> : <Maximize4 />}
@@ -268,20 +271,27 @@ function DockWindowFrame({
 
 /** A minimized window: its subject; a click opens it again. No motion (pills come and go often). */
 function DockPill({ draftId, onOpen, onClose }: { draftId: string; onOpen: () => void; onClose: () => void }) {
+  const { t } = useTranslation()
   const title = draftTitle(useDraft(draftId).data)
   return (
     <div data-slot="composer-pill" className="pointer-events-auto flex h-9 max-w-60 min-w-36 items-center rounded-lg border bg-popover text-[0.8125rem] text-popover-foreground shadow-lg">
       <button
         type="button"
         className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-l-lg pr-1 pl-3 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50"
-        aria-label={`Open draft: ${title}`}
+        aria-label={t('mail.web.composerDock.openDraft', { title })}
         onClick={onOpen}
       >
         <Edit className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 truncate font-medium">{title}</span>
       </button>
-      <Tip label="Close (the draft is kept)">
-        <Button variant="ghost" size="icon-xs" className="mr-1 text-muted-foreground" aria-label={`Close draft: ${title}`} onClick={onClose}>
+      <Tip label={t('mail.web.compose.closeKept')}>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="mr-1 text-muted-foreground"
+          aria-label={t('mail.web.composerDock.closeDraft', { title })}
+          onClick={onClose}
+        >
           <X />
         </Button>
       </Tip>
@@ -291,11 +301,12 @@ function DockPill({ draftId, onOpen, onClose }: { draftId: string; onOpen: () =>
 
 /** The dock crashed: the page keeps working; the drafts are on the server. */
 export function ComposerDockError() {
+  const { t } = useTranslation()
   return (
     <div role="alert" className="fixed right-4 bottom-4 z-40 flex items-center gap-3 rounded-lg border bg-popover py-2 pr-2 pl-4 text-[0.8125rem] text-popover-foreground shadow-lg">
-      The mail composer stopped working. Your drafts are saved.
+      {t('mail.web.composerDock.error')}
       <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
-        Reload
+        {t('mail.web.composerDock.reload')}
       </Button>
     </div>
   )

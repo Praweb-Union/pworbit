@@ -33,6 +33,7 @@ import {
   type Glyph,
 } from '../../data/tasks-filter'
 import { useTheme } from '../../theme'
+import { useTranslation } from '../../i18n'
 import { Avatar, Icon, PickerSheet, PriorityIcon, StatusIcon, Text, type PickerOption } from '../../ui'
 
 /**
@@ -82,6 +83,7 @@ export function FilterBar({
   adding: boolean
   onAddingChange: (adding: boolean) => void
 }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const [editor, setEditor] = useState<Editor | null>(null)
   // the header's Filter button opens the field list
@@ -145,7 +147,7 @@ export function FilterBar({
   let sheet: { title: string; options: PickerOption[]; onSelect: (key: string) => void } | null = null
   if (editor?.kind === 'fields') {
     sheet = {
-      title: 'Filter by',
+      title: t('tasks.mobile.filterBy'),
       options: filterTargets(options).map((target) => {
         const meta = conditionMeta(target, options)
         return { key: targetKey(target), label: meta.label, leading: <Icon name={meta.icon} size={14} color={colors.mutedForeground} /> }
@@ -186,9 +188,9 @@ export function FilterBar({
         options: [
           ...presets.map((preset) => ({ key: preset.label, label: preset.label, selected: sameValue(preset.value, draft.value) })),
           ...(draft.field === 'due_date'
-            ? [{ key: 'is_empty', label: 'No due date' }, { key: 'is_not_empty', label: 'Has a due date' }]
+            ? [{ key: 'is_empty', label: t('tasks.mobile.noDueDate') }, { key: 'is_not_empty', label: t('tasks.mobile.hasDueDate') }]
             : meta.operators.includes('is_empty')
-              ? [{ key: 'is_empty', label: 'No date' }, { key: 'is_not_empty', label: 'Has a date' }]
+              ? [{ key: 'is_empty', label: t('tasks.mobile.noDate') }, { key: 'is_not_empty', label: t('tasks.mobile.hasDate') }]
               : []),
         ],
         onSelect: (key) => {
@@ -220,7 +222,7 @@ export function FilterBar({
   return (
     <>
       {visible ? (
-        <View accessibilityRole="toolbar" accessibilityLabel="Filters" className="min-h-10 flex-row flex-wrap items-center gap-1.5 border-b border-border bg-background px-2 py-1.5">
+        <View accessibilityRole="toolbar" accessibilityLabel={t('tasks.mobile.filters')} className="min-h-10 flex-row flex-wrap items-center gap-1.5 border-b border-border bg-background px-2 py-1.5">
           {presetLabel ? (
             <View className="h-7 flex-row items-center gap-1.5 rounded-md border border-primary/25 bg-primary/10 px-2">
               <Icon name="lock" size={12} color={colors.primary} />
@@ -241,12 +243,12 @@ export function FilterBar({
           ) : (
             <View className="h-7 flex-row items-center gap-1.5 rounded-md border border-border bg-background px-2.5 dark:border-input dark:bg-input/30">
               <Icon name="subIssue" size={14} color={colors.mutedForeground} />
-              <Text className="text-[12px] leading-[16px]">{`Advanced filter · ${count} ${count === 1 ? 'condition' : 'conditions'}`}</Text>
+              <Text className="text-[12px] leading-[16px]">{count === 1 ? t('tasks.mobile.advancedFilterOne', { count }) : t('tasks.mobile.advancedFilterMany', { count })}</Text>
             </View>
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add filter"
+            accessibilityLabel={t('tasks.mobile.addFilter')}
             disabled={full}
             onPress={() => setEditor({ kind: 'fields' })}
             hitSlop={8}
@@ -257,7 +259,7 @@ export function FilterBar({
           {count > 0 ? (
             <View className="ml-auto flex-row items-center">
               <Pressable accessibilityRole="button" onPress={() => onChange({ op: 'and', children: [] })} className="h-7 justify-center rounded-md px-2.5 active:bg-muted">
-                <Text className="font-noto-medium text-[12.8px] leading-[18px] text-muted-foreground">Clear all</Text>
+                <Text className="font-noto-medium text-[12.8px] leading-[18px] text-muted-foreground">{t('tasks.mobile.clearAll')}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -270,6 +272,7 @@ export function FilterBar({
 
 /** `Field · operator · values ×` as one bordered pill, its parts split by a hairline. */
 function ConditionChip({ condition, options, onOperator, onValues, onRemove }: { condition: Condition; options: FilterOptions; onOperator: () => void; onValues: () => void; onRemove: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const meta = conditionMeta(condition, options)
   const count = meta.kind === 'list' || meta.kind === 'task' ? listValue(condition).length : 1
@@ -286,11 +289,11 @@ function ConditionChip({ condition, options, onOperator, onValues, onRemove }: {
         <Icon name={meta.icon} size={14} color={colors.mutedForeground} />
         <Text className="text-[12px] leading-[16px] text-muted-foreground">{meta.label}</Text>
       </Segment>
-      <Segment onPress={editable && meta.operators.length > 1 ? onOperator : undefined} label={`${meta.label} operator: ${operatorText}`}>
+      <Segment onPress={editable && meta.operators.length > 1 ? onOperator : undefined} label={t('tasks.mobile.conditionOperator', { label: meta.label, operator: operatorText })}>
         <Text className="text-[12px] leading-[16px] text-muted-foreground">{operatorText}</Text>
       </Segment>
       {operatorNeedsValue(condition.operator) ? (
-        <Segment onPress={valuesEditable ? onValues : undefined} label={`${meta.label} values: ${summary || 'none'}`} shrink>
+        <Segment onPress={valuesEditable ? onValues : undefined} label={t('tasks.mobile.conditionValues', { label: meta.label, value: summary || t('tasks.mobile.none') })} shrink>
           {glyphs.length > 0 ? (
             <View className="flex-row items-center gap-0.5">
               {glyphs.map((option) => (
@@ -300,11 +303,11 @@ function ConditionChip({ condition, options, onOperator, onValues, onRemove }: {
             </View>
           ) : null}
           <Text numberOfLines={1} className="shrink font-noto-medium text-[12px] leading-[16px]">
-            {summary || 'Choose…'}
+            {summary || t('tasks.mobile.choose')}
           </Text>
         </Segment>
       ) : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${meta.label.toLowerCase()} filter`} onPress={onRemove} className="w-6 items-center justify-center border-l border-border active:bg-muted">
+      <Pressable accessibilityRole="button" accessibilityLabel={t('tasks.mobile.removeFilter', { label: meta.label.toLowerCase() })} onPress={onRemove} className="w-6 items-center justify-center border-l border-border active:bg-muted">
         <Icon name="x" size={12} color={colors.mutedForeground} />
       </Pressable>
     </View>

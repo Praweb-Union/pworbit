@@ -4,6 +4,7 @@ import type { Conversation } from '@/features/chat/api/types'
 import { dmPeerIds, isSelfDm } from '@/features/chat/lib/sidebar'
 import { presenceOf, usePresence } from '@/features/realtime/presence'
 import type { User } from '@/features/workspaces/models'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * The glyph of a conversation: `#` or a lock for a channel, the other person's avatar with presence for a 1:1 DM (your
@@ -25,13 +26,14 @@ export function ConversationIcon({
   group?: 'stack' | 'count'
   filled?: boolean
 }) {
+  const { t } = useTranslation()
   const presence = usePresence()
   if (conversation.kind !== 'dm') {
     const Icon = conversation.kind === 'private' ? Lock : Hashtag
     return (
       <span data-slot="conversation-icon" className="flex shrink-0 items-center justify-center text-muted-foreground" style={{ width: size, height: size }}>
         <Icon size={Math.round(size * 0.9)} weight={filled ? 'Filled' : 'Outline'} aria-hidden="true" />
-        {conversation.kind === 'private' ? <span className="sr-only">Private channel</span> : null}
+        {conversation.kind === 'private' ? <span className="sr-only">{t('chat.sidebar.privateChannel')}</span> : null}
       </span>
     )
   }

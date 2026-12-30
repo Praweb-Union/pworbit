@@ -15,6 +15,7 @@ import { FlatList, Image, Pressable, View } from 'react-native'
 import { withPageRelations, type ViewRequest } from '../../data/database-rows'
 import { useServerImage } from '../../hooks/chat'
 import { loadNext, useRowPages } from '../../hooks/database'
+import { useTranslation } from '../../i18n'
 import { useOrbit } from '../../orbit-context'
 import { Text } from '../../ui'
 import { CellValue, PageLoader, RowTitle } from './cells'
@@ -33,6 +34,7 @@ export function Gallery({ databaseId, database, config, request, pins, created, 
   refresh: ReactElement
 }) {
   const { workspaceId } = useOrbit()
+  const { t } = useTranslation()
   const pages = useRowPages(databaseId, { ...request, limit: PAGE_ROWS }, database.properties)
   const rows = windowRows(rowWindow(pages.data, pages.rows, pins, created, PAGE_ROWS))
   const ctx = withPageRelations(viewCtx, pages.data)
@@ -60,7 +62,7 @@ export function Gallery({ databaseId, database, config, request, pins, created, 
         <View className={columns > 1 ? 'w-[48.5%] mt-2.5' : 'mx-3 mt-2.5'}>
           <Pressable
             accessibilityRole="link"
-            accessibilityLabel={item.title || 'Untitled'}
+            accessibilityLabel={item.title || t('tasks.mobileDb.untitled')}
             onPress={() => router.push(`/docs/${item.id}`)}
             className="overflow-hidden rounded-md border border-border bg-card active:bg-muted"
           >

@@ -14,8 +14,8 @@ import { useDeleteStorageFile, useRemoveWorkspaceBucket, useSaveWorkspaceBucket,
 import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { formatBytes } from '@/lib/formatBytes'
+import { useTranslation } from '@/lib/i18n'
 
-const TITLE = 'Own bucket'
 
 function problemText(error: unknown, fallback: string) {
   return error instanceof ApiProblem ? error.detail : fallback
@@ -35,12 +35,13 @@ export function FileStoragePage() {
 
 /** The workspace's own S3 bucket for its files, instead of the installation's storage. */
 function BucketSettings({ workspaceId }: { workspaceId: string }) {
+  const { t } = useTranslation()
   const bucket = useWorkspaceBucket(workspaceId, true)
   // The move that the admin started here, kept outside the form because a save remounts it. The form says when the
   // move is done, even if it was too quick to show any progress.
   const [started, setStarted] = useState<'save' | 'remove' | null>(null)
-  if (bucket.isPending) return <SettingsCard title={TITLE}><p><LoadingText>Loading settings…</LoadingText></p></SettingsCard>
-  if (bucket.isError) return <SettingsCard title={TITLE}><p role="alert">Settings could not be loaded. <Button variant="ghost" onClick={() => void bucket.refetch()}>Retry</Button></p></SettingsCard>
+  if (bucket.isPending) return <SettingsCard title={t('settings.webIntegrations.fileStorage.title')}><p><LoadingText>{t('settings.webIntegrations.fileStorage.loadingSettings')}</LoadingText></p></SettingsCard>
+  if (bucket.isError) return <SettingsCard title={t('settings.webIntegrations.fileStorage.title')}><p role="alert">{t('settings.webIntegrations.fileStorage.settingsLoadError')} <Button variant="ghost" onClick={() => void bucket.refetch()}>{t('common.retry')}</Button></p></SettingsCard>
   // Remount on save so the form shows what the server stored.
   return <BucketForm key={JSON.stringify(bucket.data.s3)} workspaceId={workspaceId} bucket={bucket.data} started={started} onStart={setStarted} />
 }
@@ -51,54 +52,56 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
   started: 'save' | 'remove' | null
   onStart: (move: 'save' | 'remove') => void
 }) {
+  const { t } = useTranslation()
   const save = useSaveWorkspaceBucket(workspaceId)
   const remove = useRemoveWorkspaceBucket(workspaceId)
 
   async function removeBucket() {
     const confirmed = await confirmAction({
-      title: 'Remove the bucket?',
-      description: "New files go to Orbit's storage. Files in the bucket move back and are deleted from it.",
-      confirmLabel: 'Remove',
+      title: t('settings.webIntegrations.fileStorage.removeConfirm.title'),
+      description: t('settings.webIntegrations.fileStorage.removeConfirm.description'),
+      confirmLabel: t('settings.webIntegrations.fileStorage.removeConfirm.confirm'),
       danger: true,
     })
     if (!confirmed) return
     remove.mutate(undefined, {
       onSuccess: () => {
-        toast("Files move back to Orbit's storage")
+        toast(t('settings.webIntegrations.fileStorage.removeSuccess'))
         onStart('remove')
       },
-      onError: (error) => toast.error(problemText(error, 'The bucket could not be removed.')),
+      onError: (error) => toast.error(problemText(error, t('settings.webIntegrations.fileStorage.removeError'))),
     })
   }
 
-  const count = `${bucket.files_to_move} ${bucket.files_to_move === 1 ? 'file' : 'files'}`
+  const filesLabel = bucket.files_to_move === 1 ? t('settings.webIntegrations.fileStorage.file') : t('settings.webIntegrations.fileStorage.files')
+  const count = `${bucket.files_to_move} ${filesLabel}`
   const moving = bucket.checking
-    ? 'Checking which files to move…'
+    ? t('settings.webIntegrations.fileStorage.checking')
     : bucket.files_to_move > 0
-      ? (bucket.removing ? `${count} left to move back to Orbit's storage.` : `${count} left to move to your bucket.`)
+      ? (bucket.removing ? t('settings.webIntegrations.fileStorage.leftRemove', { count }) : t('settings.webIntegrations.fileStorage.leftMove', { count }))
       : null
   const moved = started && !moving && !bucket.removing && !bucket.move_error
-    ? (started === 'remove' ? "Done. All files are back in Orbit's storage." : 'Done. All files are in your bucket.')
+    ? (started === 'remove' ? t('settings.webIntegrations.fileStorage.movedRemove') : t('settings.webIntegrations.fileStorage.movedSave'))
     : null
   return (
     <S3BucketForm
       s3={bucket.s3 ?? null}
-      title={TITLE}
-      description="Keep this workspace's files in your own S3-compatible bucket (AWS S3, Cloudflare R2, …) instead of Orbit's storage. After you save, new files go to the bucket and existing files move there in the background. Orbit writes, reads and deletes a test file before it saves. The endpoint must be an https URL on the public internet."
+      title={t('settings.webIntegrations.fileStorage.title')}
+      description={t('settings.webIntegrations.fileStorage.description')}
       endpointPlaceholder="https://s3.eu-central-1.amazonaws.com"
       saving={save.isPending}
       removing={remove.isPending}
       onSave={(body) => save.mutate(body, {
         onSuccess: () => {
-          toast('Bucket saved')
+          toast(t('settings.webIntegrations.fileStorage.savedToast'))
           onStart('save')
         },
-        onError: (error) => toast.error(problemText(error, 'The bucket could not be saved.')),
+        onError: (error) => toast.error(problemText(error, t('settings.webIntegrations.fileStorage.saveError'))),
       })}
       onRemove={bucket.s3 && !bucket.removing ? () => void removeBucket() : undefined}
     >
       <div className="mt-4 flex flex-col gap-1 text-xs text-muted-foreground empty:hidden">
-        {bucket.removing ? <span>Removing: files move back to Orbit's storage. Save the bucket again to keep using it.</span> : null}
+        {bucket.removing ? <span>{t('settings.webIntegrations.fileStorage.removingNote')}</span> : null}
         {moving ? (
           <span role="status" className="flex items-center gap-1.5">
             {/* The spinner stops when moving failed; Orbit only tries again later. */}
@@ -107,7 +110,7 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
           </span>
         ) : null}
         {moved ? <span role="status">{moved}</span> : null}
-        {bucket.move_error ? <span role="alert" className="text-destructive">Moving files stopped: {bucket.move_error} Orbit tries again every ten minutes.</span> : null}
+        {bucket.move_error ? <span role="alert" className="text-destructive">{t('settings.webIntegrations.fileStorage.moveError', { error: bucket.move_error })}</span> : null}
       </div>
     </S3BucketForm>
   )
@@ -116,6 +119,7 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
 /** How much of its storage quota the workspace uses. Every member sees it; admins also see (and can delete) the
     largest files. */
 function StorageCard({ workspaceId }: { workspaceId: string }) {
+  const { t } = useTranslation()
   const [offset, setOffset] = useState(0)
   const storage = useWorkspaceStorage(workspaceId, offset)
   const files = storage.data?.largest_files ?? []
@@ -129,31 +133,31 @@ function StorageCard({ workspaceId }: { workspaceId: string }) {
 
   async function remove(file: StorageFile) {
     const { name } = storageFileLabel(file)
-    if (!await confirmAction({ title: `Delete ${name}?`, description: 'It frees its storage at once. Tasks, pages and messages that use it show “Deleted file” instead. You cannot undo this.', confirmLabel: 'Delete', danger: true })) return
-    deleteFile.mutate(file.id, { onError: () => toast.error('The file could not be deleted.') })
+    if (!await confirmAction({ title: t('settings.webIntegrations.fileStorage.deleteConfirm.title', { name }), description: t('settings.webIntegrations.fileStorage.deleteConfirm.description'), confirmLabel: t('settings.webIntegrations.fileStorage.deleteConfirm.confirm'), danger: true })) return
+    deleteFile.mutate(file.id, { onError: () => toast.error(t('settings.webIntegrations.fileStorage.deleteError')) })
   }
 
   return (
     <SettingsCard
-      title="Usage"
-      description="Files, emoji and stickers of this workspace. A file attached more than once counts once; a deleted file stops counting about a day after the trash is emptied."
+      title={t('settings.webIntegrations.fileStorage.usage.title')}
+      description={t('settings.webIntegrations.fileStorage.usage.description')}
     >
-      {storage.isPending ? <p className="text-[0.8125rem] text-muted-foreground"><LoadingText>Loading storage…</LoadingText></p> : null}
-      {storage.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">Storage use could not be loaded.</p> : null}
+      {storage.isPending ? <p className="text-[0.8125rem] text-muted-foreground"><LoadingText>{t('settings.webIntegrations.fileStorage.usage.loading')}</LoadingText></p> : null}
+      {storage.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">{t('settings.webIntegrations.fileStorage.usage.loadError')}</p> : null}
       {storage.data ? (
         <Progress
           value={quota ? percent : null}
           className={cn('gap-2', !quota && '[&_[data-slot=progress-track]]:hidden', percent >= 90 && '[&_[data-slot=progress-indicator]]:bg-destructive')}
         >
-          <ProgressLabel className="text-[0.8125rem] text-foreground">Used</ProgressLabel>
+          <ProgressLabel className="text-[0.8125rem] text-foreground">{t('settings.webIntegrations.fileStorage.usage.used')}</ProgressLabel>
           <span className="ml-auto text-[0.8125rem] text-muted-foreground tabular-nums">
-            {quota ? `${formatBytes(used)} of ${formatBytes(quota)}` : `${formatBytes(used)} · no limit`}
+            {quota ? t('settings.webIntegrations.fileStorage.usage.ofQuota', { used: formatBytes(used), quota: formatBytes(quota) }) : t('settings.webIntegrations.fileStorage.usage.noLimit', { used: formatBytes(used) })}
           </span>
         </Progress>
       ) : null}
       {storage.data?.largest_files.length ? (
         <div className="mt-5 flex flex-col gap-2">
-          <h3 className="text-[0.8125rem] font-medium text-foreground">Largest files</h3>
+          <h3 className="text-[0.8125rem] font-medium text-foreground">{t('settings.webIntegrations.fileStorage.usage.largestFiles')}</h3>
           <ul className="flex flex-col divide-y rounded-lg border">
             {storage.data.largest_files.map((file) => {
               const { name, where } = storageFileLabel(file)
@@ -165,7 +169,7 @@ function StorageCard({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <span className="shrink-0 text-[0.8125rem] text-muted-foreground tabular-nums">{formatBytes(file.byte_size)}</span>
                   {canDeleteStorageFile(file) ? (
-                    <Button variant="ghost" size="sm" aria-label={`Delete ${name}`} disabled={deleteFile.isPending} onClick={() => void remove(file)}>Delete</Button>
+                    <Button variant="ghost" size="sm" aria-label={t('settings.webIntegrations.fileStorage.usage.deleteAria', { name })} disabled={deleteFile.isPending} onClick={() => void remove(file)}>{t('settings.webIntegrations.fileStorage.usage.delete')}</Button>
                   ) : null}
                 </li>
               )
@@ -174,8 +178,8 @@ function StorageCard({ workspaceId }: { workspaceId: string }) {
           {page.previous !== null || page.next !== null ? (
             <div className="flex items-center gap-2">
               <span className="mr-auto text-xs text-muted-foreground tabular-nums">{page.label}</span>
-              <Button variant="outline" size="sm" disabled={page.previous === null || storage.isFetching} onClick={() => page.previous !== null && setOffset(page.previous)}>Previous</Button>
-              <Button variant="outline" size="sm" disabled={page.next === null || storage.isFetching} onClick={() => page.next !== null && setOffset(page.next)}>Next</Button>
+              <Button variant="outline" size="sm" disabled={page.previous === null || storage.isFetching} onClick={() => page.previous !== null && setOffset(page.previous)}>{t('settings.webIntegrations.fileStorage.usage.previous')}</Button>
+              <Button variant="outline" size="sm" disabled={page.next === null || storage.isFetching} onClick={() => page.next !== null && setOffset(page.next)}>{t('settings.webIntegrations.fileStorage.usage.next')}</Button>
             </div>
           ) : null}
         </div>

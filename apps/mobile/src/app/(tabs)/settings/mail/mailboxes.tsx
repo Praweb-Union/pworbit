@@ -9,9 +9,10 @@ import { MailboxForm } from '../../../../components/settings/mail/MailboxForm'
 import { MailManagerPage } from '../../../../components/settings/mail/MailboxManagersOnly'
 import { Badge, Note, RowIcon, SettingsCard, SettingsRow } from '../../../../components/settings/Shell'
 import { mailSettingsKeys, type MailDomain, type MailMailbox } from '../../../../data/mail-mailboxes-api'
-import { count, mailProblem } from '../../../../data/mail-settings'
+import { mailProblem } from '../../../../data/mail-settings'
 import type { MemberRecord } from '../../../../data/orbit'
 import { useMailboxList, useMailDomainList } from '../../../../hooks/mail-mailboxes'
+import { useTranslation } from '../../../../i18n'
 import { useOrbit } from '../../../../orbit-context'
 import { useMembers } from '../../../../queries'
 import { Button, EmptyState, Text } from '../../../../ui'
@@ -20,17 +21,19 @@ const DOMAINS = '/settings/mail/domains'
 
 /** The web's Settings → Mail → Mailboxes: personal and shared, their addresses and members; one for each member at once. */
 export default function MailMailboxesScreen() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { workspaceId } = useOrbit()
   const refresh = () => Promise.all([mailSettingsKeys.mailboxes(workspaceId), mailSettingsKeys.domains(workspaceId)].map((queryKey) => queryClient.refetchQueries({ queryKey })))
   return (
-    <MailManagerPage title="Mailboxes" onRefresh={refresh}>
+    <MailManagerPage title={t('mail.mobileSettings.mailboxes.title')} onRefresh={refresh}>
       <MailMailboxes />
     </MailManagerPage>
   )
 }
 
 function MailMailboxes() {
+  const { t } = useTranslation()
   const mailboxes = useMailboxList()
   const domains = useMailDomainList()
   const members = useMembers()
@@ -41,20 +44,20 @@ function MailMailboxes() {
 
   if (mailboxes.isPending || domains.isPending) {
     return (
-      <SettingsCard title="Mailboxes">
-        <Note loading>Loading mailboxes…</Note>
+      <SettingsCard title={t('mail.mobileSettings.mailboxes.title')}>
+        <Note loading>{t('mail.mobileSettings.mailboxes.loading')}</Note>
       </SettingsCard>
     )
   }
   if (mailboxes.isError || domains.isError) {
     return (
-      <SettingsCard title="Mailboxes">
+      <SettingsCard title={t('mail.mobileSettings.mailboxes.title')}>
         <View className="flex-row items-center gap-2">
           <View className="min-w-0 flex-1">
-            <Note error>{mailProblem(mailboxes.error ?? domains.error, 'Mailboxes could not be loaded.')}</Note>
+            <Note error>{mailProblem(mailboxes.error ?? domains.error, t('mail.mobileSettings.mailboxes.loadFailed'))}</Note>
           </View>
           <Button
-            label="Retry"
+            label={t('mail.mobileSettings.common.retry')}
             variant="ghost"
             onPress={() => {
               void mailboxes.refetch()
@@ -66,7 +69,7 @@ function MailMailboxes() {
     )
   }
   if (domains.data.length === 0) {
-    return <EmptyState icon="directInbox" title="Add a domain first" description="A mailbox has an address on one of the workspace's mail domains." action={<Button label="Go to domains" onPress={() => router.push(DOMAINS)} />} />
+    return <EmptyState icon="directInbox" title={t('mail.mobileSettings.mailboxes.emptyTitle')} description={t('mail.mobileSettings.mailboxes.emptyDescription')} action={<Button label={t('mail.mobileSettings.mailboxes.goToDomains')} onPress={() => router.push(DOMAINS)} />} />
   }
 
   // a member who is suspended in the workspace gets no new mailbox
@@ -78,12 +81,12 @@ function MailMailboxes() {
   return (
     <>
       <SettingsCard
-        title="Mailboxes"
-        description="A personal mailbox belongs to one member. The members of a shared mailbox read it together."
+        title={t('mail.mobileSettings.mailboxes.title')}
+        description={t('mail.mobileSettings.mailboxes.description')}
         actions={
           <>
-            <Button label="Create a mailbox for each member" variant="outline" disabled={owners.length === 0} onPress={() => setDialog('bulk')} />
-            <Button label="New mailbox" onPress={() => setDialog('create')} />
+            <Button label={t('mail.mobileSettings.mailboxes.createForEach')} variant="outline" disabled={owners.length === 0} onPress={() => setDialog('bulk')} />
+            <Button label={t('mail.mobileSettings.mailboxes.newMailbox')} onPress={() => setDialog('create')} />
           </>
         }
         flush
@@ -95,7 +98,7 @@ function MailMailboxes() {
         ) : null}
         {sorted.length === 0 ? (
           <SettingsRow first={!notice}>
-            <Note>No mailboxes yet.</Note>
+            <Note>{t('mail.mobileSettings.mailboxes.empty')}</Note>
           </SettingsRow>
         ) : null}
         {sorted.map((mailbox, index) => (
@@ -117,7 +120,7 @@ function MailMailboxes() {
           owners={owners}
           onClose={() => setDialog(null)}
           onCreated={(mailbox) => {
-            setNotice(`${mailbox.addresses[0]?.address ?? mailbox.name} created`)
+            setNotice(t('mail.mobileSettings.mailboxes.created', { address: mailbox.addresses[0]?.address ?? mailbox.name }))
             setDialog(null)
           }}
         />
@@ -128,11 +131,12 @@ function MailMailboxes() {
 }
 
 function MailboxRow({ mailbox, first, domains, members, open, onToggle }: { mailbox: MailMailbox; first: boolean; domains: MailDomain[]; members: MemberRecord[]; open: boolean; onToggle: () => void }) {
+  const { t } = useTranslation()
   const primary = mailbox.addresses.find((address) => address.kind === 'primary') ?? mailbox.addresses[0]
   const aliases = mailbox.addresses.length - 1
   const ownerLeft = mailbox.kind === 'personal' && !mailbox.owner_membership_id
   const owner = members.find((member) => member.id === mailbox.owner_membership_id)
-  const who = mailbox.kind === 'personal' ? (ownerLeft ? 'Owner left' : (owner?.display_name ?? 'Personal')) : count(mailbox.member_ids.length, 'member', 'members')
+  const who = mailbox.kind === 'personal' ? (ownerLeft ? t('mail.mobileSettings.mailboxes.ownerLeft') : (owner?.display_name ?? t('mail.mobileSettings.mailboxes.personal'))) : t('mail.mobileSettings.mailboxes.memberCount', { count: mailbox.member_ids.length })
   const catchAll = domains.filter((domain) => domain.catch_all_mailbox_id === mailbox.id)
   return (
     <View className={first ? '' : 'border-t border-border'}>
@@ -143,26 +147,26 @@ function MailboxRow({ mailbox, first, domains, members, open, onToggle }: { mail
             {mailbox.name}
           </Text>
           <View className="flex-row flex-wrap items-center gap-1.5">
-            <Badge label={mailbox.kind === 'personal' ? 'Personal' : 'Shared'} tone="outline" />
-            {mailbox.status === 'suspended' ? <Badge label="Suspended" tone="destructive" /> : null}
+            <Badge label={mailbox.kind === 'personal' ? t('mail.mobileSettings.mailboxes.personal') : t('mail.mobileSettings.mailboxes.shared')} tone="outline" />
+            {mailbox.status === 'suspended' ? <Badge label={t('mail.mobileSettings.mailboxes.suspended')} tone="destructive" /> : null}
             {catchAll.map((domain) => (
               <Pressable
                 key={domain.id}
                 accessibilityRole="link"
-                accessibilityLabel={`Catch-all · ${domain.name}`}
-                accessibilityHint={`Gets mail for addresses of ${domain.name} that no mailbox has. Change it in Domains.`}
+                accessibilityLabel={t('mail.mobileSettings.mailboxes.catchAllLabel', { domain: domain.name })}
+                accessibilityHint={t('mail.mobileSettings.mailboxes.catchAllHint', { domain: domain.name })}
                 onPress={() => router.push(DOMAINS)}
                 className="max-w-full"
               >
-                <Badge label={`Catch-all · ${domain.name}`} tone="secondary" />
+                <Badge label={t('mail.mobileSettings.mailboxes.catchAllLabel', { domain: domain.name })} tone="secondary" />
               </Pressable>
             ))}
           </View>
           <Text numberOfLines={1} className="text-[12px] text-muted-foreground">
-            {`${primary?.address ?? 'No address'} · ${who}${aliases > 0 ? ` · ${count(aliases, 'alias', 'aliases')}` : ''}`}
+            {`${primary?.address ?? t('mail.mobileSettings.mailboxes.noAddress')} · ${who}${aliases > 0 ? ` · ${t('mail.mobileSettings.mailboxes.aliasCount', { count: aliases })}` : ''}`}
           </Text>
         </View>
-        <Button label={open ? 'Close' : 'Manage'} variant="ghost" onPress={onToggle} />
+        <Button label={open ? t('mail.mobileSettings.common.close') : t('mail.mobileSettings.mailboxes.manage')} variant="ghost" onPress={onToggle} />
       </SettingsRow>
       {open ? <MailboxDetails mailbox={mailbox} domains={domains} members={members} /> : null}
     </View>

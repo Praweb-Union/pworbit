@@ -10,9 +10,11 @@ import { useSetVacation } from '@/features/mail/api/mutations'
 import { useSendPolicy, useVacation } from '@/features/mail/api/queries'
 import { problemText } from '@/features/mail/mailLib'
 import { mayChangeVacation, vacationState } from '@/features/mail/mailStatus'
+import { useTranslation } from '@/lib/i18n'
 
 /** The vacation reply of one mailbox, while it is on (§9.1 U13), with **Turn off**. */
 function VacationBanner({ mailbox, canManage, several }: { mailbox: MailMeMailbox; canManage: boolean; several: boolean }) {
+  const { t } = useTranslation()
   const vacation = useVacation(mailbox.id)
   const save = useSetVacation()
   // read when the banner shows: a reply that ends while the page is open goes with the next read
@@ -22,13 +24,20 @@ function VacationBanner({ mailbox, canManage, several }: { mailbox: MailMeMailbo
   // The owner of a personal mailbox, or a mail manager for a shared one. The server reads a personal mailbox's
   // vacation only for its owner (anyone else gets a 404), so a personal one that loaded is the viewer's own.
   const mayChange = mayChangeVacation(mailbox.kind, { owner: mailbox.kind === 'personal' && vacation.isSuccess, canManage })
-  const until = data.ends_at ? ` until ${fullDate(data.ends_at)}, ${timeOfDay(data.ends_at)}` : ''
+  const until = data.ends_at
+    ? ` ${t('mail.web.banners.vacation.until', { date: fullDate(data.ends_at), time: timeOfDay(data.ends_at) })}`
+    : ''
+  const address = mailbox.primary_address ?? mailbox.name
   return (
     <Alert data-slot="vacation-banner">
       <Sun />
-      <AlertTitle>{several ? `Vacation reply is on for ${mailbox.name}` : 'Vacation reply is on'}</AlertTitle>
+      <AlertTitle>
+        {several ? t('mail.web.banners.vacation.titleMany', { name: mailbox.name }) : t('mail.web.banners.vacation.title')}
+      </AlertTitle>
       <AlertDescription>
-        People who write to {mailbox.primary_address ?? mailbox.name} get {mailbox.kind === 'personal' ? 'your' : 'the'} automatic reply{until}.
+        {mailbox.kind === 'personal'
+          ? t('mail.web.banners.vacation.descriptionOwn', { address, until })
+          : t('mail.web.banners.vacation.descriptionOther', { address, until })}
       </AlertDescription>
       {mayChange ? (
         <AlertAction>
@@ -51,13 +60,13 @@ function VacationBanner({ mailbox, canManage, several }: { mailbox: MailMeMailbo
                   },
                 },
                 {
-                  onSuccess: () => toast('Vacation reply turned off.'),
-                  onError: (error) => toast.error(problemText(error, 'The vacation reply could not be turned off.')),
+                  onSuccess: () => toast(t('mail.web.banners.vacation.turnedOff')),
+                  onError: (error) => toast.error(problemText(error, t('mail.web.banners.vacation.turnOffFailed'))),
                 },
               )
             }
           >
-            Turn off
+            {t('mail.web.actions.turnOff')}
           </Button>
         </AlertAction>
       ) : null}
@@ -72,16 +81,17 @@ export function VacationBanners({ mailboxes, canManage }: { mailboxes: MailMeMai
 
 /** Owners and admins: the workspace's sending is paused (bounces or complaints), and why. */
 export function PausedBanner() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const policy = useSendPolicy(workspace.role === 'owner' || workspace.role === 'admin')
   if (!policy.data?.paused_at) return null
   return (
     <Alert data-slot="paused-banner" variant="destructive">
       <PauseCircle />
-      <AlertTitle>Sending is paused for this workspace</AlertTitle>
+      <AlertTitle>{t('mail.web.banners.paused.title')}</AlertTitle>
       <AlertDescription>
         {policy.data.pause_reason ? `${policy.data.pause_reason} ` : null}
-        New messages wait in the Outbox. Ask the instance admin to resume sending.
+        {t('mail.web.banners.paused.description')}
       </AlertDescription>
     </Alert>
   )

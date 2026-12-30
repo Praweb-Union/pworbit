@@ -24,6 +24,7 @@ import { ShortcutKeys } from '@/shortcuts/Shortcut'
 import { dayIn, sendLaterPresets, sendTimeLabel, SEND_LATER_HOUR, zonedDateTime, type CalendarDay } from './composeLib'
 import type { SendOptions } from './useComposerSend'
 import { useMailTimeZone } from './useMailTimeZone'
+import { useTranslation } from '@/lib/i18n'
 
 interface SendButtonProps {
   /** Why Send is off, or `null`. */
@@ -37,6 +38,7 @@ interface SendButtonProps {
 }
 
 export function SendButton({ blocked, sending, anyway, inThread, onSend }: SendButtonProps) {
+  const { t, i18n } = useTranslation()
   const timeZone = useMailTimeZone()
   const [menuOpen, setMenuOpen] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -51,7 +53,8 @@ export function SendButton({ blocked, sending, anyway, inThread, onSend }: SendB
         label={
           blocked ?? (
             <span className="flex items-center gap-2">
-              {anyway ? 'Send anyway' : 'Send'} <ShortcutKeys keys="Mod+Enter" />
+              {anyway ? t('mail.web.sendButton.sendAnyway') : t('mail.web.sendButton.send')}{' '}
+              <ShortcutKeys keys="Mod+Enter" />
             </span>
           )
         }
@@ -67,37 +70,42 @@ export function SendButton({ blocked, sending, anyway, inThread, onSend }: SendB
           onClick={() => onSend()}
         >
           {sending ? <Spinner className="size-3.5" /> : <Send />}
-          {anyway ? 'Send anyway' : 'Send'}
+          {anyway ? t('mail.web.sendButton.sendAnyway') : t('mail.web.sendButton.send')}
         </Button>
       </Tip>
       {off ? (
-        <Tip label={blocked ?? 'Sending…'}>
-          <Button aria-label="Send later" aria-disabled className="cursor-not-allowed rounded-l-none border-l border-l-primary-foreground/20 px-1.5 opacity-50 hover:translate-y-0 hover:bg-primary">
+        <Tip label={blocked ?? t('mail.web.sendButton.sending')}>
+          <Button aria-label={t('mail.web.sendButton.sendLater')} aria-disabled className="cursor-not-allowed rounded-l-none border-l border-l-primary-foreground/20 px-1.5 opacity-50 hover:translate-y-0 hover:bg-primary">
             <ChevronDown />
           </Button>
         </Tip>
       ) : (
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <Tip label="Send later">
-            <DropdownMenuTrigger render={<Button aria-label="Send later" className="rounded-l-none border-l border-l-primary-foreground/20 px-1.5" />}>
+          <Tip label={t('mail.web.sendButton.sendLater')}>
+            <DropdownMenuTrigger render={<Button aria-label={t('mail.web.sendButton.sendLater')} className="rounded-l-none border-l border-l-primary-foreground/20 px-1.5" />}>
               <ChevronDown />
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent side="top" align="start" className="w-64">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Send later</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('mail.web.sendButton.sendLater')}</DropdownMenuLabel>
               {presets.map((preset) => (
                 <DropdownMenuItem key={preset.label} onClick={() => onSend({ scheduledAt: preset.at })}>
                   <Clock className="text-muted-foreground" />
                   {preset.label}
                   <span className="ml-auto text-xs text-muted-foreground">
-                    {new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' }).format(preset.at)}
+                    {new Intl.DateTimeFormat(i18n.language?.startsWith('ru') ? 'ru-RU' : 'en-US', {
+                      timeZone,
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    }).format(preset.at)}
                   </span>
                 </DropdownMenuItem>
               ))}
               <DropdownMenuItem onClick={() => setPicking(true)}>
                 <Clock className="text-muted-foreground" />
-                Pick date and time…
+                {t('mail.web.sendButton.pickDateTime')}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             {inThread ? (
@@ -105,7 +113,7 @@ export function SendButton({ blocked, sending, anyway, inThread, onSend }: SendB
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => onSend({ archive: true })}>
                   <Send className="text-muted-foreground" />
-                  Send and archive
+                  {t('mail.web.sendButton.sendAndArchive')}
                   <DropdownMenuShortcut>
                     <ShortcutKeys keys="Mod+Shift+Enter" />
                   </DropdownMenuShortcut>
@@ -139,6 +147,7 @@ const pad = (value: number) => String(value).padStart(2, '0')
 
 /** A day and a time in the user's time zone; tomorrow at 8:00 to start with. */
 function PickDateTime({ timeZone, onPick, onCancel }: { timeZone: string; onPick: (at: Date) => void; onCancel: () => void }) {
+  const { t } = useTranslation()
   const [now] = useState(() => new Date())
   const today = dayIn(now, timeZone)
   const [day, setDay] = useState<CalendarDay>(() => dayIn(new Date(now.getTime() + 86_400_000), timeZone))
@@ -146,7 +155,11 @@ function PickDateTime({ timeZone, onPick, onCancel }: { timeZone: string; onPick
   const [time, setTime] = useState(`${pad(SEND_LATER_HOUR)}:00`)
   const at = zonedDateTime(day, time, timeZone)
   // checked against the moment the picker opened; a time that passed since is refused by the server, which says so
-  const problem = !at ? 'Enter a time.' : at.getTime() <= now.getTime() ? 'Pick a time in the future.' : null
+  const problem = !at
+    ? t('mail.web.sendButton.enterTime')
+    : at.getTime() <= now.getTime()
+      ? t('mail.web.sendButton.futureTime')
+      : null
 
   return (
     <form
@@ -168,18 +181,22 @@ function PickDateTime({ timeZone, onPick, onCancel }: { timeZone: string; onPick
       />
       <label className="flex items-center gap-2 text-[0.8125rem]">
         <Clock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="sr-only">Time</span>
+        <span className="sr-only">{t('mail.web.sendButton.time')}</span>
         <Input type="time" required value={time} onChange={(event) => setTime(event.target.value)} className="h-8 flex-1" />
       </label>
       <p className={cn('max-w-64 text-xs', problem ? 'text-destructive' : 'text-muted-foreground')} role={problem ? 'alert' : undefined}>
-        {problem ?? `Sends ${sendTimeLabel(at!, now, timeZone, true)} (${timeZone.replace(/_/g, ' ')}).`}
+        {problem ??
+          t('mail.web.sendButton.sendsAt', {
+            time: sendTimeLabel(at!, now, timeZone, true),
+            zone: timeZone.replace(/_/g, ' '),
+          })}
       </p>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          Cancel
+          {t('mail.web.common.cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={problem !== null}>
-          Schedule
+          {t('mail.web.sendButton.schedule')}
         </Button>
       </div>
     </form>

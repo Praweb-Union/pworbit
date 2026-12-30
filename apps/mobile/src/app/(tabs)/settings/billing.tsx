@@ -11,6 +11,7 @@ import { useAuthOptions } from '../../../hooks/account'
 import { useBillingLinks, useWorkspaceBilling } from '../../../hooks/workspace-settings'
 import { errorMessage } from '../../../session-context'
 import { Button, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /** Stripe confirms through its webhook a moment after checkout: look again every few seconds, for a minute. */
 const CONFIRM_POLL_MS = 3000
@@ -21,20 +22,21 @@ const CONFIRM_POLL_FOR_MS = 60_000
  * Not on iOS: App Store guideline 3.1.1 refuses purchases outside the app.
  */
 export default function BillingScreen() {
+  const { t } = useTranslation()
   const options = useAuthOptions()
   const enabled = options.data?.billing_enabled ?? false
   const query = useWorkspaceBilling()
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={() => query.refetch()}>
+    <SettingsShell title={t('settings.mobileWorkspace.settingsTitle')} nav={WORKSPACE_NAV} onRefresh={() => query.refetch()}>
       {Platform.OS === 'ios' || (options.data && !enabled) ? (
         <Redirect href="/settings" />
       ) : query.isError ? (
-        <SettingsCard title="Billing">
-          <BodyText>Billing is not available right now.</BodyText>
+        <SettingsCard title={t('settings.mobileWorkspace.billing.title')}>
+          <BodyText>{t('settings.mobileWorkspace.billing.unavailable')}</BodyText>
         </SettingsCard>
       ) : query.data === undefined ? (
-        <SettingsCard title="Billing">
-          <BodyText>Loading billing.</BodyText>
+        <SettingsCard title={t('settings.mobileWorkspace.billing.title')}>
+          <BodyText>{t('settings.mobileWorkspace.billing.loading')}</BodyText>
         </SettingsCard>
       ) : (
         <Billing billing={query.data} refetch={query.refetch} />
@@ -44,6 +46,7 @@ export default function BillingScreen() {
 }
 
 function Billing({ billing, refetch }: { billing: BillingView; refetch: () => Promise<unknown> }) {
+  const { t } = useTranslation()
   const { checkout, portal } = useBillingLinks()
   // back from Stripe Checkout: keep looking for the subscription until access arrives
   const [confirming, setConfirming] = useState(false)
@@ -77,24 +80,32 @@ function Billing({ billing, refetch }: { billing: BillingView; refetch: () => Pr
   return (
     <>
       <SettingsCard
-        title="Billing"
+        title={t('settings.mobileWorkspace.billing.title')}
         description={billingDescription(billing)}
-        actions={billing.can_manage && billing.has_customer ? <Button label="Manage billing" variant="outline" disabled={busy} onPress={() => portal.mutate(undefined, { onSuccess: (url) => void open(url) })} /> : null}
+        actions={billing.can_manage && billing.has_customer ? <Button label={t('settings.mobileWorkspace.billing.manageBilling')} variant="outline" disabled={busy} onPress={() => portal.mutate(undefined, { onSuccess: (url) => void open(url) })} /> : null}
       >
         {/* the web's `dl` at phone size: each term above its value */}
         <View className="gap-3">
-          <Term label="Plan">{planLabel(billing)}</Term>
-          <Term label="Status">{billing.status ? STATUS_LABELS[billing.status] : billing.exempt ? 'No subscription needed' : 'Not subscribed'}</Term>
-          <Term label="Access">{ACCESS_LABELS[billing.access]}</Term>
+          <Term label={t('settings.mobileWorkspace.billing.plan')}>{planLabel(billing)}</Term>
+          <Term label={t('settings.mobileWorkspace.billing.status')}>{billing.status ? STATUS_LABELS[billing.status] : billing.exempt ? t('settings.mobileWorkspace.billing.noSubscriptionNeeded') : t('settings.mobileWorkspace.billing.notSubscribed')}</Term>
+          <Term label={t('settings.mobileWorkspace.billing.access')}>{ACCESS_LABELS[billing.access]}</Term>
           {trial ? (
             <>
-              <Term label="Trial ends">{fullDate(trial.ends_at)}</Term>
-              <Term label="Trial usage">
-                {(['tasks', 'pages', 'members'] as const).map((noun) => `${trial[noun].used} of ${trial[noun].limit} ${noun}`).join('\n')}
+              <Term label={t('settings.mobileWorkspace.billing.trialEnds')}>{fullDate(trial.ends_at)}</Term>
+              <Term label={t('settings.mobileWorkspace.billing.trialUsage')}>
+                {(['tasks', 'pages', 'members'] as const)
+                  .map((noun) =>
+                    t('settings.mobileWorkspace.billing.trialUsageLine', {
+                      used: trial[noun].used,
+                      limit: trial[noun].limit,
+                      noun: t(`settings.mobileWorkspace.billing.trialNoun.${noun}`),
+                    }),
+                  )
+                  .join('\n')}
               </Term>
             </>
           ) : null}
-          {renews ? <Term label={billing.cancel_at_period_end ? 'Ends' : 'Renews'}>{renews}</Term> : null}
+          {renews ? <Term label={billing.cancel_at_period_end ? t('settings.mobileWorkspace.billing.ends') : t('settings.mobileWorkspace.billing.renews')}>{renews}</Term> : null}
         </View>
         {error ? (
           <View className="mt-3">
@@ -103,10 +114,10 @@ function Billing({ billing, refetch }: { billing: BillingView; refetch: () => Pr
         ) : null}
       </SettingsCard>
       {billing.access !== 'full' ? (
-        <SettingsCard title="Choose a plan" description={billing.can_manage ? 'You pay through Stripe. You can change or cancel the plan at any time.' : undefined}>
+        <SettingsCard title={t('settings.mobileWorkspace.billing.choosePlan')} description={billing.can_manage ? t('settings.mobileWorkspace.billing.choosePlanDescription') : undefined}>
           <PlanChooser plans={billing.plans} disabled={busy || waiting} onChoose={billing.can_manage ? choose : undefined} />
-          {billing.can_manage ? null : <BodyText className="mt-3 text-muted-foreground">Only the workspace owner can choose a plan.</BodyText>}
-          {waiting ? <Text className="mt-3 text-[12px] leading-[16px] text-muted-foreground">Waiting for Stripe to confirm the payment.</Text> : null}
+          {billing.can_manage ? null : <BodyText className="mt-3 text-muted-foreground">{t('settings.mobileWorkspace.billing.onlyOwnerCanChoose')}</BodyText>}
+          {waiting ? <Text className="mt-3 text-[12px] leading-[16px] text-muted-foreground">{t('settings.mobileWorkspace.billing.waitingForStripe')}</Text> : null}
         </SettingsCard>
       ) : null}
     </>
@@ -147,6 +158,7 @@ function PlanChooser({ plans, onChoose, disabled }: { plans: PlanView[]; onChoos
 }
 
 function PlanCard({ plan, saving, onChoose, disabled }: { plan: PlanView; saving: number | null; onChoose?: () => void; disabled: boolean }) {
+  const { t } = useTranslation()
   const price = plan.amount != null && plan.currency ? { amount: plan.amount, currency: plan.currency } : null
   return (
     <View className="gap-3 rounded-lg border border-border p-4">
@@ -154,7 +166,7 @@ function PlanCard({ plan, saving, onChoose, disabled }: { plan: PlanView; saving
         <Text className="font-noto-medium text-[14px] leading-[20px]">{planTitle(plan)}</Text>
         {saving ? (
           <View className="rounded-full bg-primary/15 px-2 py-0.5">
-            <Text className="font-noto-medium text-[12px] leading-[16px] text-primary">Save {saving}%</Text>
+            <Text className="font-noto-medium text-[12px] leading-[16px] text-primary">{t('settings.mobileWorkspace.billing.savePercent', { percent: saving })}</Text>
           </View>
         ) : null}
       </View>
@@ -162,10 +174,14 @@ function PlanCard({ plan, saving, onChoose, disabled }: { plan: PlanView; saving
         <View className="gap-1">
           <View className="flex-row items-baseline gap-1.5">
             <Text className="font-noto-semibold text-[24px] leading-[32px] tracking-tight">{money(price.amount, price.currency)}</Text>
-            {plan.interval ? <Text className="text-[12px] leading-[16px] text-muted-foreground">per workspace / {plan.interval}</Text> : null}
+            {plan.interval ? (
+              <Text className="text-[12px] leading-[16px] text-muted-foreground">
+                {t('settings.mobileWorkspace.billing.perWorkspaceInterval', { interval: t(`settings.mobileWorkspace.billing.interval.${plan.interval}`) })}
+              </Text>
+            ) : null}
           </View>
-          {plan.interval === 'year' ? <Text className="text-[12px] leading-[16px] text-muted-foreground">{money(price.amount / 12, price.currency)} / month, billed yearly</Text> : null}
-          <Text className="text-[12px] leading-[16px] text-muted-foreground">Unlimited tasks, pages and members</Text>
+          {plan.interval === 'year' ? <Text className="text-[12px] leading-[16px] text-muted-foreground">{t('settings.mobileWorkspace.billing.perMonthBilledYearly', { price: money(price.amount / 12, price.currency) })}</Text> : null}
+          <Text className="text-[12px] leading-[16px] text-muted-foreground">{t('settings.mobileWorkspace.billing.unlimited')}</Text>
         </View>
       ) : null}
       {onChoose ? <Button label={chooseLabel(plan)} block disabled={disabled} onPress={onChoose} /> : null}

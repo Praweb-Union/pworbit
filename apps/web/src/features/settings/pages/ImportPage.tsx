@@ -13,15 +13,16 @@ import { useImportPeople, useMapImportPerson } from '@/features/settings/api/imp
 import { useMembers } from '@/features/workspaces/api'
 import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 const SOURCES = [
-  { name: 'Notion', description: 'Import pages and databases into Docs.', to: '/docs/import' },
-  { name: 'Obsidian', description: 'Import a vault (.zip) into Docs.', to: '/docs/import/obsidian' },
-  { name: 'CSV', description: 'Create a Docs database from a .csv file.', to: '/docs/import/csv' },
-  { name: 'Asana', description: 'Import projects and their tasks into Tasks.', to: '/tasks-import' },
-  { name: 'Linear', description: 'Import teams and their issues into Tasks.', to: '/tasks-import/linear' },
-  { name: 'Trello', description: 'Import boards and their cards into Tasks.', to: '/tasks-import/trello' },
-  { name: 'Orbit', description: 'Import projects, pages and chats from another Orbit instance.', to: '/settings/import/orbit' },
+  { name: 'Notion', description: 'settings.webWorkspace.importPage.sources.notion', to: '/docs/import' },
+  { name: 'Obsidian', description: 'settings.webWorkspace.importPage.sources.obsidian', to: '/docs/import/obsidian' },
+  { name: 'CSV', description: 'settings.webWorkspace.importPage.sources.csv', to: '/docs/import/csv' },
+  { name: 'Asana', description: 'settings.webWorkspace.importPage.sources.asana', to: '/tasks-import' },
+  { name: 'Linear', description: 'settings.webWorkspace.importPage.sources.linear', to: '/tasks-import/linear' },
+  { name: 'Trello', description: 'settings.webWorkspace.importPage.sources.trello', to: '/tasks-import/trello' },
+  { name: 'Orbit', description: 'settings.webWorkspace.importPage.sources.orbit', to: '/settings/import/orbit' },
 ]
 
 const SOURCE_NAMES: Record<ImportSource, string> = { asana: 'Asana', linear: 'Linear', trello: 'Trello' }
@@ -29,23 +30,26 @@ const SOURCE_NAMES: Record<ImportSource, string> = { asana: 'Asana', linear: 'Li
 const UNMAPPED = 'none'
 
 function tasks(count: number) {
-  return count === 1 ? '1 task' : `${count} tasks`
+  return count === 1
+    ? i18n.t('settings.webWorkspace.importPage.tasks.one', { count })
+    : i18n.t('settings.webWorkspace.importPage.tasks.other', { count })
 }
 
 /** Where to bring data into the workspace from other tools. */
 export function ImportPage() {
+  const { t } = useTranslation()
   const canManage = useCan('members.manage')
   return (
     <>
-      <SettingsCard title="Import" flush>
+      <SettingsCard title={t('settings.webWorkspace.importPage.title')} flush>
         {SOURCES.map((source) => (
           <SettingsRow key={source.name} className="flex-nowrap">
             <RowIcon>
               <Import />
             </RowIcon>
-            <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">{source.name} <InfoTip text={source.description} /></span>
+            <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">{source.name} <InfoTip text={t(source.description)} /></span>
             <Link to={source.to} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              Import from {source.name}
+              {t('settings.webWorkspace.importPage.fromSource', { source: source.name })}
             </Link>
           </SettingsRow>
         ))}
@@ -57,6 +61,7 @@ export function ImportPage() {
 
 /** Assignees of imported tasks that no member had the email of: an admin picks the member who gets their tasks. */
 function ImportPeople() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const people = useImportPeople(workspace.id)
   const members = useMembers(workspace.id)
@@ -71,23 +76,23 @@ function ImportPeople() {
     mapPerson.mutate(
       { personId: person.id, userId },
       {
-        onError: (error) => toast.error(error instanceof ApiProblem ? error.detail : `${person.name}'s tasks could not be assigned.`),
+        onError: (error) => toast.error(error instanceof ApiProblem ? error.detail : t('settings.webWorkspace.importPage.assignFailed', { name: person.name })),
       },
     )
   }
 
   return (
     <SettingsCard
-      title="People from imports"
-      description="Assignees of imported tasks that no member had the email of. Pick a member to assign all of their tasks; the email does not need to match."
+      title={t('settings.webWorkspace.importPage.peopleTitle')}
+      description={t('settings.webWorkspace.importPage.peopleDescription')}
       flush
     >
       {items.map((person) => {
         const value = person.user_id ?? UNMAPPED
         const options = [
-          { value: UNMAPPED, label: 'Not assigned' },
+          { value: UNMAPPED, label: t('settings.webWorkspace.importPage.notAssigned') },
           ...active.map((member) => ({ value: member.id, label: member.name })),
-          ...(person.user_id && !active.some((member) => member.id === person.user_id) ? [{ value: person.user_id, label: 'Former member' }] : []),
+          ...(person.user_id && !active.some((member) => member.id === person.user_id) ? [{ value: person.user_id, label: t('settings.webWorkspace.importPage.formerMember') }] : []),
         ]
         const sending = mapPerson.isPending && mapPerson.variables?.personId === person.id
         // the pick shows at once; a job then moves the tasks, which takes a while for thousands of them
@@ -104,7 +109,9 @@ function ImportPeople() {
               {saving ? (
                 <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Spinner className="size-3" />
-                  {toMember ? 'Assigning' : 'Unassigning'} {tasks(person.task_count)}…
+                  {toMember
+                    ? t('settings.webWorkspace.importPage.assigningTasks', { tasks: tasks(person.task_count) })
+                    : t('settings.webWorkspace.importPage.unassigningTasks', { tasks: tasks(person.task_count) })}
                 </span>
               ) : (
                 <span className="truncate text-xs text-muted-foreground">
@@ -113,7 +120,7 @@ function ImportPeople() {
               )}
             </div>
             <Select items={options} value={shown} disabled={saving} onValueChange={(next) => change(person, next)}>
-              <SelectTrigger aria-label={`Member for ${person.name}`} size="sm" className="w-48 max-[899px]:w-full">
+              <SelectTrigger aria-label={t('settings.webWorkspace.importPage.memberFor', { name: person.name })} size="sm" className="w-48 max-[899px]:w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

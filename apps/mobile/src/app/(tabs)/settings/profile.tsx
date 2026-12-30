@@ -15,6 +15,7 @@ import { WorkspaceProfileCard } from '../../../components/settings/WorkspaceProf
 import { useOrbit } from '../../../orbit-context'
 import { errorMessage } from '../../../session-context'
 import { Avatar, Button, Input, Text, LabelTip } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /** The server refuses a bigger picture. */
 const MAX_PICTURE_BYTES = 512 * 1024
@@ -24,6 +25,7 @@ const BIO_COUNTER_FROM = 100
 
 /** The web's Profile page: the picture, the details other members see, the email, the password and deleting the account. */
 export default function ProfileScreen() {
+  const { t } = useTranslation()
   const { client, user, setUser, workspace } = useOrbit()
   const saved = profileFormOf(user)
   const [form, setForm] = useState<ProfileForm>(saved)
@@ -41,35 +43,35 @@ export default function ProfileScreen() {
   })
 
   return (
-    <SettingsShell title="Account settings" nav={ACCOUNT_NAV}>
-      <SettingsCard title="Profile details">
+    <SettingsShell title={t('profile.mobile.common.accountSettings')} nav={ACCOUNT_NAV}>
+      <SettingsCard title={t('profile.mobile.profile.profileDetails')}>
         <PictureField />
         <View className="mt-4 gap-4">
-          <Input label="Name" required value={form.name} onChangeText={(name) => set({ name })} autoComplete="name" />
+          <Input label={t('profile.mobile.profile.name')} required value={form.name} onChangeText={(name) => set({ name })} autoComplete="name" />
           <EmailField />
-          <Input label="Title" value={form.title} onChangeText={(title) => set({ title })} placeholder="Product designer" maxLength={100} />
-          <Input label="Pronouns" value={form.pronouns} onChangeText={(pronouns) => set({ pronouns })} placeholder="she/her" maxLength={40} />
+          <Input label={t('profile.mobile.profile.title')} value={form.title} onChangeText={(title) => set({ title })} placeholder={t('profile.mobile.profile.titlePlaceholder')} maxLength={100} />
+          <Input label={t('profile.mobile.profile.pronouns')} value={form.pronouns} onChangeText={(pronouns) => set({ pronouns })} placeholder={t('profile.mobile.profile.pronounsPlaceholder')} maxLength={40} />
           <Input
-            label="Phone number"
-            help="The people in your workspaces can see it."
+            label={t('profile.mobile.profile.phoneNumber')}
+            help={t('profile.mobile.profile.phoneHelp')}
             value={form.phone}
             onChangeText={(phone) => set({ phone })}
-            placeholder="+1 555 010 0000"
+            placeholder={t('profile.mobile.profile.phonePlaceholder')}
             keyboardType="phone-pad"
             autoComplete="tel"
-            error={phoneInvalid ? 'Use digits, spaces and + - ( ) . only.' : undefined}
+            error={phoneInvalid ? t('profile.mobile.profile.phoneInvalid') : undefined}
           />
-          <Input label="Time zone" value={form.timezone} onChangeText={(timezone) => set({ timezone })} placeholder="Europe/Budapest" autoCapitalize="none" autoCorrect={false} />
+          <Input label={t('profile.mobile.profile.timeZone')} value={form.timezone} onChangeText={(timezone) => set({ timezone })} placeholder={t('profile.mobile.profile.timeZonePlaceholder')} autoCapitalize="none" autoCorrect={false} />
           <View className="gap-1">
-            <Input label="Bio" value={form.bio} onChangeText={(bio) => set({ bio })} multiline maxLength={BIO_LIMIT} />
-            {bioLeft <= BIO_COUNTER_FROM ? <Text className="text-[12px] text-right text-muted-foreground">{`${form.bio.length} / ${BIO_LIMIT}`}</Text> : null}
+            <Input label={t('profile.mobile.profile.bio')} value={form.bio} onChangeText={(bio) => set({ bio })} multiline maxLength={BIO_LIMIT} />
+            {bioLeft <= BIO_COUNTER_FROM ? <Text className="text-[12px] text-right text-muted-foreground">{t('profile.mobile.profile.bioCounter', { count: form.bio.length, limit: BIO_LIMIT })}</Text> : null}
           </View>
         </View>
         {save.isError ? <View className="mt-3"><Note error>{errorMessage(save.error)}</Note></View> : null}
         {changes ? (
           <View className="mt-4 flex-row gap-2 justify-end">
-            <Button label="Discard" variant="outline" onPress={() => setForm(saved)} />
-            <Button label="Save" loading={save.isPending} disabled={phoneInvalid} onPress={() => save.mutate(changes)} />
+            <Button label={t('profile.mobile.profile.discard')} variant="outline" onPress={() => setForm(saved)} />
+            <Button label={t('profile.mobile.common.save')} loading={save.isPending} disabled={phoneInvalid} onPress={() => save.mutate(changes)} />
           </View>
         ) : null}
       </SettingsCard>
@@ -82,6 +84,7 @@ export default function ProfileScreen() {
 }
 
 function PictureField() {
+  const { t } = useTranslation()
   const { user } = useOrbit()
   const setPicture = useSetProfilePicture()
   const [pickError, setPickError] = useState<string | null>(null)
@@ -99,10 +102,10 @@ function PictureField() {
     <View className="items-start gap-4">
       <Avatar id={user.id} name={user.display_name} size={64} />
       <View className="min-w-0 gap-2">
-        <LabelTip label="Profile picture" text="Cropped to a square. People in your workspaces see it." />
+        <LabelTip label={t('profile.mobile.profile.profilePicture')} text={t('profile.mobile.profile.profilePictureHelp')} />
         <View className="flex-row gap-2">
-          <Button label={setPicture.isPending ? 'Saving…' : user.avatar_url ? 'Change picture' : 'Upload picture'} variant="outline" disabled={setPicture.isPending} onPress={choose} />
-          {user.avatar_url ? <Button label="Remove" variant="ghost" disabled={setPicture.isPending} onPress={() => setPicture.mutate(null)} /> : null}
+          <Button label={setPicture.isPending ? t('profile.mobile.common.saving') : user.avatar_url ? t('profile.mobile.profile.changePicture') : t('profile.mobile.profile.uploadPicture')} variant="outline" disabled={setPicture.isPending} onPress={choose} />
+          {user.avatar_url ? <Button label={t('profile.mobile.common.remove')} variant="ghost" disabled={setPicture.isPending} onPress={() => setPicture.mutate(null)} /> : null}
         </View>
         {error ? <Text className="text-[12px] leading-[16px] text-destructive">{error}</Text> : null}
       </View>
@@ -111,6 +114,7 @@ function PictureField() {
 }
 
 function PasswordCard() {
+  const { t } = useTranslation()
   const change = useChangePassword()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -136,12 +140,12 @@ function PasswordCard() {
   }
   const alert = problem ?? (change.isError ? errorMessage(change.error) : null)
   return (
-    <SettingsCard title="Password" description="Other devices will be signed out." actions={<Button label={change.isPending ? 'Changing…' : 'Change password'} variant="outline" disabled={change.isPending} onPress={submit} />}>
+    <SettingsCard title={t('profile.mobile.profile.password')} description={t('profile.mobile.profile.passwordDesc')} actions={<Button label={change.isPending ? t('profile.mobile.profile.changing') : t('profile.mobile.profile.changePassword')} variant="outline" disabled={change.isPending} onPress={submit} />}>
       <View className="gap-4">
-        <Input label="Current password" required value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password" autoCapitalize="none" />
-        <Input label="New password" required value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password" autoCapitalize="none" />
-        <Input label="Confirm new password" required value={confirm} onChangeText={setConfirm} secureTextEntry autoComplete="new-password" autoCapitalize="none" returnKeyType="done" onSubmitEditing={submit} />
-        {alert ? <Note error>{alert}</Note> : done ? <Note>Your password is changed. Your other devices are signed out.</Note> : null}
+        <Input label={t('profile.mobile.common.currentPassword')} required value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password" autoCapitalize="none" />
+        <Input label={t('profile.mobile.profile.newPassword')} required value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password" autoCapitalize="none" />
+        <Input label={t('profile.mobile.profile.confirmNewPassword')} required value={confirm} onChangeText={setConfirm} secureTextEntry autoComplete="new-password" autoCapitalize="none" returnKeyType="done" onSubmitEditing={submit} />
+        {alert ? <Note error>{alert}</Note> : done ? <Note>{t('profile.mobile.profile.passwordChanged')}</Note> : null}
       </View>
     </SettingsCard>
   )
@@ -149,6 +153,7 @@ function PasswordCard() {
 
 /** The email, read-only, with Change when the server can email the confirmation link. */
 function EmailField() {
+  const { t } = useTranslation()
   const { user } = useOrbit()
   const options = useAuthOptions()
   const [changing, setChanging] = useState(false)
@@ -156,11 +161,11 @@ function EmailField() {
   return (
     <View className="gap-2">
       <Input
-        label="Email"
+        label={t('profile.mobile.profile.email')}
         value={user.email}
         editable={false}
-        description={options.data && !emailEnabled ? 'This Orbit cannot send email, so the email cannot be changed. Ask an administrator.' : undefined}
-        accessory={emailEnabled ? <Button label="Change" variant="outline" onPress={() => setChanging(true)} /> : undefined}
+        description={options.data && !emailEnabled ? t('profile.mobile.profile.emailCannotChange') : undefined}
+        accessory={emailEnabled ? <Button label={t('profile.mobile.common.change')} variant="outline" onPress={() => setChanging(true)} /> : undefined}
       />
       <SignInMethods />
       {changing ? <EmailChangeDialog onClose={() => setChanging(false)} /> : null}
@@ -170,6 +175,7 @@ function EmailField() {
 
 /** How the account signs in; opens Security, where the methods change. */
 function SignInMethods() {
+  const { t } = useTranslation()
   const { user } = useOrbit()
   const connected = useConnectedAccounts()
   const options = useAuthOptions()
@@ -177,9 +183,9 @@ function SignInMethods() {
   if (methods.length === 0) return null
   return (
     <Text className="text-[14px] leading-[21px] text-muted-foreground">
-      {`Sign-in methods: ${methods.join(' · ')}. `}
+      {t('profile.mobile.profile.signInMethods', { methods: methods.join(' · ') })}{' '}
       <Text accessibilityRole="link" onPress={() => router.push('/settings/security')} className="font-noto-medium text-[14px] leading-[21px] text-foreground underline">
-        Manage
+        {t('profile.mobile.common.manage')}
       </Text>
     </Text>
   )
@@ -190,6 +196,7 @@ function SignInMethods() {
  * then, so the dialog ends on "Check your inbox". An account without a password confirms with its provider when asked.
  */
 function EmailChangeDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
   const { client, user } = useOrbit()
   const confirmIdentity = useConfirmIdentity()
   const [email, setEmail] = useState('')
@@ -218,28 +225,28 @@ function EmailChangeDialog({ onClose }: { onClose: () => void }) {
     return (
       <Dialog
         visible
-        title="Check your inbox"
-        description={`We sent a link to ${sentTo}. Open it within 60 minutes to finish the change. Until then, you sign in with ${user.email}.`}
+        title={t('profile.mobile.profile.checkInbox')}
+        description={t('profile.mobile.profile.checkInboxDesc', { sentTo, email: user.email })}
         onClose={onClose}
-        footer={<Button label="Done" onPress={onClose} />}
+        footer={<Button label={t('profile.mobile.common.done')} onPress={onClose} />}
       />
     )
   }
   return (
     <Dialog
       visible
-      title="Change your email"
-      description="We send a link to the new address. Your email changes when you open it."
+      title={t('profile.mobile.profile.changeEmailTitle')}
+      description={t('profile.mobile.profile.changeEmailDesc')}
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
-          <Button label={busy ? 'Sending…' : 'Send link'} disabled={!ready || busy} onPress={submit} />
+          <Button label={t('profile.mobile.common.cancel')} variant="outline" onPress={onClose} />
+          <Button label={busy ? t('profile.mobile.profile.sending') : t('profile.mobile.profile.sendLink')} disabled={!ready || busy} onPress={submit} />
         </>
       }
     >
-      <Input label="New email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" autoFocus description={`Now ${user.email}.`} returnKeyType={user.has_password ? 'next' : 'done'} onSubmitEditing={submit} />
-      {user.has_password ? <Input label="Current password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" autoCapitalize="none" returnKeyType="done" onSubmitEditing={submit} /> : null}
+      <Input label={t('profile.mobile.profile.newEmail')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" autoFocus description={t('profile.mobile.profile.currentEmailNow', { email: user.email })} returnKeyType={user.has_password ? 'next' : 'done'} onSubmitEditing={submit} />
+      {user.has_password ? <Input label={t('profile.mobile.common.currentPassword')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" autoCapitalize="none" returnKeyType="done" onSubmitEditing={submit} /> : null}
       {error ? <Note error>{error}</Note> : null}
     </Dialog>
   )
@@ -247,13 +254,14 @@ function EmailChangeDialog({ onClose }: { onClose: () => void }) {
 
 /** The web's Delete account card. The root account cannot be deleted, so it only says so. */
 function DeleteAccountCard() {
+  const { t } = useTranslation()
   const { user } = useOrbit()
   const [open, setOpen] = useState(false)
-  if (user.root) return <SettingsCard title="Delete account" danger><Note>The root account cannot be deleted.</Note></SettingsCard>
+  if (user.root) return <SettingsCard title={t('profile.mobile.profile.deleteAccount')} danger><Note>{t('profile.mobile.profile.rootCannotDelete')}</Note></SettingsCard>
   return (
-    <SettingsCard title="Delete account" description={'Delete your account for good. What you wrote stays, without your name.'} danger>
+    <SettingsCard title={t('profile.mobile.profile.deleteAccount')} description={t('profile.mobile.profile.deleteAccountDesc')} danger>
       <View className="items-start">
-        <Button label="Delete account" variant="destructive" onPress={() => setOpen(true)} />
+        <Button label={t('profile.mobile.profile.deleteAccount')} variant="destructive" onPress={() => setOpen(true)} />
       </View>
       {open ? <DeleteAccountDialog onClose={() => setOpen(false)} /> : null}
     </SettingsCard>

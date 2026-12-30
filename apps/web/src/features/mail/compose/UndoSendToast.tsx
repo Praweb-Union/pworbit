@@ -1,9 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
+import { useTranslation } from '@/lib/i18n'
 
 /** The toast's content: what happened, **Undo (Z)**, and the bar that runs out when the message goes. */
 export function UndoSendToast({ title, countdownMs, onUndo }: { title: string; countdownMs: number | null; onUndo: () => void }) {
+  const { t } = useTranslation()
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion)
   return (
     <div
@@ -15,8 +17,8 @@ export function UndoSendToast({ title, countdownMs, onUndo }: { title: string; c
       </span>
       {/* reduced motion: the seconds left, as text, in place of the moving bar */}
       {countdownMs !== null && reducedMotion ? <Countdown ms={countdownMs} /> : null}
-      <Button size="sm" variant="ghost" className="shrink-0 gap-1.5" aria-keyshortcuts="Z" aria-label="Undo (Z)" onClick={onUndo}>
-        Undo
+      <Button size="sm" variant="ghost" className="shrink-0 gap-1.5" aria-keyshortcuts="Z" aria-label={t('mail.web.undoSend.undoAria')} onClick={onUndo}>
+        {t('mail.web.common.undo')}
         <Kbd>Z</Kbd>
       </Button>
       {countdownMs !== null ? (
@@ -41,6 +43,7 @@ const subscribeReducedMotion = (onChange: () => void) => {
 
 /** "8 s": the seconds before the message goes, with reduced motion only (the bar shows it otherwise). */
 function Countdown({ ms }: { ms: number }) {
+  const { t } = useTranslation()
   const [end] = useState(() => Date.now() + ms)
   const [left, setLeft] = useState(() => Math.ceil(ms / 1000))
   useEffect(() => {
@@ -49,7 +52,7 @@ function Countdown({ ms }: { ms: number }) {
   }, [end])
   return (
     <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground tabular-nums">
-      {left} s
+      {t('mail.web.undoSend.seconds', { count: left })}
     </span>
   )
 }

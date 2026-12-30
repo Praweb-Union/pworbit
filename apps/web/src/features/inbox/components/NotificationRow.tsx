@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/common/Tip'
 import { ProfileTrigger } from '@/components/common/ProfileTrigger'
 import { relativeTime } from '@/lib/format'
+import { useTranslation } from '@/lib/i18n'
 import { ProviderMark } from '@/components/common/icons/ProviderMark'
 import { notificationCopy, notificationLine, notificationTaskStatus } from '@/features/inbox/api'
 import { TaskStatusIcon } from '@/features/tasks/components/TaskStatusIcon'
@@ -14,6 +15,7 @@ type Rows = ReturnType<typeof useNotificationRows>
 
 /** One notification: unread dot, actor, what happened and when. On hover, an unread row offers "Mark as read". */
 export function NotificationRow({ notification, rows, onOpen }: { notification: NotificationRecord; rows: Rows; /** After the row opens its target (the popover closes). */ onOpen?: () => void }) {
+  const { t } = useTranslation()
   const actor = rows.actor(notification)
   const copy = notificationCopy(notification, rows.pageTitle(notification), actor?.name)
   const unread = !notification.read_at
@@ -37,7 +39,7 @@ export function NotificationRow({ notification, rows, onOpen }: { notification: 
           <span className="flex min-w-0 items-center gap-1.5">
             {/* the task's status now: a done task's notice reads muted */}
             {status ? (
-              <span role="img" aria-label={`Status: ${status.name}`} title={status.name} className="flex shrink-0">
+              <span role="img" aria-label={t('chat.inbox.statusLabel', { name: status.name })} title={status.name} className="flex shrink-0">
                 <TaskStatusIcon status={status} size={12} />
               </span>
             ) : null}
@@ -69,7 +71,7 @@ export function NotificationRow({ notification, rows, onOpen }: { notification: 
           <ProviderMark provider="github" />
         </span>
       ) : (
-        <ProfileTrigger userId={actor?.id} name={actor?.name ?? 'Unknown'} kind="avatar" className="absolute top-1/2 left-[30px] flex -translate-y-1/2">
+        <ProfileTrigger userId={actor?.id} name={actor?.name ?? t('chat.inbox.unknownActor')} kind="avatar" className="absolute top-1/2 left-[30px] flex -translate-y-1/2">
           <Avatar className="size-7">
             <AvatarFallback>{(actor?.name ?? '?').charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
@@ -77,12 +79,12 @@ export function NotificationRow({ notification, rows, onOpen }: { notification: 
       )}
       {/* over the time on hover: a pointer that reaches the row can clear it without opening it; touch opens or marks all */}
       {unread ? (
-        <Tip label="Mark as read">
+        <Tip label={t('chat.inbox.markRead')}>
           <Button
             data-slot="notification-read"
             variant="ghost"
             size="icon-xs"
-            aria-label="Mark as read"
+            aria-label={t('chat.inbox.markRead')}
             className="absolute top-1/2 right-2.5 -translate-y-1/2 pointer-events-none opacity-0 transition-opacity duration-100 focus-visible:pointer-events-auto focus-visible:opacity-100 hover-fine:group-hover/row:pointer-events-auto hover-fine:group-hover/row:opacity-100"
             onClick={() => rows.markRead(notification)}
           >

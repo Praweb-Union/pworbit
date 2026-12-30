@@ -2,6 +2,7 @@ import { useId, useState, type Ref } from 'react'
 import { SearchNormal, Xmark } from 'reicon-react'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { searchSuggestions } from '@/features/mail/mailLib'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * The mail search box: words and the operators of spec §8.3 (`from:`, `to:`, `subject:`, `label:`, `in:`,
@@ -24,6 +25,7 @@ export function MailSearch({
   inputRef?: Ref<HTMLInputElement>
   onSearch: (query: string) => void
 }) {
+  const { t } = useTranslation()
   const listId = useId()
   const [value, setValue] = useState(defaultQuery)
   const [open, setOpen] = useState(false)
@@ -47,12 +49,12 @@ export function MailSearch({
           ref={inputRef}
           type="search"
           role="combobox"
-          aria-label="Search mail"
+          aria-label={t('mail.web.search.placeholder')}
           aria-autocomplete="list"
           aria-expanded={shown}
           aria-controls={shown ? listId : undefined}
           aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
-          placeholder="Search mail"
+          placeholder={t('mail.web.search.placeholder')}
           className="text-[0.8125rem] md:text-[0.8125rem]"
           value={value}
           onChange={(event) => {
@@ -92,7 +94,7 @@ export function MailSearch({
             <InputGroupButton
               size="icon-xs"
               className="text-muted-foreground"
-              aria-label="Clear the search"
+              aria-label={t('mail.web.search.clear')}
               // the input keeps the focus
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
@@ -110,7 +112,7 @@ export function MailSearch({
         <div
           id={listId}
           role="listbox"
-          aria-label={help ? 'Search operators' : 'Search suggestions'}
+          aria-label={help ? t('mail.web.search.operators') : t('mail.web.search.suggestions')}
           className="absolute inset-x-0 top-full z-50 mt-1 flex flex-col rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
         >
           {suggestions.map((suggestion, index) => (

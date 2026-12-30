@@ -1,5 +1,24 @@
+import { auth } from './ru/auth'
+import { settings } from './ru/settings'
+import { tasks } from './ru/tasks'
+import { docs } from './ru/docs'
+import { chat } from './ru/chat'
+import { mail } from './ru/mail'
+import { admin } from './ru/admin'
+import { profile } from './ru/profile'
+import { common } from './ru/common'
 export const ru = {
   translation: {
+    ...auth,
+    ...settings,
+    ...tasks,
+    ...docs,
+    ...chat,
+    ...mail,
+    ...admin,
+    ...profile,
+    ...common,
+    mobile: docs.docs.mobile,
     common: {
       save: 'Сохранить',
       cancel: 'Отмена',

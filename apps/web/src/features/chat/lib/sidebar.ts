@@ -1,4 +1,5 @@
 import type { Category, Conversation, ConversationState, FollowedThread, Message } from '../api/types'
+import { i18n } from '@/lib/i18n'
 
 export interface RowBadge {
   /** Bold name. */
@@ -122,11 +123,11 @@ export function dmProfilePerson<T extends ChatPerson>(conversation: Conversation
 
 /** A DM has no name: its title is the other members' names. */
 export function dmTitle(conversation: Conversation, people: readonly ChatPerson[], currentUserId: string): string {
-  const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? 'Unknown'
-  if (isSelfDm(conversation)) return `${nameOf(currentUserId)} (you)`
+  const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? i18n.t('chat.lib.dm.unknown')
+  if (isSelfDm(conversation)) return i18n.t('chat.lib.dm.you', { name: nameOf(currentUserId) })
   const peers = dmPeerIds(conversation, currentUserId)
   // the other members left the workspace
-  if (peers.length === 0) return 'Former member'
+  if (peers.length === 0) return i18n.t('chat.lib.dm.formerMember')
   return peers.map(nameOf).join(', ')
 }
 
@@ -176,7 +177,7 @@ export function buildSidebarSections(
     sections.push({
       key: 'favorites',
       kind: 'favorites',
-      title: 'Favorites',
+      title: i18n.t('chat.lib.sidebar.favorites'),
       category: null,
       conversations: [
         ...favorites.filter((conversation) => conversation.kind !== 'dm').sort((a, b) => a.name.localeCompare(b.name)),
@@ -197,7 +198,7 @@ export function buildSidebarSections(
     sections.push({
       key: 'channels',
       kind: 'channels',
-      title: 'Channels',
+      title: i18n.t('chat.lib.sidebar.channels'),
       category: null,
       conversations: uncategorized.sort(byPosition),
     })
@@ -205,7 +206,7 @@ export function buildSidebarSections(
   sections.push({
     key: 'dms',
     kind: 'dms',
-    title: 'Direct messages',
+    title: i18n.t('chat.lib.sidebar.dms'),
     category: null,
     conversations: rest
       .filter((conversation) => conversation.kind === 'dm')

@@ -8,6 +8,7 @@ import { useClickAction } from '../../api/mutations'
 import { ChatError } from '../../api/types'
 import { Separator } from '@/components/ui/separator'
 import { renderMarkdownBlocks } from '@/lib/markdown'
+import { useTranslation } from '@/lib/i18n'
 import { blockTextMarkdown, escapeMarkdown, richTextMarkdown } from '../../lib/blocks'
 import { emojiNamed, type EmojiShortcode, loadEmojiIndex } from '../../lib/emojiSearch'
 import { decodeMentions } from '../../lib/mentionTokens'
@@ -155,6 +156,7 @@ const ButtonsContext = createContext<ButtonsState>({ interactive: false, pending
  * through the live socket (a new card, a reply). It is disabled when the integration takes no clicks.
  */
 function BlockButton({ element, blockId }: { element: ActionElement; blockId: string | null | undefined }) {
+  const { t } = useTranslation()
   const { interactive, pending, click } = useContext(ButtonsContext)
   const variant = element.style === 'danger' ? 'destructive' : element.style === 'primary' ? 'default' : 'outline'
   const className = buttonVariants({ variant, size: 'sm', className: 'max-w-full' })
@@ -169,7 +171,7 @@ function BlockButton({ element, blockId }: { element: ActionElement; blockId: st
   const actionId = element.action_id
   if (!interactive || !blockId || !actionId) {
     return (
-      <span title="This integration does not take clicks." className="inline-flex max-w-full">
+      <span title={t('chat.messages.integrationNoClicks')} className="inline-flex max-w-full">
         <button data-slot="message-block-button" type="button" disabled className={className}>
           {label}
         </button>
@@ -257,6 +259,7 @@ function Block({ block, id }: { block: MessageBlock; id: string }) {
 
 /** An integration's layout blocks, as Slack shows them: stacked in the message, in place of its text. */
 export function MessageBlocks({ blocks, messageId, interactive = false }: { blocks: MessageBlock[]; messageId: string; interactive?: boolean }) {
+  const { t } = useTranslation()
   const [emojiIndex, setEmojiIndex] = useState<readonly EmojiShortcode[] | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const clickAction = useClickAction()
@@ -269,7 +272,7 @@ export function MessageBlocks({ blocks, messageId, interactive = false }: { bloc
     clickAction.mutate(
       { messageId, blockId, actionId },
       {
-        onError: (error) => toast.error(error instanceof ChatError && error.message ? error.message : 'The integration did not take the click.'),
+        onError: (error) => toast.error(error instanceof ChatError && error.message ? error.message : t('chat.messages.integrationClickError')),
         onSettled: () => setPending(null),
       },
     )

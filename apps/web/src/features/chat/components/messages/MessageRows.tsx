@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { useTranslation } from '@/lib/i18n'
 import type { Message } from '../../api/types'
 import { dayChip, fullTimestamp, messageTime } from '../../lib/time'
 import { useMessageList } from './messageListContext'
@@ -18,10 +19,11 @@ export function DayChip({ at }: { at: number }) {
  * the square shows).
  */
 export function NewLine() {
+  const { t } = useTranslation()
   return (
-    <div role="separator" aria-label="New messages" data-slot="new-line" className="flex items-center gap-2 px-4 py-1">
+    <div role="separator" aria-label={t('chat.messages.newMessagesLabel')} data-slot="new-line" className="flex items-center gap-2 px-4 py-1">
       <span data-slot="unread-marker" aria-hidden="true" className="size-1.5 shrink-0 bg-primary" />
-      <span className="text-xs font-semibold text-primary">New</span>
+      <span className="text-xs font-semibold text-primary">{t('chat.messages.newMessagesLine')}</span>
       <span aria-hidden="true" className="h-px flex-1 bg-primary" />
     </div>
   )
@@ -38,18 +40,19 @@ export function RepliesDivider({ count }: { count: number }) {
 }
 
 const SYSTEM_TEXT: Record<Exclude<Message['kind'], 'message'>, string> = {
-  pin: 'pinned a message',
-  join: 'joined',
-  leave: 'left',
+  pin: 'chat.messages.systemPinned',
+  join: 'chat.messages.systemJoined',
+  leave: 'chat.messages.systemLeft',
 }
 
 /** A pin, join or leave: one muted line. */
 export function SystemRow({ message }: { message: Message }) {
+  const { t } = useTranslation()
   const { people } = useMessageList()
   if (message.kind === 'message') return null
   return (
     <div role="listitem" data-slot="system-message" data-kind={message.kind} className="px-4 py-1 text-xs text-muted-foreground">
-      <span className="font-medium text-foreground/80">{people.byId.get(message.authorId)?.name ?? 'Someone'}</span> {SYSTEM_TEXT[message.kind]}
+      <span className="font-medium text-foreground/80">{people.byId.get(message.authorId)?.name ?? t('chat.messages.someone')}</span> {t(SYSTEM_TEXT[message.kind])}
       <time dateTime={new Date(message.createdAt).toISOString()} title={fullTimestamp(message.createdAt)} className="ml-2">
         {messageTime(message.createdAt)}
       </time>
@@ -62,6 +65,7 @@ export function SystemRow({ message }: { message: Message }) {
  * data attributes, so the arrow keys and jumps to the message still find it.
  */
 export function BlockedMessageRow({ message, active, onShow }: { message: Message; active: boolean; onShow: () => void }) {
+  const { t } = useTranslation()
   return (
     <div
       role="listitem"
@@ -71,9 +75,9 @@ export function BlockedMessageRow({ message, active, onShow }: { message: Messag
       data-message-id={message.id}
       className="mt-1 flex items-center gap-2 px-4 py-1 text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset max-[899px]:px-3"
     >
-      <span>Message from a person you blocked</span>
+      <span>{t('chat.messages.blockedMessage')}</span>
       <Button variant="link" size="xs" className="h-6 px-0 text-muted-foreground" onClick={onShow}>
-        Show
+        {t('chat.messages.show')}
       </Button>
     </div>
   )

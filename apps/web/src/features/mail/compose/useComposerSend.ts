@@ -10,6 +10,7 @@ import { problemText } from '../mailLib'
 import { useSaveDraft, useSendDraft } from '../api/mutations'
 import { draftCheckQuery, useFromAddresses, useMailMe, useThread } from '../api/queries'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { i18n } from '@/lib/i18n'
 import {
   isValidAddress,
   linkRefusal,
@@ -143,7 +144,11 @@ export function useComposerSend({ draft, saver, blocked, fromAddresses, collect,
     const message = collect()
     const recipients = [...message.to, ...message.cc, ...message.bcc]
     if (recipients.length === 0 || recipients.some((address) => !isValidAddress(address))) {
-      setNotice(recipients.length === 0 ? 'Add a recipient.' : 'Fix the address marked in red.')
+      setNotice(
+        recipients.length === 0
+          ? i18n.t('mail.web.composeSend.addRecipient')
+          : i18n.t('mail.web.composeSend.fixAddress'),
+      )
       onRecipientProblem()
       return
     }
@@ -168,7 +173,11 @@ export function useComposerSend({ draft, saver, blocked, fromAddresses, collect,
       // server copy without what was typed.
       const taken = saver.save({ to: message.to, cc: message.cc, bcc: message.bcc, subject: message.subject, from_address_id: message.fromId, body_html: message.html })
       if (!taken) {
-        setNotice(saver.current().problem === 'sending' ? 'This draft is being sent.' : 'The draft could not be saved. Close it and open it again.')
+        setNotice(
+          saver.current().problem === 'sending'
+            ? i18n.t('mail.web.compose.blockedSending')
+            : i18n.t('mail.web.composeSend.saveFailedReopen'),
+        )
         return
       }
       await saver.flush()
@@ -176,10 +185,10 @@ export function useComposerSend({ draft, saver, blocked, fromAddresses, collect,
       if (after.problem || after.restore !== before) {
         setNotice(
           after.problem === 'sending'
-            ? 'This draft is being sent.'
+            ? i18n.t('mail.web.compose.blockedSending')
             : after.problem === 'error'
-              ? 'The draft could not be saved. Try again.'
-              : 'This draft changed on another device. Check it, then send again.',
+              ? i18n.t('mail.web.composeSend.saveFailedRetry')
+              : i18n.t('mail.web.composeSend.changedElsewhere'),
         )
         return
       }
@@ -195,7 +204,7 @@ export function useComposerSend({ draft, saver, blocked, fromAddresses, collect,
         // a failed delete stops the send; the files that were deleted leave the cached draft, the others stay
         const results = await Promise.allSettled(unused.map((id) => removeFiles([id])))
         if (results.some((result) => result.status === 'rejected')) {
-          toast.error('An image removed from the text could not be deleted. Try sending again.')
+          toast.error(i18n.t('mail.web.composeSend.imageDeleteFailed'))
           return
         }
       }
@@ -203,7 +212,13 @@ export function useComposerSend({ draft, saver, blocked, fromAddresses, collect,
       saver.stop()
       const sent: MailDraft = { ...draft, files, to: message.to, cc: message.cc, bcc: message.bcc, subject: message.subject, from_address_id: message.fromId, body_html: message.html }
       if (onSent) onSent(outbound, sent, { archive })
-      else toast.success(outbound.scheduled ? 'Message scheduled' : 'Message sent')
+      else {
+        toast.success(
+          outbound.scheduled
+            ? i18n.t('mail.web.common.messageScheduled')
+            : i18n.t('mail.web.common.messageSent'),
+        )
+      }
       onClose()
     } catch (error) {
       if (!mounted.current) return
@@ -214,7 +229,7 @@ export function useComposerSend({ draft, saver, blocked, fromAddresses, collect,
         const offer = offerLinks(sizedFiles(draftFiles()), bodyBytes, sizes.limit_bytes)
         setTooLarge({ ...offer, size: sizes.size_bytes || offer.size })
       } else {
-        setNotice(problemText(error, 'The message could not be sent. Try again.'))
+        setNotice(problemText(error, i18n.t('mail.web.composeSend.sendFailed')))
       }
     } finally {
       if (mounted.current) setSending(false)

@@ -12,9 +12,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { useChatContext } from '../../api/chatContext'
 import { REPORT_NOTE_MAX, REPORT_REASONS, useReportMessage } from '../../api/moderation'
 import type { Message } from '../../api/types'
+import { useTranslation } from '@/lib/i18n'
 
 /** Reports a message to the workspace owners and admins: a reason and an optional note. Mounted while open. */
 export function ReportDialog({ message, onClose }: { message: Message; onClose: () => void }) {
+  const { t } = useTranslation()
   const { workspaceId } = useChatContext()
   const report = useReportMessage(workspaceId)
   const [reason, setReason] = useState<ChatReportReason | null>(null)
@@ -28,38 +30,38 @@ export function ReportDialog({ message, onClose }: { message: Message; onClose: 
       { messageId: message.id, reason, note },
       {
         onSuccess: () => {
-          toast.success('Thank you. Workspace owners and admins will look at your report.')
+          toast.success(t('chat.dialogs.report.success'))
           onClose()
         },
-        onError: () => toast.error('Could not send the report. Try again.'),
+        onError: () => toast.error(t('chat.dialogs.report.failed')),
       },
     )
   }
 
   return (
-    <Modal title="Report message" onClose={onClose} className="sm:max-w-md" dismissible={!report.isPending}>
+    <Modal title={t('chat.dialogs.report.title')} onClose={onClose} className="sm:max-w-md" dismissible={!report.isPending}>
       <form className="grid gap-4" onSubmit={submit}>
         <FieldSet>
-          <FieldLegend variant="label">Reason</FieldLegend>
+          <FieldLegend variant="label">{t('chat.dialogs.report.reasonLabel')}</FieldLegend>
           <RadioGroup value={reason} onValueChange={(value) => setReason(value as ChatReportReason)}>
-            {Object.entries(REPORT_REASONS).map(([value, label]) => (
+            {(Object.keys(REPORT_REASONS) as Array<keyof typeof REPORT_REASONS>).map((value) => (
               <Label key={value} className="font-normal">
                 <RadioGroupItem value={value} />
-                {label}
+                {t(`chat.dialogs.report.reasons.${value}`)}
               </Label>
             ))}
           </RadioGroup>
         </FieldSet>
         <Field>
           <FieldLabel htmlFor={noteId} className="items-center gap-1.5">
-            Note <InfoTip text="Optional. Tell the workspace owners and admins more about the problem." />
+            {t('chat.dialogs.report.noteLabel')} <InfoTip text={t('chat.dialogs.report.noteTip')} />
           </FieldLabel>
           <Textarea id={noteId} rows={3} maxLength={REPORT_NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" disabled={report.isPending} />}>Cancel</DialogClose>
+          <DialogClose render={<Button type="button" variant="outline" disabled={report.isPending} />}>{t('chat.dialogs.common.cancel')}</DialogClose>
           <Button type="submit" disabled={!reason || report.isPending}>
-            Report
+            {t('chat.dialogs.report.submit')}
           </Button>
         </DialogFooter>
       </form>

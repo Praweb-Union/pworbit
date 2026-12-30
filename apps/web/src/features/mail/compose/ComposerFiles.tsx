@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { formatBytes } from '@/lib/formatBytes'
 import { isInlineUpload, linkRefusal, type TooLarge } from './composeLib'
+import { useTranslation } from '@/lib/i18n'
 
 /** A file on its way up. */
 export interface PendingUpload {
@@ -36,6 +37,7 @@ export function ComposerFiles({
   onToggleLink: (file: MailDraftFile) => void
   onLinkSuggested: () => void
 }) {
+  const { t } = useTranslation()
   // files already there when the composer opened show at once; added ones fade in
   const [initial] = useState(() => new Set(files.map((file) => file.id)))
   // images uploaded into the text show there, not as files
@@ -49,21 +51,27 @@ export function ComposerFiles({
         <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-amber-500/30 bg-amber-500/8 px-2.5 py-2 text-[0.8125rem]">
           <Danger className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
-            The message is too large for its send route (about {formatBytes(tooLarge.size)}).
+            {t('mail.web.composerFiles.tooLarge', { size: formatBytes(tooLarge.size) })}
             {tooLarge.suggestion.length > 0
-              ? ` Send ${tooLarge.suggestion.length === 1 ? 'the largest file' : `the ${tooLarge.suggestion.length} largest files`} as a secure link?`
-              : ' Remove some files and send again.'}
+              ? ` ${
+                  tooLarge.suggestion.length === 1
+                    ? t('mail.web.composerFiles.tooLargeOfferOne')
+                    : t('mail.web.composerFiles.tooLargeOfferMany', { count: tooLarge.suggestion.length })
+                }`
+              : ` ${t('mail.web.composerFiles.removeFiles')}`}
           </span>
           {tooLarge.suggestion.length > 0 ? (
             <Button size="sm" variant="outline" onClick={onLinkSuggested}>
               <Link2 />
-              Send as {tooLarge.suggestion.length === 1 ? 'a link' : 'links'}
+              {tooLarge.suggestion.length === 1
+                ? t('mail.web.composerFiles.sendAsLink')
+                : t('mail.web.composerFiles.sendAsLinks')}
             </Button>
           ) : null}
         </div>
       ) : null}
       {shown.length > 0 || pending.length > 0 ? (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Files">
+        <ul className="flex flex-wrap gap-1.5" aria-label={t('mail.web.composerFiles.filesAria')}>
           {shown.map((file) => (
             <FileChip key={file.id} file={file} fresh={!initial.has(file.id)} busy={busy.has(file.id)} onRemove={() => onRemove(file)} onToggleLink={() => onToggleLink(file)} />
           ))}
@@ -82,8 +90,14 @@ export function ComposerFiles({
       ) : null}
       {shown.length > 1 ? (
         <p className="text-xs text-muted-foreground tabular-nums">
-          {shown.length} files · {formatBytes(total)}
-          {links > 0 ? ` · ${links} as ${links === 1 ? 'a link' : 'links'}` : ''}
+          {t('mail.web.composerFiles.summary', { count: shown.length, size: formatBytes(total) })}
+          {links > 0
+            ? ` · ${
+                links === 1
+                  ? t('mail.web.composerFiles.asLinkOne', { count: links })
+                  : t('mail.web.composerFiles.asLinkMany', { count: links })
+              }`
+            : ''}
         </p>
       ) : null}
     </div>
@@ -91,6 +105,7 @@ export function ComposerFiles({
 }
 
 function FileChip({ file, fresh, busy, onRemove, onToggleLink }: { file: MailDraftFile; fresh: boolean; busy: boolean; onRemove: () => void; onToggleLink: () => void }) {
+  const { t } = useTranslation()
   const refusal = linkRefusal(file)
   const Icon = file.as_link ? Link2 : file.content_type.startsWith('image/') ? Gallery : DocumentText
   return (
@@ -106,11 +121,22 @@ function FileChip({ file, fresh, busy, onRemove, onToggleLink }: { file: MailDra
     >
       <Icon className={cn('size-4 shrink-0', file.as_link ? 'text-primary' : 'text-muted-foreground')} />
       <span className="min-w-0 truncate text-foreground">{file.filename}</span>
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{file.as_link ? 'Link' : formatBytes(file.size)}</span>
-      <Tip label={refusal ?? (file.as_link ? 'Attach the file instead' : 'Send as a secure link')}>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+        {file.as_link ? t('mail.web.composerFiles.linkLabel') : formatBytes(file.size)}
+      </span>
+      <Tip
+        label={
+          refusal ??
+          (file.as_link ? t('mail.web.composerFiles.attachInstead') : t('mail.web.composerFiles.sendAsSecureLink'))
+        }
+      >
         <button
           type="button"
-          aria-label={file.as_link ? `Attach ${file.filename} instead` : `Send ${file.filename} as a link`}
+          aria-label={
+            file.as_link
+              ? t('mail.web.composerFiles.attachFileAria', { name: file.filename })
+              : t('mail.web.composerFiles.sendFileAsLinkAria', { name: file.filename })
+          }
           aria-pressed={file.as_link}
           aria-disabled={Boolean(refusal) || busy || undefined}
           className={cn(
@@ -125,10 +151,10 @@ function FileChip({ file, fresh, busy, onRemove, onToggleLink }: { file: MailDra
           <Link2 className="size-3.5" />
         </button>
       </Tip>
-      <Tip label="Remove">
+      <Tip label={t('mail.web.actions.remove')}>
         <button
           type="button"
-          aria-label={`Remove ${file.filename}`}
+          aria-label={t('mail.web.common.removeItem', { name: file.filename })}
           disabled={busy}
           className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-100 outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40"
           onClick={onRemove}

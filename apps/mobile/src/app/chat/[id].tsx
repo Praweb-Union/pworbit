@@ -18,6 +18,7 @@ import { useChatStates, useConversations, useMembers, usePeople } from '../../qu
 import { useTheme } from '../../theme'
 import { Avatar, Button, ErrorView, Icon, IconButton, LoadingView, KeyboardSpace, SafeAreaView, Text } from '../../ui'
 import { useShownPresence } from '../../components/chat/Pane'
+import { useTranslation } from '../../i18n'
 
 /**
  * A conversation on a phone, painted on the card surface like the web. `?message=` opens it around that message (a
@@ -25,6 +26,7 @@ import { useShownPresence } from '../../components/chat/Pane'
  */
 export default function ConversationScreen() {
   const { id, message: around } = useLocalSearchParams<{ id: string; message?: string }>()
+  const { t } = useTranslation()
   const { client, workspaceId, user } = useOrbit()
   useItemVisit('conversation', id)
   const queryClient = useQueryClient()
@@ -82,13 +84,13 @@ export default function ConversationScreen() {
 
   const name = conversation ? conversationTitle(conversation, people, user.id) : ''
   const dmPeer = conversation?.kind === 'dm' ? (conversation.member_ids.find((member) => member !== user.id) ?? user.id) : null
-  const placeholder = conversation ? `Message ${conversation.kind === 'dm' ? name : `#${name}`}` : 'Message'
+  const placeholder = conversation ? t('chat.mobile.messageIn', { target: conversation.kind === 'dm' ? name : `#${name}` }) : t('chat.mobile.message')
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/chat'))
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} className="flex-1 bg-card">
       <View className="h-12 flex-row items-center gap-1 px-2">
-        <IconButton icon="back" label="Back to chat" size={32} iconSize={20} color={colors.mutedForeground} onPress={back} />
+        <IconButton icon="back" label={t('chat.mobile.backToChat')} size={32} iconSize={20} color={colors.mutedForeground} onPress={back} />
         <View className="flex-1 flex-row items-center gap-2 min-w-0">
           {dmPeer ? <Avatar id={dmPeer} name={name} size={20} presence={dmPeer !== user.id && conversation?.member_ids.length === 2 ? shown(dmPeer) : undefined} surface={colors.card} /> : <Icon name={conversation?.kind === 'private' ? 'lockFilled' : 'hashtagFilled'} size={18} color={colors.mutedForeground} />}
           <Text numberOfLines={1} className="font-noto-semibold text-[14px] shrink">
@@ -97,9 +99,9 @@ export default function ConversationScreen() {
         </View>
         <View className="flex-row gap-0.5">
           {/* the web's `size={20}` loses to the button's svg `size-4`: 16px */}
-          <IconButton icon="search" label="Search" size={32} iconSize={16} color={colors.mutedForeground} onPress={() => router.push(`/chat/${id}/search`)} />
-          <IconButton icon="people" label="Members" size={32} iconSize={16} color={colors.mutedForeground} onPress={() => router.push(`/chat/${id}/members`)} />
-          <IconButton icon="more" label={`Options for ${name}`} size={32} iconSize={16} color={colors.mutedForeground} disabled={!conversation} onPress={() => setOptions(true)} />
+          <IconButton icon="search" label={t('chat.mobile.search')} size={32} iconSize={16} color={colors.mutedForeground} onPress={() => router.push(`/chat/${id}/search`)} />
+          <IconButton icon="people" label={t('chat.mobile.members')} size={32} iconSize={16} color={colors.mutedForeground} onPress={() => router.push(`/chat/${id}/members`)} />
+          <IconButton icon="more" label={t('chat.mobile.optionsFor', { name })} size={32} iconSize={16} color={colors.mutedForeground} disabled={!conversation} onPress={() => setOptions(true)} />
         </View>
       </View>
       <KeyboardSpace className="flex-1">
@@ -131,17 +133,17 @@ export default function ConversationScreen() {
         )}
         {around ? (
           <View className="items-center pt-1.5">
-            <Button label="Jump to present" size="sm" variant="secondary" icon="arrowDown" onPress={() => router.setParams({ message: undefined })} />
+            <Button label={t('chat.mobile.jumpToPresent')} size="sm" variant="secondary" icon="arrowDown" onPress={() => router.setParams({ message: undefined })} />
           </View>
         ) : null}
         {!conversation ? null : conversation.archived ? (
-          <Notice text="This channel is archived. Its messages stay searchable." />
+          <Notice text={t('chat.mobile.archivedNotice')} />
         ) : member ? (
           <Composer state={composer} placeholder={placeholder} nameOf={handlers.nameOf} />
         ) : (
           <View className="m-2 p-3 gap-2 items-center rounded-lg border border-border">
-            <Text className="text-[14px] text-muted-foreground">You are viewing #{conversation.name}.</Text>
-            <Button label="Join channel" onPress={() => void run('Could not join the channel', (client, workspaceId) => chat.joinChannel(client, workspaceId, conversation.id))} />
+            <Text className="text-[14px] text-muted-foreground">{t('chat.mobile.viewingChannel', { name: conversation.name })}</Text>
+            <Button label={t('chat.mobile.joinChannel')} onPress={() => void run(t('chat.mobile.joinChannelError'), (client, workspaceId) => chat.joinChannel(client, workspaceId, conversation.id))} />
           </View>
         )}
       </KeyboardSpace>
@@ -161,33 +163,34 @@ function Notice({ text }: { text: string }) {
 
 /** The block above the first message: who made the channel and when, and "Add people" (the members screen) for its members. */
 function ConversationStart({ conversation, title, creator, hasGuests, onAddPeople }: { conversation: ConversationRecord; title: string; creator: string; hasGuests: boolean; onAddPeople?: () => void }) {
+  const { t } = useTranslation()
   if (conversation.self_dm) {
     return (
       <View className="px-3 pt-8 pb-4 gap-1 items-start">
-        <Text className="font-noto-semibold text-[16px] leading-[24px]">This is your space</Text>
-        <Text className="text-[14px] leading-[20px] text-muted-foreground">Draft messages, keep links and files handy, or jot down notes. Only you can see it.</Text>
+        <Text className="font-noto-semibold text-[16px] leading-[24px]">{t('chat.mobile.selfDmTitle')}</Text>
+        <Text className="text-[14px] leading-[20px] text-muted-foreground">{t('chat.mobile.selfDmDescription')}</Text>
       </View>
     )
   }
   if (conversation.kind === 'dm') {
     return (
       <View className="px-3 pt-8 pb-4">
-        <Text className="font-noto-semibold text-[16px] leading-[24px]">This is the start of your conversation with {title}</Text>
+        <Text className="font-noto-semibold text-[16px] leading-[24px]">{t('chat.mobile.dmStart', { title })}</Text>
       </View>
     )
   }
   return (
     <View className="px-3 pt-8 pb-4 gap-1 items-start">
-      <Text className="font-noto-semibold text-[16px] leading-[24px]">This is the start of #{title}</Text>
+      <Text className="font-noto-semibold text-[16px] leading-[24px]">{t('chat.mobile.channelStart', { title })}</Text>
       {conversation.topic ? <Text className="text-[14px] text-muted-foreground">{conversation.topic}</Text> : null}
       <Text className="text-[12px] leading-[16px] text-muted-foreground">
-        Created by <Text className="font-noto-medium text-[12px] leading-[16px] text-foreground/85">{creator}</Text> on {fullDate(conversation.created_at)}, {timeOfDay(conversation.created_at)}
+        {t('chat.mobile.createdBy')} <Text className="font-noto-medium text-[12px] leading-[16px] text-foreground/85">{creator}</Text>{' '}{t('chat.mobile.createdOn', { date: fullDate(conversation.created_at), time: timeOfDay(conversation.created_at) })}
       </Text>
       {/* the web shows "Has guests" in the header; the phone's header has no room, so the start says it */}
-      {hasGuests ? <Text className="text-[12px] leading-[16px] text-muted-foreground">This channel has guests: people from outside the workspace.</Text> : null}
+      {hasGuests ? <Text className="text-[12px] leading-[16px] text-muted-foreground">{t('chat.mobile.channelHasGuests')}</Text> : null}
       {onAddPeople ? (
         <View className="mt-2">
-          <Button label="Add people" variant="outline" size="sm" onPress={onAddPeople} />
+          <Button label={t('chat.mobile.addPeople')} variant="outline" size="sm" onPress={onAddPeople} />
         </View>
       ) : null}
     </View>

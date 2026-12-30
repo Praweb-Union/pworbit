@@ -20,6 +20,7 @@ import { GripIcon } from './GripIcon'
 import { slotsOf, usePagedVirtualizer } from './pagedList'
 import { isComputed } from '@orbit/database/meta'
 import { writeClipboard } from '@/lib/clipboard'
+import { useTranslation } from '@/lib/i18n'
 
 const ROW_HEIGHT = 33
 const MIN_WIDTH = 32
@@ -58,6 +59,7 @@ interface DatabaseTableProps {
 
 /** The table view (spec 7.2–7.4): a virtualized grid with a sticky header, cell editing and keyboard moves. */
 export function DatabaseTable(props: DatabaseTableProps) {
+  const { t } = useTranslation()
   const { database, config, window, loading, onLoad, calculations, scrollElement, onConfig, onFilter, onAddRow, onOpenRow, filtered, onClearFilters, editRowId, onEditRowShown, selected, onSelect } = props
   const virtualize = scrollElement !== null
   const { workspaceId, databaseId, ctx, canEditValues, canEditSchema } = useDatabaseEnv()
@@ -283,7 +285,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
       <div
         ref={gridRef}
         role="grid"
-        aria-label={database.database.title || 'Database'}
+        aria-label={database.database.title || t('docs.common.database')}
         aria-rowcount={window.count + 1}
         aria-colcount={columns.length}
         aria-multiselectable="true"
@@ -297,7 +299,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
             <div data-slot="row-gutter" className="absolute top-0 right-full flex h-full items-center pr-1.5">
               {rows.length > 0 ? (
                 <Checkbox
-                  aria-label="Select all rows"
+                  aria-label={t('docs.table.selectAllRows')}
                   checked={allSelected}
                   indeterminate={selectedCount > 0 && !allSelected}
                   className={cn(selectedCount === 0 && 'hover-fine:opacity-0 hover-fine:group-hover/header:opacity-100')}
@@ -341,7 +343,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                   <div
                     role="separator"
                     aria-orientation="vertical"
-                    aria-label={`Resize ${property.name}`}
+                    aria-label={t('docs.table.resize', { name: property.name })}
                     className="absolute top-0 -right-[3px] z-10 h-full w-[5px] cursor-col-resize hover:bg-primary/50 data-[active=true]:bg-primary"
                     data-active={resizing?.id === property.id}
                     onPointerDown={(event) => startResize(event, column)}
@@ -396,11 +398,11 @@ export function DatabaseTable(props: DatabaseTableProps) {
               >
                 <div data-slot="row-gutter" className="absolute top-0 right-full flex h-[33px] items-center gap-0.5 pr-1.5">
                   {canEditValues ? (
-                    <Tip label={sorted ? 'Remove sorts to reorder rows' : 'Drag to move'}>
+                    <Tip label={sorted ? t('docs.table.removeSorts') : t('docs.table.dragToMove')}>
                       <span
                         role="button"
                         tabIndex={-1}
-                        aria-label="Drag to move"
+                        aria-label={t('docs.table.dragToMove')}
                         aria-disabled={sorted}
                         draggable={!sorted}
                         className="relative z-1 flex h-6 w-4 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:bg-muted aria-disabled:cursor-default hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100"
@@ -419,7 +421,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                     </Tip>
                   ) : null}
                   <Checkbox
-                    aria-label={`Select ${row.title || 'Untitled'}`}
+                    aria-label={t('docs.table.selectRow', { name: row.title || t('docs.common.untitled') })}
                     checked={selected.has(row.id)}
                     className={cn(selectedCount === 0 && 'hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100')}
                     onCheckedChange={() => toggleSelected(row.id)}
@@ -491,7 +493,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                           onClick={() => onOpenRow(row.id)}
                         >
                           <ArrowUpRight className="size-3" />
-                          Open
+                          {t('docs.editor.open')}
                         </Button>
                       ) : null}
                     </div>
@@ -505,13 +507,13 @@ export function DatabaseTable(props: DatabaseTableProps) {
           <div className="flex h-24 flex-col items-center justify-center gap-2 border-b border-border text-sm text-muted-foreground" style={{ width: width - ADD_COLUMN_WIDTH }}>
             {filtered && database.database.row_count > 0 ? (
               <>
-                No results
+                {t('docs.view.noResults')}
                 <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-                  Clear filters
+                  {t('docs.view.clearFilters')}
                 </Button>
               </>
             ) : (
-              'No rows yet'
+              t('docs.view.noRowsYet')
             )}
           </div>
         ) : null}
@@ -522,7 +524,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
             onClick={onAddRow}
           >
             <Add className="size-4" />
-            New
+            {t('docs.db.newRow.new')}
           </button>
         ) : null}
         <CalculationFooter columns={columns} results={calculations} config={config} onConfig={onConfig} />

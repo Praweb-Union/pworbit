@@ -6,6 +6,7 @@ import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { statusPickerOptions } from '@/features/tasks/pickerLib'
 import { useTaskPickerUpdate } from '@/features/tasks/useTaskPickerUpdate'
 import { TaskStatusIcon } from './TaskStatusIcon'
+import { useTranslation } from '@/lib/i18n'
 
 /** What the picker needs of a task: also fits a relation's other task. */
 export interface StatusPickerTask {
@@ -29,16 +30,17 @@ export function StatusPicker({ task, statuses, size, align = 'start', className,
   className?: string
   onRequestDuplicate?: () => void
 }) {
-  const save = useTaskPickerUpdate(task, 'Status update failed.')
+  const { t } = useTranslation()
+  const save = useTaskPickerUpdate(task, t('tasks.task.statusUpdateFailed'))
   const status = statuses.find((item) => item.id === task.statusId)
   const options = statusPickerOptions(statuses, task.projectId, Boolean(onRequestDuplicate))
   return (
     <div className="flex shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <DropdownMenu modal={false}>
-        <Tip label="Change status">
+        <Tip label={t('tasks.task.changeStatus')}>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" size="icon-sm" className={cn('size-[22px]', className)} aria-label={`Status: ${status?.name ?? 'None'}`}>
+              <Button variant="ghost" size="icon-sm" className={cn('size-[22px]', className)} aria-label={t('tasks.task.statusAria', { name: status?.name ?? t('tasks.task.noneCap') })}>
                 <TaskStatusIcon status={status} size={size} />
               </Button>
             }

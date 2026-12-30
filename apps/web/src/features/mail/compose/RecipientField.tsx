@@ -12,6 +12,7 @@ import { Tip } from '@/components/common/Tip'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useContacts } from '../api/queries'
 import { commitTyped, isValidAddress, splitRecipients, suppressionText, type SuppressedRecipient } from './composeLib'
+import { useTranslation } from '@/lib/i18n'
 
 const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -26,7 +27,7 @@ export interface RecipientFieldHandle {
 }
 
 export interface RecipientFieldProps {
-  label: 'To' | 'Cc' | 'Bcc'
+  label: string
   addresses: readonly string[]
   onChange: (addresses: string[]) => void
   /** Names known for addresses (the thread's people, picked contacts), shown on the chips. */
@@ -243,14 +244,18 @@ function RecipientChip({
   onEdit: () => void
   onRemove: () => void
 }) {
+  const { t } = useTranslation()
   const valid = isValidAddress(address)
   return (
     <Tip
       label={
         !valid
-          ? 'Not a valid email address. Press Enter or click to fix it.'
+          ? t('mail.web.recipients.invalidHint')
           : suppressed
-            ? `${name ? `${address}. ` : ''}${suppressionText(suppressed)}. Orbit will skip it.`
+            ? t('mail.web.recipients.suppressedHint', {
+                prefix: name ? `${address}. ` : '',
+                reason: suppressionText(suppressed),
+              })
             : name
               ? address
               : ''
@@ -281,12 +286,18 @@ function RecipientChip({
           onKeyDown={onKeyDown}
         >
           {name ?? address}
-          {!valid ? <span className="sr-only"> (invalid address)</span> : suppressed ? <span className="sr-only"> (suppressed: {suppressionText(suppressed)})</span> : null}
+          {!valid ? (
+            <span className="sr-only">{t('mail.web.recipients.invalidSr')}</span>
+          ) : suppressed ? (
+            <span className="sr-only">
+              {t('mail.web.recipients.suppressedSr', { reason: suppressionText(suppressed) })}
+            </span>
+          ) : null}
         </button>
         <button
           type="button"
           tabIndex={-1}
-          aria-label={`Remove ${address}`}
+          aria-label={t('mail.web.common.removeItem', { name: address })}
           className="flex size-5 shrink-0 items-center justify-center rounded-[5px] text-muted-foreground opacity-60 transition-opacity duration-100 hover:bg-foreground/8 hover:text-foreground hover:opacity-100"
           onMouseDown={(event) => event.preventDefault()}
           onClick={onRemove}
@@ -315,6 +326,7 @@ function SuggestionList({
   onHover: (index: number) => void
   onPick: (contact: MailContact) => void
 }) {
+  const { t } = useTranslation()
   const [place, setPlace] = useState<{ left: number; top: number; width: number } | null>(null)
   useLayoutEffect(() => {
     const measure = () => {
@@ -357,7 +369,11 @@ function SuggestionList({
               <span className="truncate text-[0.8125rem] font-medium">{name || contact.address}</span>
               {name ? <span className="truncate text-xs text-muted-foreground">{contact.address}</span> : null}
             </div>
-            {contact.kind === 'member' ? <span className="ml-auto shrink-0 text-[0.6875rem] text-muted-foreground/80">Member</span> : null}
+            {contact.kind === 'member' ? (
+              <span className="ml-auto shrink-0 text-[0.6875rem] text-muted-foreground/80">
+                {t('mail.web.recipients.member')}
+              </span>
+            ) : null}
           </div>
         )
       })}

@@ -1,5 +1,6 @@
 import { EmojiText } from '@/components/common/Emoji'
 import { UserAvatar } from '@/components/common/UserAvatar'
+import { useTranslation } from '@/lib/i18n'
 import { extractPreview, wordlessPreview } from '@/lib/messagePreview'
 import type { Message } from '../../api/types'
 import { decodeMentions } from '../../lib/mentionTokens'
@@ -12,6 +13,7 @@ import { authorName } from './people'
  * plain text. A click jumps to the message. When the message was deleted the line says so and does nothing.
  */
 export function MessageQuote({ message, active }: { message: Message; active: boolean }) {
+  const { t } = useTranslation()
   const { people, openQuoted } = useMessageList()
   const quote = message.replyTo ?? null
   const author = quote ? people.byId.get(quote.authorId) : undefined
@@ -38,7 +40,7 @@ export function MessageQuote({ message, active }: { message: Message; active: bo
           </span>
         </button>
       ) : (
-        <span className="truncate leading-5 italic">Original message was deleted</span>
+        <span className="truncate leading-5 italic">{t('chat.messages.originalMessageDeleted')}</span>
       )}
     </div>
   )

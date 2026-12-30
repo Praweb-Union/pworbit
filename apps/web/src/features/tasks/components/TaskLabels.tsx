@@ -13,18 +13,19 @@ import { CheckMark } from '@/components/common/CheckMark'
 import { ColorDot } from '@/components/common/ColorDot'
 import { Tip } from '@/components/common/Tip'
 import { projectSettingsPath } from '@/features/tasks/projectSettingsNav'
+import { useTranslation } from '@/lib/i18n'
 
 /** The label palette: soft tones (the status colours' family) that read on light and dark, each with a name to say. */
 const LABEL_PALETTE = [
-  { name: 'Indigo', color: '#5e6ad2' },
-  { name: 'Teal', color: '#26b5ce' },
-  { name: 'Green', color: '#4cb782' },
-  { name: 'Yellow', color: '#f2c94c' },
-  { name: 'Orange', color: '#f2994a' },
-  { name: 'Red', color: '#eb5757' },
-  { name: 'Pink', color: '#e17bbd' },
-  { name: 'Violet', color: '#a78bfa' },
-  { name: 'Grey', color: '#8b8f98' },
+  { key: 'tasks.task.colorIndigo', color: '#5e6ad2' },
+  { key: 'tasks.task.colorTeal', color: '#26b5ce' },
+  { key: 'tasks.task.colorGreen', color: '#4cb782' },
+  { key: 'tasks.task.colorYellow', color: '#f2c94c' },
+  { key: 'tasks.task.colorOrange', color: '#f2994a' },
+  { key: 'tasks.task.colorRed', color: '#eb5757' },
+  { key: 'tasks.task.colorPink', color: '#e17bbd' },
+  { key: 'tasks.task.colorViolet', color: '#a78bfa' },
+  { key: 'tasks.task.colorGrey', color: '#8b8f98' },
 ]
 
 export const LABEL_COLORS = LABEL_PALETTE.map((swatch) => swatch.color)
@@ -49,6 +50,7 @@ const SWATCH_STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, Arrow
  * tabindex). A colour outside the palette (e.g. a GitHub label's) checks none; the first swatch then takes the focus.
  */
 export function LabelColorPicker({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  const { t } = useTranslation()
   const swatches = useRef<Array<HTMLButtonElement | null>>([])
   const checked = LABEL_PALETTE.findIndex((swatch) => swatch.color === value)
   const choose = (index: number) => {
@@ -59,7 +61,7 @@ export function LabelColorPicker({ value, onChange }: { value: string; onChange:
   return (
     <div
       role="radiogroup"
-      aria-label="Label color"
+      aria-label={t('tasks.task.labelColor')}
       className="flex flex-wrap items-center gap-1.5"
       onKeyDown={(event) => {
         // the arrows, Enter and Space belong to the swatches, not to a command list around them
@@ -71,13 +73,13 @@ export function LabelColorPicker({ value, onChange }: { value: string; onChange:
       }}
     >
       {LABEL_PALETTE.map((swatch, index) => (
-        <Tip key={swatch.color} label={swatch.name}>
+        <Tip key={swatch.color} label={t(swatch.key)}>
           <button
             ref={(element) => { swatches.current[index] = element }}
             type="button"
             role="radio"
             aria-checked={index === checked}
-            aria-label={swatch.name}
+            aria-label={t(swatch.key)}
             tabIndex={index === Math.max(checked, 0) ? 0 : -1}
             style={{ '--swatch': swatch.color } as CSSProperties}
             className="size-4 shrink-0 cursor-pointer rounded-full bg-(--swatch) shadow-[inset_0_0_0_1px_rgb(0_0_0/0.18)] outline-offset-2 outline-(--swatch) transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 active:scale-90 aria-checked:outline-[1.5px] aria-checked:outline-solid motion-safe:hover:scale-115 motion-reduce:transition-none"
@@ -106,6 +108,7 @@ function nextLabelColor(labels: LabelRecord[]): string {
  */
 export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabels, onChange, trigger, editLink = false }: { workspaceId: string; projectId: string; labelIds: string[]; labels: LabelRecord[]; onChange: (ids: string[]) => void; trigger: ReactElement; editLink?: boolean }) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const createLabel = useCreateLabel(workspaceId)
   const canManage = useCanIn('projects.manage', projectId)
   const [query, setQuery] = useState('')
@@ -138,8 +141,8 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
     }}>
       <PopoverTrigger render={trigger} />
       <PopoverContent align="start" className="w-auto gap-0 p-0">
-        <Command label="Change labels" shouldFilter={false} className="w-60">
-          <CommandInput autoFocus aria-label="Change labels" placeholder={labels.length > 0 || !canManage ? 'Change labels…' : 'New label name…'} value={query} onValueChange={setQuery} />
+        <Command label={t('tasks.task.changeLabels')} shouldFilter={false} className="w-60">
+          <CommandInput autoFocus aria-label={t('tasks.task.changeLabels')} placeholder={labels.length > 0 || !canManage ? t('tasks.task.changeLabelsPlaceholder') : t('tasks.task.newLabelPlaceholder')} value={query} onValueChange={setQuery} />
           <CommandList>
             {shown.length > 0 ? (
               <CommandGroup>
@@ -159,7 +162,7 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
               <CommandGroup>
                 <CommandItem value="create-label" disabled={createLabel.isPending} onSelect={() => void create()}>
                   <Plus className="size-3.5 text-muted-foreground" />
-                  <span className="shrink-0 text-muted-foreground">{createLabel.isPending ? 'Creating' : 'Create'}</span>
+                  <span className="shrink-0 text-muted-foreground">{createLabel.isPending ? t('tasks.task.creatingShort') : t('tasks.task.create')}</span>
                   {/* the label as it will look; it follows the colour picked below */}
                   <LabelPill label={{ name, color }} className="min-w-0 truncate" />
                 </CommandItem>
@@ -167,21 +170,21 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
             ) : null}
           </CommandList>
           {labels.length === 0 && !name ? (
-            <p className="px-3 pt-2.5 pb-2 text-xs text-muted-foreground">{canManage ? 'This project has no labels yet. Type a name to create one.' : 'This project has no labels yet.'}</p>
+            <p className="px-3 pt-2.5 pb-2 text-xs text-muted-foreground">{canManage ? t('tasks.task.noLabelsCreateHint') : t('tasks.task.noLabels')}</p>
           ) : null}
-          {name && shown.length === 0 && !creatable ? <p className="px-3 py-2.5 text-xs text-muted-foreground">No labels match.</p> : null}
+          {name && shown.length === 0 && !creatable ? <p className="px-3 py-2.5 text-xs text-muted-foreground">{t('tasks.task.noLabelsMatch')}</p> : null}
           {creatable ? (
             // preventDefault keeps the focus in the search, so Enter still creates after a click on a colour
             <div className="px-3 pt-1 pb-2.5" onMouseDown={(event) => event.preventDefault()}>
               <LabelColorPicker value={color} onChange={setPickedColor} />
             </div>
           ) : null}
-          {createLabel.isError ? <p className="px-3 pb-2 text-xs text-destructive" role="alert">The label could not be created. Try again.</p> : null}
+          {createLabel.isError ? <p className="px-3 pb-2 text-xs text-destructive" role="alert">{t('tasks.task.labelCreateFailed')}</p> : null}
           {editLink && canManage ? (
             <div className="-mx-1 -mb-1 mt-1 border-t p-1">
               <Button type="button" variant="ghost" size="sm" className="w-full justify-start font-normal text-muted-foreground" onClick={() => navigate(projectSettingsPath(projectId, 'labels'))}>
                 <Settings className="size-3.5" />
-                Edit labels
+                {t('tasks.task.editLabels')}
               </Button>
             </div>
           ) : null}

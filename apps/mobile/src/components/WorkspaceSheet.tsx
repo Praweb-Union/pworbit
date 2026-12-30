@@ -6,12 +6,14 @@ import { useTheme } from '../theme'
 import { Icon, ListRow } from '../ui'
 import { NewWorkspaceForm } from './NewWorkspaceForm'
 import { Sheet } from './tasks/Sheet'
+import { useTranslation } from '../i18n'
 
 /**
  * The web's `WorkspaceSwitcher` panel: the workspaces, then Create workspace, which swaps the list for the form in
  * the same sheet (iOS cannot open a second modal while this one closes). A new workspace becomes the current one.
  */
 export function WorkspaceSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const { workspace, workspaces, selectWorkspace } = useOrbit()
   const [creating, setCreating] = useState(false)
@@ -22,7 +24,7 @@ export function WorkspaceSheet({ visible, onClose }: { visible: boolean; onClose
     if (visible) setCreating(false)
   }
   return (
-    <Sheet visible={visible} title={creating ? 'New workspace' : 'Workspaces'} onClose={onClose}>
+    <Sheet visible={visible} title={creating ? t('profile.workspacesMobile.sheet.newWorkspace') : t('profile.workspacesMobile.sheet.workspaces')} onClose={onClose}>
       {creating ? (
         <View className="px-4 pt-2 pb-2">
           <NewWorkspaceForm
@@ -47,7 +49,7 @@ export function WorkspaceSheet({ visible, onClose }: { visible: boolean; onClose
               }}
             />
           ))}
-          <ListRow title="Create workspace" leading={<Icon name="plus" size={18} color={colors.mutedForeground} />} onPress={() => setCreating(true)} />
+          <ListRow title={t('profile.workspacesMobile.sheet.createWorkspace')} leading={<Icon name="plus" size={18} color={colors.mutedForeground} />} onPress={() => setCreating(true)} />
         </ScrollView>
       )}
     </Sheet>

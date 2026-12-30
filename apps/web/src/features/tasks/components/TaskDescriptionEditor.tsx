@@ -22,6 +22,7 @@ import { uploadInlineFile } from '@/features/tasks/api/inlineFiles'
 import { EditorFallback, PageEditor } from './lazyEditor'
 // Type-only imports: erased at build time, so the BlockNote chunk stays lazy.
 import type { PageEditorHandle } from '@/features/docs/editor/PageEditor'
+import { useTranslation } from '@/lib/i18n'
 
 export interface TaskDescriptionHandle {
   focus: () => void
@@ -48,6 +49,7 @@ export function TaskDescriptionEditor({
   readOnly: boolean
   ref?: Ref<TaskDescriptionHandle>
 }) {
+  const { t } = useTranslation()
   const me = useCurrentUser()
   const selfId = me.data?.id ?? null
   const members = useTeamMembers(workspaceId).data
@@ -58,7 +60,7 @@ export function TaskDescriptionEditor({
   const editorRef = useRef<PageEditorHandle>(null)
   useImperativeHandle(ref, () => ({ focus: () => editorRef.current?.focus() }), [])
   // The server stamps every peer's name and color; the color here is a placeholder (see DocEditor).
-  const user = useMemo(() => ({ id: me.data?.id, name: me.data?.display_name ?? 'Me', color: '#737373' }), [me.data?.display_name, me.data?.id])
+  const user = useMemo(() => ({ id: me.data?.id, name: me.data?.display_name ?? t('tasks.task.me'), color: '#737373' }), [me.data?.display_name, me.data?.id, t])
   /** Bumped after a reset: drops the local document and reconnects. */
   const [generation, setGeneration] = useState(0)
   const [notice, setNotice] = useState<Notice>(null)
@@ -101,7 +103,7 @@ export function TaskDescriptionEditor({
         void refresh().then(() => setGeneration((current) => current + 1))
         break
       case 'rate-limited':
-        toast.warning('Too many changes at once. Syncing again in a few seconds.', { id: `collab-rate-${task.id}` })
+        toast.warning(t('tasks.task.tooManyChanges'), { id: `collab-rate-${task.id}` })
         break
       case 'notice':
         setNotice(problem === 'too-large' ? 'too-large' : 'protocol')
@@ -137,11 +139,11 @@ export function TaskDescriptionEditor({
       try {
         return await uploadInlineFile(workspaceId, task.id, file)
       } catch (error) {
-        toast.error(storageQuotaDetail(error) ?? `Could not upload “${file.name}”.`)
+        toast.error(storageQuotaDetail(error) ?? t('tasks.task.uploadFailed', { name: file.name }))
         throw error
       }
     },
-    [workspaceId, task.id],
+    [workspaceId, task.id, t],
   )
   const onOpenPage = useCallback((pageId: string) => navigate(`/docs/${pageId}`), [navigate])
   const mentions = {
@@ -172,7 +174,7 @@ export function TaskDescriptionEditor({
             profile="task"
             fileScope={fileScope}
             placeholder="description"
-            ariaLabel="Description"
+            ariaLabel={t('tasks.task.description')}
             collab={{ provider: collab.connection.provider, fragment: collab.connection.fragment, user }}
             editable={!readOnly && !lost && status !== 'error'}
             onOpenPage={onOpenPage}
@@ -206,8 +208,8 @@ export function TaskDescriptionEditor({
       ) : null}
       {notice ? (
         <p role="alert" className="mt-2 text-xs text-destructive">
-          {notice === 'too-large' ? 'Description is too long.' : 'The description could not sync.'}{' '}
-          <Button variant="ghost" size="sm" onClick={() => onProblem('reset')}>Reload</Button>
+          {notice === 'too-large' ? t('tasks.task.descriptionTooLong') : t('tasks.task.descriptionSyncFailed')}{' '}
+          <Button variant="ghost" size="sm" onClick={() => onProblem('reset')}>{t('tasks.task.reload')}</Button>
         </p>
       ) : null}
     </div>

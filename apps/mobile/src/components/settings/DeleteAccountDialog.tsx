@@ -8,9 +8,11 @@ import { errorMessage, useSignedIn } from '../../session-context'
 import { Button, Input, Text } from '../../ui'
 import { Dialog } from './Dialog'
 import { Note } from './Shell'
+import { useTranslation } from '../../i18n'
 
 /** The web's Delete account dialog. It needs no workspace, so the "No workspaces" screen opens it too. */
 export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
   const { client, user, signOut } = useSignedIn()
   const options = useAuthOptions()
   const confirmIdentity = useConfirmIdentity()
@@ -41,28 +43,28 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       visible
-      title="Delete your account?"
-      description="You are signed out everywhere and cannot sign in again. This cannot be undone."
+      title={t('settings.mobileCore.deleteAccount.title')}
+      description={t('settings.mobileCore.deleteAccount.description')}
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
-          <Button label={busy ? 'Deleting…' : 'Delete account'} variant="destructive" disabled={!ready || busy} onPress={submit} />
+          <Button label={t('common.cancel')} variant="outline" onPress={onClose} />
+          <Button label={busy ? t('settings.mobileCore.deleteAccount.deleting') : t('settings.mobileCore.deleteAccount.deleteButton')} variant="destructive" disabled={!ready || busy} onPress={submit} />
         </>
       }
     >
-      <Input label="Confirm your email" description={`Type ${user.email} to confirm.`} value={typed} onChangeText={setTyped} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="off" />
-      {user.has_password ? <Input label="Current password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" autoCapitalize="none" returnKeyType="done" onSubmitEditing={submit} /> : null}
+      <Input label={t('settings.mobileCore.deleteAccount.confirmEmailLabel')} description={t('settings.mobileCore.deleteAccount.confirmEmailDescription', { email: user.email })} value={typed} onChangeText={setTyped} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="off" />
+      {user.has_password ? <Input label={t('settings.mobileCore.deleteAccount.currentPassword')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" autoCapitalize="none" returnKeyType="done" onSubmitEditing={submit} /> : null}
       {owned ? (
         <View className="gap-2">
-          <Note error>{`You own ${owned.length === 1 ? 'this workspace' : 'these workspaces'}:`}</Note>
+          <Note error>{t(owned.length === 1 ? 'settings.mobileCore.deleteAccount.ownOne' : 'settings.mobileCore.deleteAccount.ownMany')}</Note>
           <View className="gap-1 px-4 py-3 rounded-lg bg-muted">
             {owned.map((workspace) => <Text key={workspace.id} className="font-noto-medium text-[13px]">{workspace.name}</Text>)}
           </View>
           <Note>
             {options.data?.billing_enabled
-              ? 'Delete them first in Workspace settings → Danger zone on the web. Ownership transfer is not available on Orbit Cloud.'
-              : 'Transfer them to another member (Workspace settings → Members) or delete them (Workspace settings → Danger zone on the web) first.'}
+              ? t('settings.mobileCore.deleteAccount.ownedCloudNote')
+              : t('settings.mobileCore.deleteAccount.ownedNote')}
           </Note>
         </View>
       ) : failure ? <Note error>{errorMessage(failure)}</Note> : null}

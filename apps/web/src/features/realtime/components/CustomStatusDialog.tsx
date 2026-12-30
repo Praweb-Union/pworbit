@@ -12,15 +12,24 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useSetStatus } from '@/features/auth/api'
 import { useOwnStatus } from '@/features/realtime/useOwnStatus'
+import { useTranslation } from '@/lib/i18n'
 
 type ClearAfter = 'keep' | 'never' | '30m' | '1h' | '4h' | 'today'
 
-const CLEAR_AFTER_OPTIONS: { value: ClearAfter; label: string }[] = [
-  { value: 'never', label: "Don't clear" },
-  { value: '30m', label: '30 minutes' },
-  { value: '1h', label: '1 hour' },
-  { value: '4h', label: '4 hours' },
-  { value: 'today', label: 'Today' },
+interface ClearAfterOption {
+  value: ClearAfter
+  /** Translation key of the label. */
+  labelKey: string
+  /** Formatted end time of a status that keeps its current end. */
+  time?: string
+}
+
+const CLEAR_AFTER_OPTIONS: ClearAfterOption[] = [
+  { value: 'never', labelKey: 'chat.status.clearAfterNever' },
+  { value: '30m', labelKey: 'chat.status.clearAfter30m' },
+  { value: '1h', labelKey: 'chat.status.clearAfter1h' },
+  { value: '4h', labelKey: 'chat.status.clearAfter4h' },
+  { value: 'today', labelKey: 'chat.status.clearAfterToday' },
 ]
 
 const MINUTES: Partial<Record<ClearAfter, number>> = { '30m': 30, '1h': 60, '4h': 240 }
@@ -38,16 +47,25 @@ function clearAfterTime(choice: ClearAfter, current: string | null, now = new Da
  * Callers mount it while it is open.
  */
 export function CustomStatusDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
   const status = useOwnStatus()
   const setStatus = useSetStatus()
   const [emoji, setEmoji] = useState(status.emoji)
   const [text, setText] = useState(status.text ?? '')
   // A status that already has an end keeps it unless the user picks another one.
-  const [options] = useState(() =>
+  const [options] = useState<ClearAfterOption[]>(() =>
     status.expiresAt
-      ? [{ value: 'keep' as const, label: `Keep (${new Date(status.expiresAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })})` }, ...CLEAR_AFTER_OPTIONS]
+      ? [{
+          value: 'keep',
+          labelKey: 'chat.status.clearAfterKeep',
+          time: new Date(status.expiresAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+        }, ...CLEAR_AFTER_OPTIONS]
       : CLEAR_AFTER_OPTIONS,
   )
+  const items = options.map((option) => ({
+    value: option.value,
+    label: option.time === undefined ? t(option.labelKey) : t(option.labelKey, { time: option.time }),
+  }))
   const [clearAfter, setClearAfter] = useState<ClearAfter>(options[0].value)
   const [emojiOpen, setEmojiOpen] = useState(false)
   const textId = useId()
@@ -67,14 +85,14 @@ export function CustomStatusDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="Custom status" onClose={onClose} className="sm:max-w-md" dismissible={!setStatus.isPending}>
+    <Modal title={t('chat.status.dialogTitle')} onClose={onClose} className="sm:max-w-md" dismissible={!setStatus.isPending}>
       <form className="grid gap-4" onSubmit={submit}>
         <Field>
-          <FieldLabel htmlFor={textId}>Status</FieldLabel>
+          <FieldLabel htmlFor={textId}>{t('chat.status.label')}</FieldLabel>
           <div className="flex items-center gap-2">
             <Popover open={emojiOpen} onOpenChange={setEmojiOpen} modal={false}>
-              <Tip label={emoji ? 'Change emoji' : 'Add emoji'}>
-                <PopoverTrigger render={<Button type="button" variant="outline" size="icon" aria-label={emoji ? 'Change emoji' : 'Add emoji'} />}>
+              <Tip label={emoji ? t('chat.status.changeEmoji') : t('chat.status.addEmoji')}>
+                <PopoverTrigger render={<Button type="button" variant="outline" size="icon" aria-label={emoji ? t('chat.status.changeEmoji') : t('chat.status.addEmoji')} />}>
                   {emoji ? <Emoji value={emoji} /> : <SmileCircle className="text-muted-foreground" />}
                 </PopoverTrigger>
               </Tip>
@@ -100,20 +118,20 @@ export function CustomStatusDialog({ onClose }: { onClose: () => void }) {
               autoFocus
               className="min-w-0 flex-1"
               maxLength={100}
-              placeholder="What's your status?"
+              placeholder={t('chat.status.placeholder')}
               value={text}
               onChange={(event) => setText(event.target.value)}
             />
           </div>
         </Field>
         <Field>
-          <FieldLabel>Clear after</FieldLabel>
-          <Select items={options} value={clearAfter} onValueChange={(value) => setClearAfter(value as ClearAfter)}>
-            <SelectTrigger aria-label="Clear after" className="w-full">
+          <FieldLabel>{t('chat.status.clearAfter')}</FieldLabel>
+          <Select items={items} value={clearAfter} onValueChange={(value) => setClearAfter(value as ClearAfter)}>
+            <SelectTrigger aria-label={t('chat.status.clearAfter')} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {options.map((option) => (
+              {items.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
                 </SelectItem>
@@ -123,10 +141,10 @@ export function CustomStatusDialog({ onClose }: { onClose: () => void }) {
         </Field>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={!hadCustom || setStatus.isPending} onClick={() => save({ emoji: null, text: null, expires_at: null })}>
-            Clear status
+            {t('chat.status.clear')}
           </Button>
           <Button type="submit" disabled={setStatus.isPending || (!hadCustom && emoji === null && !text.trim())}>
-            Save
+            {t('chat.status.save')}
           </Button>
         </DialogFooter>
       </form>

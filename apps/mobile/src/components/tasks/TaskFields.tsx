@@ -8,6 +8,7 @@ import { keys } from '../../data/keys'
 import * as taskApi from '../../data/task-api'
 import { fieldKeys } from '../../hooks/task-fields'
 import { useOrbit } from '../../orbit-context'
+import { useTranslation } from '../../i18n'
 import { Button, Input } from '../../ui'
 import { Dot } from './pickers'
 import { SheetList, SheetNote, SheetRow } from './Sheet'
@@ -48,6 +49,7 @@ export function useSetTaskFieldValue(taskId: string) {
  * date (`YYYY-MM-DD`) or URL value.
  */
 export function TaskFieldSheet({ field, value, onSave, onClose }: { field: TaskField; value: unknown; onSave: (value: unknown) => void; onClose: () => void }) {
+  const { t } = useTranslation()
   if (field.kind === 'select' || field.kind === 'multi_select') {
     const chosen = selectedOptions(field, value).map((option) => option.id)
     const multi = field.kind === 'multi_select'
@@ -66,9 +68,9 @@ export function TaskFieldSheet({ field, value, onSave, onClose }: { field: TaskF
             }}
           />
         ))}
-        {chosen.length > 0 ? <SheetRow label="Clear" icon="close" onPress={() => { onClose(); onSave(null) }} /> : null}
-        {field.options.length === 0 ? <SheetNote>This field has no options yet. Add them in Settings → Task fields.</SheetNote> : null}
-        {field.options.length === 0 ? <SheetRow label="Open Task fields" icon="settings" onPress={() => { onClose(); router.push('/settings/task-fields') }} /> : null}
+        {chosen.length > 0 ? <SheetRow label={t('tasks.mobile.clear')} icon="close" onPress={() => { onClose(); onSave(null) }} /> : null}
+        {field.options.length === 0 ? <SheetNote>{t('tasks.mobile.noFieldOptions')}</SheetNote> : null}
+        {field.options.length === 0 ? <SheetRow label={t('tasks.mobile.openTaskFields')} icon="settings" onPress={() => { onClose(); router.push('/settings/task-fields') }} /> : null}
       </SheetList>
     )
   }
@@ -76,6 +78,7 @@ export function TaskFieldSheet({ field, value, onSave, onClose }: { field: TaskF
 }
 
 function FieldInput({ field, value, onSave }: { field: TaskField; value: unknown; onSave: (value: unknown) => void }) {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState(value === null || value === undefined ? '' : String(value))
   const [invalid, setInvalid] = useState(false)
   const date = field.kind === 'date'
@@ -90,18 +93,18 @@ function FieldInput({ field, value, onSave }: { field: TaskField; value: unknown
         label={field.name}
         value={draft}
         onChangeText={(text) => { setDraft(text); setInvalid(false) }}
-        placeholder={date ? 'YYYY-MM-DD' : field.kind === 'number' ? '0' : field.kind === 'url' ? 'https://...' : field.name}
+        placeholder={date ? t('tasks.mobile.datePlaceholder') : field.kind === 'number' ? t('tasks.mobile.numberPlaceholder') : field.kind === 'url' ? t('tasks.mobile.urlPlaceholder') : field.name}
         keyboardType={field.kind === 'number' ? 'decimal-pad' : field.kind === 'url' ? 'url' : date ? 'numbers-and-punctuation' : 'default'}
         autoCapitalize={field.kind === 'text' ? 'sentences' : 'none'}
         autoCorrect={field.kind === 'text'}
         autoFocus
         returnKeyType="done"
         onSubmitEditing={save}
-        error={invalid ? (field.kind === 'number' ? 'Enter a number.' : date ? 'Enter a date as YYYY-MM-DD.' : 'Enter an http or https link.') : undefined}
+        error={invalid ? (field.kind === 'number' ? t('tasks.mobile.enterNumber') : date ? t('tasks.mobile.enterDate') : t('tasks.mobile.enterLink')) : undefined}
       />
       <View className="flex-row justify-end gap-2">
-        {value !== null && value !== undefined ? <Button label="Clear" variant="ghost" onPress={() => onSave(null)} /> : null}
-        <Button label="Save" onPress={save} />
+        {value !== null && value !== undefined ? <Button label={t('tasks.mobile.clear')} variant="ghost" onPress={() => onSave(null)} /> : null}
+        <Button label={t('tasks.mobile.save')} onPress={save} />
       </View>
     </View>
   )

@@ -15,6 +15,7 @@ import { useCreateProviderSendRoute, useCreateSendRoute, useUpdateSendRoute } fr
 import type { ProviderScope } from '@/features/mail/api/queries'
 import { useBillingEnabled } from '@/features/workspaces/billing'
 import { RequiredMark } from '@/features/settings/components/SettingsParts'
+import { useTranslation } from '@/lib/i18n'
 import { CopyButton } from './MailDomainRecords'
 import { ProviderLinks } from './ProviderLinks'
 import {
@@ -45,14 +46,17 @@ import {
 } from './mailSettingsLib'
 
 /** The help of the Kind field for the chosen kind. */
-function kindHelp(kind: SendRouteKind): string | null {
+function kindHelp(kind: SendRouteKind, t: ReturnType<typeof useTranslation>['t']): string | null {
   switch (kind) {
     case 'direct':
-      return 'Orbit delivers to each recipient’s mail server on port 25. This server must be allowed to send on port 25, and the PTR record of its address must name the mail hostname, or receivers mark the mail as spam. The reverse DNS step on Admin → Mail → Server checks it.'
+      return t('mail.webSettings.routeForm.kindHelpDirect')
     default: {
       const made = generatedSecrets(kind).map((name) => (SECRET_LABELS[name] ?? name).toLowerCase())
       if (made.length === 0) return null
-      return `Orbit makes the ${made.join(' and ')} and shows ${made.length > 1 ? 'them' : 'it'} once, after you add the route.`
+      return t('mail.webSettings.routeForm.kindHelpGenerated', {
+        names: made.join(t('mail.webSettings.common.and')),
+        them: made.length > 1 ? t('mail.webSettings.routeForm.them') : t('mail.webSettings.routeForm.it'),
+      })
     }
   }
 }
@@ -77,6 +81,7 @@ function RouteFields({
   onSetting: (name: string, value: string) => void
   onSecret: (name: string, value: string) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {fields.map((field) => {
@@ -113,7 +118,7 @@ function RouteFields({
               type={field.input}
               inputMode={field.input === 'number' ? 'numeric' : undefined}
               autoComplete="off"
-              placeholder={field.group === 'secrets' && secretsSet.includes(field.name) ? 'Set. Leave empty to keep it.' : field.placeholder}
+              placeholder={field.group === 'secrets' && secretsSet.includes(field.name) ? t('mail.webSettings.common.setLeaveEmpty') : field.placeholder}
               value={values[field.name] ?? ''}
               onChange={(event) => set(field.name, event.target.value)}
             />
@@ -126,11 +131,12 @@ function RouteFields({
 }
 
 function MaxBytesField({ id, kind, value, onChange }: { id: string; kind: SendRouteKind; value: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation()
   return (
     <Field>
       <FieldLabel htmlFor={id}>
-        Largest message (MB)
-        <InfoTip text={`Messages are refused above this size, as sent (attachments grow by a third). Empty: ${megabytes(defaultMaxBytes(kind))}, the most this kind takes.`} />
+        {t('mail.webSettings.routeForm.largestMessage')}
+        <InfoTip text={t('mail.webSettings.routeForm.largestMessageTip', { size: megabytes(defaultMaxBytes(kind)) })} />
       </FieldLabel>
       <Input
         id={id}
@@ -142,7 +148,7 @@ function MaxBytesField({ id, kind, value, onChange }: { id: string; kind: SendRo
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {!maxBytesValid(value) ? <p className="m-0 text-xs text-destructive">Enter a size in MB above 0, or leave it empty.</p> : null}
+      {!maxBytesValid(value) ? <p className="m-0 text-xs text-destructive">{t('mail.webSettings.routeForm.largestMessageError')}</p> : null}
     </Field>
   )
 }
@@ -165,6 +171,7 @@ export function SendRouteForm({
   /** The new route, with the secrets the server made (`generated`, shown once). */
   onCreated?: (created: MailSendRouteView) => void
 }) {
+  const { t } = useTranslation()
   const ids = useId()
   const create = useCreateSendRoute(scope)
   const update = useUpdateSendRoute(scope)
@@ -185,12 +192,12 @@ export function SendRouteForm({
   const error = create.error ?? update.error
   const ready = routeFormReady(fields, { settings, secrets, maxBytes, editing: Boolean(route) })
   const hasLogin = kind === 'smtp' && (route?.secrets_set.some((name) => name === 'username' || name === 'password') ?? false)
-  const help = kindHelp(kind)
+  const help = kindHelp(kind, t)
   // Orbit Cloud never sends from its own servers, so it has no Direct route.
   const cloud = useBillingEnabled()
   const kindOptions = SEND_ROUTE_KINDS.filter((value) => value !== 'direct' || !cloud || route?.kind === 'direct').map((value) => ({
     value,
-    label: value === 'direct' && !directAvailable ? `${ROUTE_LABELS[value]} (needs the mail hostname)` : ROUTE_LABELS[value],
+    label: value === 'direct' && !directAvailable ? t('mail.webSettings.routeForm.directUnavailable', { label: ROUTE_LABELS[value] }) : ROUTE_LABELS[value],
   }))
 
   function chooseKind(next: SendRouteKind) {
@@ -218,22 +225,22 @@ export function SendRouteForm({
   async function removeLogin() {
     if (!route) return
     const confirmed = await confirmAction({
-      title: `Remove the login of ${route.name}?`,
-      description: 'Orbit connects to the relay without a user name and password.',
-      confirmLabel: 'Remove login',
+      title: t('mail.webSettings.routeForm.removeLoginTitle', { name: route.name }),
+      description: t('mail.webSettings.routeForm.removeLoginDescription'),
+      confirmLabel: t('mail.webSettings.routeForm.removeLogin'),
       danger: true,
     })
     if (!confirmed) return
     update.mutate({ routeId: route.id, body: { clear_login: true } }, {
       // a failure shows under the form, as for Save
-      onSuccess: () => { toast('Login removed'); onClose() },
+      onSuccess: () => { toast(t('mail.webSettings.routeForm.loginRemoved')); onClose() },
     })
   }
 
   return (
     <Modal
-      title={route ? `Change ${route.name}` : 'Add an outgoing provider'}
-      description="Outgoing mail: how Orbit sends the mail of the domains that use it."
+      title={route ? t('mail.webSettings.providerForm.changeTitle', { name: route.name }) : t('mail.webSettings.routeForm.addTitle')}
+      description={t('mail.webSettings.routeForm.description')}
       onClose={onClose}
       dismissible={!saving}
     >
@@ -241,7 +248,7 @@ export function SendRouteForm({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor={`${ids}-kind`}>
-              Kind
+              {t('mail.webSettings.routeForm.kind')}
               {help && !route ? <InfoTip text={help} /> : null}
             </FieldLabel>
             <Select items={kindOptions} value={kind} disabled={Boolean(route)} onValueChange={(value) => chooseKind(value as SendRouteKind)}>
@@ -254,12 +261,12 @@ export function SendRouteForm({
             </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${ids}-name`}>Name</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-name`}>{t('mail.webSettings.common.name')}</FieldLabel>
             <Input id={`${ids}-name`} autoComplete="off" maxLength={80} placeholder={ROUTE_LABELS[kind]} value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
         </div>
         <ProviderLinks kind={kind} purpose="send" />
-        {eventsUrl ? <CopyRow label="Events URL" value={eventsUrl} /> : null}
+        {eventsUrl ? <CopyRow label={t('mail.webSettings.routeForm.eventsUrl')} value={eventsUrl} /> : null}
         <RouteFields
           kind={kind}
           ids={ids}
@@ -272,14 +279,14 @@ export function SendRouteForm({
         />
         {hasLogin ? (
           <div>
-            <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={saving} onClick={() => void removeLogin()}>Remove login</Button>
+            <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={saving} onClick={() => void removeLogin()}>{t('mail.webSettings.routeForm.removeLogin')}</Button>
           </div>
         ) : null}
         <MaxBytesField id={`${ids}-max`} kind={kind} value={maxBytes} onChange={setMaxBytes} />
-        {error ? <p role="alert" className="text-sm text-destructive">{mailProblem(error, 'The route was not saved.')}</p> : null}
+        {error ? <p role="alert" className="text-sm text-destructive">{mailProblem(error, t('mail.webSettings.routeForm.saveError'))}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={saving || !ready}>{saving ? 'Saving…' : route ? 'Save' : 'Add provider'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('mail.webSettings.common.cancel')}</DialogClose>
+          <Button type="submit" disabled={saving || !ready}>{saving ? t('mail.webSettings.common.saving') : route ? t('mail.webSettings.common.save') : t('mail.webSettings.providers.addProvider')}</Button>
         </DialogFooter>
       </form>
     </Modal>
@@ -298,6 +305,7 @@ export function ProviderSendRouteForm({
   onClose: () => void
   onCreated?: (created: MailSendRouteView) => void
 }) {
+  const { t } = useTranslation()
   const ids = useId()
   const create = useCreateProviderSendRoute(scope)
   const kind = routeKindOfProvider(provider.kind)
@@ -318,8 +326,8 @@ export function ProviderSendRouteForm({
 
   return (
     <Modal
-      title={`Also send through ${provider.name}`}
-      description={`A send route with your ${ROUTE_LABELS[kind]} account. Orbit reuses what the provider already has.`}
+      title={t('mail.webSettings.routeForm.alsoSendTitle', { name: provider.name })}
+      description={t('mail.webSettings.routeForm.alsoSendDescription', { kind: ROUTE_LABELS[kind] })}
       onClose={onClose}
       dismissible={!create.isPending}
     >
@@ -335,10 +343,10 @@ export function ProviderSendRouteForm({
           onSecret={(field, value) => setSecrets((current) => ({ ...current, [field]: value }))}
         />
         <MaxBytesField id={`${ids}-max`} kind={kind} value={maxBytes} onChange={setMaxBytes} />
-        {create.error ? <p role="alert" className="text-sm text-destructive">{mailProblem(create.error, 'The route was not added.')}</p> : null}
+        {create.error ? <p role="alert" className="text-sm text-destructive">{mailProblem(create.error, t('mail.webSettings.routeForm.addError'))}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={create.isPending || !ready}>{create.isPending ? 'Adding…' : 'Add route'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('mail.webSettings.common.cancel')}</DialogClose>
+          <Button type="submit" disabled={create.isPending || !ready}>{create.isPending ? t('mail.webSettings.common.adding') : t('mail.webSettings.routeForm.addRoute')}</Button>
         </DialogFooter>
       </form>
     </Modal>
@@ -363,6 +371,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
  * Worker. The secrets the server made (`route.generated`) are only in the answer that created the route.
  */
 export function RouteSetup({ route }: { route: MailSendRouteView }) {
+  const { t } = useTranslation()
   if (!isSendRouteKind(route.kind)) return null
   const kind = route.kind
   const secrets = Object.entries(route.generated ?? {})
@@ -374,23 +383,23 @@ export function RouteSetup({ route }: { route: MailSendRouteView }) {
       {secrets.length > 0 ? (
         <Alert>
           <Danger />
-          <AlertTitle>Copy these now. Orbit does not show them again.</AlertTitle>
-          <AlertDescription>If you lose them, remove the route and add it again.</AlertDescription>
+          <AlertTitle>{t('mail.webSettings.providerSetup.copyNowTitle')}</AlertTitle>
+          <AlertDescription>{t('mail.webSettings.routeSetup.copyNowDescription')}</AlertDescription>
         </Alert>
       ) : null}
-      {route.events_url ? <CopyRow label="Events URL" value={eventsUrlWithLogin(route.events_url, login)} /> : null}
+      {route.events_url ? <CopyRow label={t('mail.webSettings.routeForm.eventsUrl')} value={eventsUrlWithLogin(route.events_url, login)} /> : null}
       {route.events_url && missingEventSecret(route) ? (
         <Alert>
           <Danger />
-          <AlertTitle>Orbit refuses this route’s events until it has the webhook’s signing secret.</AlertTitle>
-          <AlertDescription>Add the webhook with this URL, then Edit the route and paste its signing secret.</AlertDescription>
+          <AlertTitle>{t('mail.webSettings.routeSetup.missingSecretTitle')}</AlertTitle>
+          <AlertDescription>{t('mail.webSettings.routeSetup.missingSecretDescription')}</AlertDescription>
         </Alert>
       ) : null}
       {kind === 'postmark' && !login ? (
         <p className="m-0 text-xs text-muted-foreground">
           {route.provider_id
-            ? 'Put the user name and password of the provider’s inbound webhook in this URL (https://user:password@…).'
-            : 'Put the webhook user name and password Orbit showed when you added the route in this URL (https://user:password@…).'}
+            ? t('mail.webSettings.routeSetup.postmarkProviderLogin')
+            : t('mail.webSettings.routeSetup.postmarkRouteLogin')}
         </p>
       ) : null}
       {secrets.map(([name, value]) => <CopyRow key={name} label={SECRET_LABELS[name] ?? name} value={value} />)}
@@ -400,8 +409,8 @@ export function RouteSetup({ route }: { route: MailSendRouteView }) {
       {kind === 'cloudflare' && !fromProvider ? (
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Queue Worker script</span>
-            <CopyButton text={CLOUDFLARE_EVENTS_WORKER} label="Script" />
+            <span className="text-xs font-medium text-muted-foreground">{t('mail.webSettings.routeSetup.queueWorkerScript')}</span>
+            <CopyButton text={CLOUDFLARE_EVENTS_WORKER} label={t('mail.webSettings.providerSetup.script')} />
           </div>
           <pre className="m-0 max-h-72 overflow-auto rounded-md border bg-muted/40 p-2 font-mono text-xs">{CLOUDFLARE_EVENTS_WORKER}</pre>
         </div>

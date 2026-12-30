@@ -7,8 +7,9 @@ import { useState } from 'react'
 import { View } from 'react-native'
 
 import type { MailProviderView, ProviderScope } from '../../../data/mail-domains-api'
-import { count, mailProblem, PROVIDER_LABELS, since } from '../../../data/mail-settings'
+import { mailProblem, PROVIDER_LABELS, since } from '../../../data/mail-settings'
 import { useMailProviders, useProviderWrites } from '../../../hooks/mail-domains'
+import { useTranslation } from '../../../i18n'
 import { useTheme } from '../../../theme'
 import { Button, Icon, Text } from '../../../ui'
 import { ActionSheet, ConfirmDialog, type ConfirmRequest, Dialog } from '../Dialog'
@@ -21,6 +22,7 @@ type Direction = 'incoming' | 'outgoing'
 
 /** **Add provider** asks which one. `hostname` fills the SPF of a direct route. */
 export function ProviderConnections({ scope, hostname }: { scope: ProviderScope; hostname?: string | null }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const providers = useMailProviders(scope)
   const [adding, setAdding] = useState<Direction | null>(null)
@@ -34,33 +36,29 @@ export function ProviderConnections({ scope, hostname }: { scope: ProviderScope;
         <View accessibilityRole="alert" className="gap-1 rounded-lg border border-border bg-card p-3">
           <View className="flex-row items-center gap-1.5">
             <Icon name="infoCircle" size={16} color={colors.foreground} />
-            <Text className="min-w-0 flex-1 font-noto-medium text-[13px] text-foreground">Your server admin has turned off workspace providers.</Text>
+            <Text className="min-w-0 flex-1 font-noto-medium text-[13px] text-foreground">{t('mail.mobileSettings.providers.disabledTitle')}</Text>
           </View>
-          <Text className="text-[13px] leading-[19px] text-muted-foreground">Your domains can still use the providers your server admin set up, listed below.</Text>
+          <Text className="text-[13px] leading-[19px] text-muted-foreground">{t('mail.mobileSettings.providers.disabledDescription')}</Text>
         </View>
       ) : null}
       <SettingsCard
-        title="Providers"
-        description={
-          scope === 'instance'
-            ? 'Shared with all workspaces: every workspace sees these providers and can pick them for its domains, but cannot change them. Incoming providers receive mail for the domains and pass it to Orbit: use one when this server cannot receive on port 25. Outgoing providers send mail: directly from this server, through an SMTP relay or through a provider. Domains without an outgoing provider send through the default one; without a default, they cannot send.'
-            : 'Incoming providers receive mail for your domains through your own account, when this server cannot receive on port 25. Outgoing providers send it. Pick them for each domain on its card in Domains; without an outgoing one, a domain uses the server’s default.'
-        }
-        actions={canAdd ? <Button label="Add provider" icon="plus" size="sm" onPress={() => setMenu(true)} /> : undefined}
+        title={t('mail.mobileSettings.providers.title')}
+        description={t(scope === 'instance' ? 'mail.mobileSettings.providers.descriptionInstance' : 'mail.mobileSettings.providers.descriptionWorkspace')}
+        actions={canAdd ? <Button label={t('mail.mobileSettings.providers.add')} icon="plus" size="sm" onPress={() => setMenu(true)} /> : undefined}
         flush
       >
-        <SectionHeading>Incoming</SectionHeading>
+        <SectionHeading>{t('mail.mobileSettings.providers.incoming')}</SectionHeading>
         <IncomingProviders scope={scope} adding={adding === 'incoming'} onAddClose={() => setAdding(null)} />
-        <SectionHeading divided>Outgoing</SectionHeading>
+        <SectionHeading divided>{t('mail.mobileSettings.providers.outgoing')}</SectionHeading>
         <OutgoingRoutes scope={scope} hostname={hostname} adding={adding === 'outgoing'} onAddClose={() => setAdding(null)} />
       </SettingsCard>
       <ActionSheet
         visible={menu}
-        title="Add provider"
+        title={t('mail.mobileSettings.providers.add')}
         onClose={() => setMenu(false)}
         actions={[
-          { label: 'Incoming: receive mail', icon: 'directInbox', onPress: () => setAdding('incoming') },
-          { label: 'Outgoing: send mail', icon: 'send', onPress: () => setAdding('outgoing') },
+          { label: t('mail.mobileSettings.providers.addIncoming'), icon: 'directInbox', onPress: () => setAdding('incoming') },
+          { label: t('mail.mobileSettings.providers.addOutgoing'), icon: 'send', onPress: () => setAdding('outgoing') },
         ]}
       />
     </>
@@ -79,6 +77,7 @@ function SectionHeading({ children, divided = false }: { children: string; divid
 
 /** The incoming providers of `scope`. Each own provider shows what to set up at the provider; secrets Orbit makes show once. */
 function IncomingProviders({ scope, adding, onAddClose }: { scope: ProviderScope; adding: boolean; onAddClose: () => void }) {
+  const { t } = useTranslation()
   const providers = useMailProviders(scope)
   const [editing, setEditing] = useState<MailProviderView | null>(null)
   // a provider with secrets that Orbit just made: shown once
@@ -88,23 +87,23 @@ function IncomingProviders({ scope, adding, onAddClose }: { scope: ProviderScope
     <View>
       {providers.isPending ? (
         <View className="p-4">
-          <Note loading>Loading providers…</Note>
+          <Note loading>{t('mail.mobileSettings.providers.loading')}</Note>
         </View>
       ) : null}
       {providers.isError ? (
         <View className="flex-row flex-wrap items-center gap-2 p-4">
-          <Note error>{mailProblem(providers.error, 'The providers could not be loaded.')}</Note>
-          <Button label="Retry" variant="ghost" size="sm" onPress={() => void providers.refetch()} />
+          <Note error>{mailProblem(providers.error, t('mail.mobileSettings.providers.loadFailed'))}</Note>
+          <Button label={t('mail.mobileSettings.common.retry')} variant="ghost" size="sm" onPress={() => void providers.refetch()} />
         </View>
       ) : null}
       {providers.data ? <ListenerRow running={providers.data.listener.running} hostname={providers.data.listener.hostname} /> : null}
       {providers.data?.providers.map((provider) => (
-        <ProviderRow key={provider.id} scope={scope} provider={provider} onEdit={() => setEditing(provider)} onNewSecret={(changed) => setShown({ provider: changed, title: `New secret for ${changed.name}` })} />
+        <ProviderRow key={provider.id} scope={scope} provider={provider} onEdit={() => setEditing(provider)} onNewSecret={(changed) => setShown({ provider: changed, title: t('mail.mobileSettings.providers.newSecretFor', { name: changed.name }) })} />
       ))}
-      {adding ? <ProviderForm scope={scope} onClose={onAddClose} onCreated={(created) => setShown({ provider: created, title: `Set up ${created.name}` })} /> : null}
+      {adding ? <ProviderForm scope={scope} onClose={onAddClose} onCreated={(created) => setShown({ provider: created, title: t('mail.mobileSettings.providers.setUp', { name: created.name }) })} /> : null}
       {editing ? <ProviderForm scope={scope} provider={editing} onClose={() => setEditing(null)} /> : null}
       {shown?.provider.setup ? (
-        <Dialog visible title={shown.title} description={`Do these steps at ${PROVIDER_LABELS[shown.provider.kind]}.`} onClose={() => setShown(null)} footer={<Button label="Done" onPress={() => setShown(null)} />}>
+        <Dialog visible title={shown.title} description={t('mail.mobileSettings.providers.stepsAt', { provider: PROVIDER_LABELS[shown.provider.kind] })} onClose={() => setShown(null)} footer={<Button label={t('mail.mobileSettings.common.done')} onPress={() => setShown(null)} />}>
           <ProviderSetup setup={shown.provider.setup} generated={shown.provider.generated_secrets} />
         </Dialog>
       ) : null}
@@ -114,21 +113,23 @@ function IncomingProviders({ scope, adding, onAddClose }: { scope: ProviderScope
 
 /** This server's SMTP listener: domains without an incoming provider receive through it. */
 function ListenerRow({ running, hostname }: { running: boolean; hostname?: string | null }) {
+  const { t } = useTranslation()
   return (
     <View className="gap-0.5 px-4 py-3">
       <View className="flex-row flex-wrap items-center gap-2">
-        <Text className="font-noto-medium text-[13px] text-foreground">SMTP listener</Text>
-        <Badge label="Server" tone="secondary" />
-        <Badge label={running ? 'Running' : 'Off'} tone={running ? 'outline' : 'destructive'} />
+        <Text className="font-noto-medium text-[13px] text-foreground">{t('mail.mobileSettings.providers.listener')}</Text>
+        <Badge label={t('mail.mobileSettings.providers.server')} tone="secondary" />
+        <Badge label={running ? t('mail.mobileSettings.providers.running') : t('mail.mobileSettings.common.off')} tone={running ? 'outline' : 'destructive'} />
       </View>
       <Text className="text-[12px] leading-[17px] text-muted-foreground">
-        {running ? `Receives mail for domains without an incoming provider${hostname ? ` (MX: ${hostname})` : ''}.` : 'This server does not receive mail itself. Domains need an incoming provider.'}
+        {running ? t('mail.mobileSettings.providers.listenerRunning', { mx: hostname ? ` (MX: ${hostname})` : '' }) : t('mail.mobileSettings.providers.listenerOff')}
       </Text>
     </View>
   )
 }
 
 function ProviderRow({ scope, provider, onEdit, onNewSecret }: { scope: ProviderScope; provider: MailProviderView; onEdit: () => void; onNewSecret: (changed: MailProviderView) => void }) {
+  const { t } = useTranslation()
   const { remove, update } = useProviderWrites(scope)
   // Orbit makes these secrets, so Orbit can replace them
   const madeByOrbit = provider.kind === 'cloudflare' || provider.kind === 'postmark'
@@ -140,25 +141,25 @@ function ProviderRow({ scope, provider, onEdit, onNewSecret }: { scope: Provider
 
   const removeProvider = () =>
     setConfirm({
-      title: `Remove ${provider.name}?`,
-      description: 'Orbit stops accepting mail from it. Remove it at the provider too.',
-      confirmLabel: 'Remove',
+      title: t('mail.mobileSettings.providers.removeTitle', { name: provider.name }),
+      description: t('mail.mobileSettings.providers.removeDescription'),
+      confirmLabel: t('mail.mobileSettings.common.remove'),
       danger: true,
       onConfirm: () => {
         setProblem(null)
-        remove.mutate(provider.id, { onError: (error) => setProblem(mailProblem(error, 'The provider could not be removed.')) })
+        remove.mutate(provider.id, { onError: (error) => setProblem(mailProblem(error, t('mail.mobileSettings.providers.removeFailed'))) })
       },
     })
 
   const newSecret = () =>
     setConfirm({
-      title: `Make a new secret for ${provider.name}?`,
-      description: provider.kind === 'cloudflare' ? 'The old signing secret stops working now. Mail is refused until you set the new one on the Worker.' : 'The old credentials stop working now. Mail is refused until you set the new webhook URL in Postmark.',
-      confirmLabel: 'Make new secret',
+      title: t('mail.mobileSettings.providers.newSecretTitle', { name: provider.name }),
+      description: t(provider.kind === 'cloudflare' ? 'mail.mobileSettings.providers.newSecretCloudflare' : 'mail.mobileSettings.providers.newSecretPostmark'),
+      confirmLabel: t('mail.mobileSettings.providers.makeNewSecret'),
       danger: true,
       onConfirm: () => {
         setProblem(null)
-        update.mutate({ providerId: provider.id, body: { regenerate_secrets: true } }, { onSuccess: onNewSecret, onError: (error) => setProblem(mailProblem(error, 'The new secret could not be made.')) })
+        update.mutate({ providerId: provider.id, body: { regenerate_secrets: true } }, { onSuccess: onNewSecret, onError: (error) => setProblem(mailProblem(error, t('mail.mobileSettings.providers.newSecretFailed'))) })
       },
     })
 
@@ -168,20 +169,20 @@ function ProviderRow({ scope, provider, onEdit, onNewSecret }: { scope: Provider
         <View className="flex-row flex-wrap items-center gap-2">
           <Text className="font-noto-medium text-[13px] text-foreground">{provider.name}</Text>
           <Badge label={PROVIDER_LABELS[provider.kind]} tone="outline" />
-          {scope === 'workspace' && provider.scope === 'instance' ? <Badge label="Shared by server" tone="secondary" /> : null}
+          {scope === 'workspace' && provider.scope === 'instance' ? <Badge label={t('mail.mobileSettings.providers.sharedByServer')} tone="secondary" /> : null}
         </View>
         <Text className="text-[12px] leading-[17px] text-muted-foreground">
-          {count(provider.domain_count, 'domain', 'domains')}
-          {provider.last_received_at ? ` · Last message ${since(provider.last_received_at)}` : ' · No message yet'}
+          {t('mail.mobileSettings.providers.domainsCount', { count: provider.domain_count })}
+          {provider.last_received_at ? ` · ${t('mail.mobileSettings.providers.lastMessage', { time: since(provider.last_received_at) })}` : ` · ${t('mail.mobileSettings.providers.noMessageYet')}`}
         </Text>
-        {provider.last_error ? <Text className="text-[12px] leading-[17px] text-destructive">Last error: {provider.last_error}</Text> : null}
+        {provider.last_error ? <Text className="text-[12px] leading-[17px] text-destructive">{t('mail.mobileSettings.providers.lastError', { error: provider.last_error })}</Text> : null}
       </View>
       {own ? (
         <View className="-ml-2 flex-row flex-wrap items-center gap-1">
-          <Button label={open ? 'Hide setup' : 'Setup'} variant="outline" size="sm" onPress={() => setOpen(!open)} />
-          <Button label="Change" variant="ghost" size="sm" onPress={onEdit} />
-          {madeByOrbit ? <Button label="New secret" variant="ghost" size="sm" disabled={update.isPending} onPress={newSecret} /> : null}
-          <Button label="Remove" variant="ghost" size="sm" disabled={remove.isPending} onPress={removeProvider} />
+          <Button label={open ? t('mail.mobileSettings.common.hideSetup') : t('mail.mobileSettings.providers.setup')} variant="outline" size="sm" onPress={() => setOpen(!open)} />
+          <Button label={t('mail.mobileSettings.common.change')} variant="ghost" size="sm" onPress={onEdit} />
+          {madeByOrbit ? <Button label={t('mail.mobileSettings.providers.newSecret')} variant="ghost" size="sm" disabled={update.isPending} onPress={newSecret} /> : null}
+          <Button label={t('mail.mobileSettings.common.remove')} variant="ghost" size="sm" disabled={remove.isPending} onPress={removeProvider} />
         </View>
       ) : null}
       {problem ? <Note error>{problem}</Note> : null}

@@ -9,12 +9,14 @@ import { repairConfig } from '@orbit/database/view'
 import { useDatabase } from './api'
 import { DatabaseEnvContext, useDatabaseEnvValue } from './context'
 import { FormFill, type FormPageState } from './DatabaseForm'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * The full-page form of a form view (`/docs/<database>/form/<view>`, spec P3 18.2), for members who can open the
  * database. `?link=<id>` reads the view from a linked view block's views instead of the database's own.
  */
 export function DatabaseFormPage({ workspaceId, databaseId, viewId }: { workspaceId: string; databaseId: string; viewId: string }) {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const linkId = searchParams.get('link')
   const back = (useLocation().state as FormPageState | null)?.back ?? `/docs/${databaseId}`
@@ -23,7 +25,7 @@ export function DatabaseFormPage({ workspaceId, databaseId, viewId }: { workspac
   const env = useDatabaseEnvValue(workspaceId, databaseId, database?.database.locked ?? true, linkId ? { id: linkId, hostLocked: true } : undefined)
   const view = database?.views.find((candidate) => candidate.id === viewId && candidate.type === 'form')
   const form = database && view ? formConfig(repairConfig(view, database.properties), database.properties) : null
-  const databaseTitle = database?.database.title || 'Untitled'
+  const databaseTitle = database?.database.title || t('docs.common.untitled')
 
   let content
   if (database && form) {
@@ -34,11 +36,11 @@ export function DatabaseFormPage({ workspaceId, databaseId, viewId }: { workspac
     content = (
       <EmptyState
         icon={ClipboardText}
-        title={query.isError ? 'Form unavailable' : 'Form not found'}
-        description={query.isError ? 'The form could not load. You need access to its database.' : 'This form was deleted.'}
+        title={query.isError ? t('docs.db.formPage.unavailable') : t('docs.db.formPage.notFound')}
+        description={query.isError ? t('docs.db.formPage.unavailableDesc') : t('docs.db.formPage.notFoundDesc')}
         action={
           <Link className={buttonVariants({ variant: 'outline' })} to={database ? `/docs/${databaseId}` : '/docs'}>
-            {database ? 'Open the database' : 'Back to Docs'}
+            {database ? t('docs.db.formPage.openDatabase') : t('docs.docsPage.backToDocs')}
           </Link>
         }
       />
@@ -47,17 +49,17 @@ export function DatabaseFormPage({ workspaceId, databaseId, viewId }: { workspac
   return (
     <DatabaseEnvContext.Provider value={env}>
       <PaneHeader>
-        <Link className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-muted-foreground/70' })} to={back} aria-label="Back">
+        <Link className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-muted-foreground/70' })} to={back} aria-label={t('docs.common.back')}>
           <ArrowLeft className="size-4" />
         </Link>
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem]">
+        <nav aria-label={t('docs.db.formPage.breadcrumb')} className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem]">
           {database ? (
             <Link className="min-w-0 truncate text-muted-foreground hover:text-foreground" to={`/docs/${databaseId}`}>
               {databaseTitle}
             </Link>
           ) : null}
           {database ? <span className="text-muted-foreground/60" aria-hidden="true">/</span> : null}
-          <PaneTitle aria-current="page">{form?.title || view?.name || 'Form'}</PaneTitle>
+          <PaneTitle aria-current="page">{form?.title || view?.name || t('docs.db.formPage.form')}</PaneTitle>
         </nav>
       </PaneHeader>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto px-6 pt-12 pb-24 max-[899px]:px-3 max-[899px]:pt-6">{content}</div>

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { MailThreadSummary, UpdateMailThreadBody as ThreadChange } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 
 /** The swipe actions of the mail list on a touch screen, chosen in Settings → Mail → Mail preferences. */
 export const SWIPE_ACTIONS = ['none', 'archive', 'trash', 'read', 'star', 'spam', 'reply', 'reply_all'] as const
@@ -14,14 +15,14 @@ export interface SwipeSettings {
 export const DEFAULT_SWIPES: SwipeSettings = { left: 'archive', right: 'reply_all' }
 
 export const SWIPE_LABELS: Record<SwipeAction, string> = {
-  none: 'Nothing',
-  archive: 'Archive',
-  trash: 'Move to trash',
-  read: 'Mark as read or unread',
-  star: 'Star or unstar',
-  spam: 'Report spam',
-  reply: 'Reply',
-  reply_all: 'Reply all',
+  get none() { return i18n.t('mail.web.swipe.labels.none', { defaultValue: 'Nothing' }) },
+  get archive() { return i18n.t('mail.web.actions.archive', { defaultValue: 'Archive' }) },
+  get trash() { return i18n.t('mail.web.actions.moveToTrash', { defaultValue: 'Move to trash' }) },
+  get read() { return i18n.t('mail.web.actions.readOrUnread', { defaultValue: 'Mark as read or unread' }) },
+  get star() { return i18n.t('mail.web.actions.starOrUnstar', { defaultValue: 'Star or unstar' }) },
+  get spam() { return i18n.t('mail.web.actions.reportSpam', { defaultValue: 'Report spam' }) },
+  get reply() { return i18n.t('mail.web.actions.reply', { defaultValue: 'Reply' }) },
+  get reply_all() { return i18n.t('mail.web.actions.replyAll', { defaultValue: 'Reply all' }) },
 }
 
 const isAction = (value: unknown): value is SwipeAction => SWIPE_ACTIONS.includes(value as SwipeAction)
@@ -63,32 +64,39 @@ const GREY = '#62748e'
 /** The action for this thread's folder, or `null` when it does nothing there (archive in the trash). */
 export function swipeStep(action: SwipeAction, thread: Pick<MailThreadSummary, 'folder' | 'unread' | 'starred'>): SwipeStep | null {
   const { folder } = thread
+  const label = (key: string, fallback: string) => i18n.t(key, { defaultValue: fallback })
   switch (action) {
     case 'none':
       return null
     case 'archive':
-      if (folder === 'inbox') return { label: 'Archive', icon: 'archive', color: GREEN, outcome: { change: { folder: 'archive' } }, leaves: true }
-      if (folder === 'archive') return { label: 'Move to inbox', icon: 'inbox', color: GREEN, outcome: { change: { folder: 'inbox' } }, leaves: true }
+      if (folder === 'inbox') return { label: label('mail.web.actions.archive', 'Archive'), icon: 'archive', color: GREEN, outcome: { change: { folder: 'archive' } }, leaves: true }
+      if (folder === 'archive') return { label: label('mail.web.actions.moveToInbox', 'Move to inbox'), icon: 'inbox', color: GREEN, outcome: { change: { folder: 'inbox' } }, leaves: true }
       return null
     case 'trash':
       return folder === 'trash'
-        ? { label: 'Restore', icon: 'restore', color: GREEN, outcome: { change: { restore: true } }, leaves: true }
-        : { label: 'Trash', icon: 'trash', color: RED, outcome: { change: { folder: 'trash' } }, leaves: true }
+        ? { label: label('mail.web.actions.restore', 'Restore'), icon: 'restore', color: GREEN, outcome: { change: { restore: true } }, leaves: true }
+        : { label: label('mail.web.actions.trash', 'Trash'), icon: 'trash', color: RED, outcome: { change: { folder: 'trash' } }, leaves: true }
     case 'read':
       return thread.unread
-        ? { label: 'Read', icon: 'read', color: BLUE, outcome: { change: { read: true } }, leaves: false }
-        : { label: 'Unread', icon: 'unread', color: BLUE, outcome: { change: { read: false } }, leaves: false }
+        ? { label: label('mail.web.actions.read', 'Read'), icon: 'read', color: BLUE, outcome: { change: { read: true } }, leaves: false }
+        : { label: label('mail.web.actions.unread', 'Unread'), icon: 'unread', color: BLUE, outcome: { change: { read: false } }, leaves: false }
     case 'star':
-      return { label: thread.starred ? 'Unstar' : 'Star', icon: 'star', color: AMBER, outcome: { change: { starred: !thread.starred } }, leaves: false }
+      return {
+        label: thread.starred ? label('mail.web.actions.unstar', 'Unstar') : label('mail.web.actions.star', 'Star'),
+        icon: 'star',
+        color: AMBER,
+        outcome: { change: { starred: !thread.starred } },
+        leaves: false,
+      }
     case 'spam':
       if (folder === 'trash') return null
       return folder === 'spam'
-        ? { label: 'Not spam', icon: 'spam', color: GREY, outcome: { change: { folder: 'inbox' } }, leaves: true }
-        : { label: 'Spam', icon: 'spam', color: GREY, outcome: { change: { folder: 'spam' } }, leaves: true }
+        ? { label: label('mail.web.actions.notSpam', 'Not spam'), icon: 'spam', color: GREY, outcome: { change: { folder: 'inbox' } }, leaves: true }
+        : { label: label('mail.web.actions.spam', 'Spam'), icon: 'spam', color: GREY, outcome: { change: { folder: 'spam' } }, leaves: true }
     case 'reply':
-      return { label: 'Reply', icon: 'reply', color: BLUE, outcome: { reply: 'reply' }, leaves: false }
+      return { label: label('mail.web.actions.reply', 'Reply'), icon: 'reply', color: BLUE, outcome: { reply: 'reply' }, leaves: false }
     case 'reply_all':
-      return { label: 'Reply all', icon: 'reply', color: BLUE, outcome: { reply: 'reply_all' }, leaves: false }
+      return { label: label('mail.web.actions.replyAll', 'Reply all'), icon: 'reply', color: BLUE, outcome: { reply: 'reply_all' }, leaves: false }
   }
 }
 

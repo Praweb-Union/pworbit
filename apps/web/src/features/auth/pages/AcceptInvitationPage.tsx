@@ -10,11 +10,13 @@ import { AuthForm, AuthInput } from '@/features/auth/components/AuthForm'
 import { AuthMessage } from '@/features/auth/components/AuthMessage'
 import { useConsumedToken } from '@/features/auth/useConsumedToken'
 import { useAcceptInvitation, useInvitationPreview } from '@/features/workspaces/api'
+import { useTranslation } from '@/lib/i18n'
 
 // Anonymous sessions are expected here; do not trigger the global login redirect.
 const invitationSessionClient = createApiClient()
 
 export function AcceptInvitationPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const token = useConsumedToken()
@@ -30,20 +32,20 @@ export function AcceptInvitationPage() {
   const [signIn, setSignIn] = useState(false)
   const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
-  if (!token) return <AuthMessage title="Invitation unavailable" detail="This invitation link is missing its token." />
-  if (invitation.isError) return <AuthMessage title="Invitation unavailable" detail="This invitation could not be loaded. Try reopening the link, or ask the inviter for a new invitation." />
-  if (user.isError) return <AuthMessage title="Orbit is unavailable" detail="The server could not verify this session. Try reopening the invitation." />
-  if (!invitation.data || user.isPending) return <AuthMessage title="Loading invitation" detail="Checking the invitation and your session." />
+  if (!token) return <AuthMessage title={t('auth.invitation.unavailableTitle')} detail={t('auth.invitation.missingToken')} />
+  if (invitation.isError) return <AuthMessage title={t('auth.invitation.unavailableTitle')} detail={t('auth.invitation.loadError')} />
+  if (user.isError) return <AuthMessage title={t('auth.invitation.orbitUnavailableTitle')} detail={t('auth.invitation.verifySessionError')} />
+  if (!invitation.data || user.isPending) return <AuthMessage title={t('auth.invitation.loadingTitle')} detail={t('auth.invitation.loadingDetail')} />
 
   const { email, workspace_name: workspaceName } = invitation.data
   const mismatch = !!user.data && user.data.email.trim().toLowerCase() !== email.trim().toLowerCase()
   const pending = accept.isPending || login.isPending || secondFactor.isPending || logout.isPending
   return (
     <AuthForm
-      title={`Join ${workspaceName}`}
+      title={t('auth.invitation.joinTitle', { name: workspaceName })}
       error={accept.error || login.error || secondFactor.error || logout.error}
       pending={pending}
-      submitLabel={mismatch ? 'Switch account' : !user.data && signIn ? 'Sign in and accept invitation' : 'Accept invitation'}
+      submitLabel={mismatch ? t('auth.invitation.switchAccount') : !user.data && signIn ? t('auth.invitation.signInAndAccept') : t('auth.invitation.accept')}
       onSubmit={async () => {
         if (mismatch) {
           await logout.mutateAsync()
@@ -78,15 +80,15 @@ export function AcceptInvitationPage() {
         login.reset()
         secondFactor.reset()
         accept.reset()
-      }}>{signIn ? 'Create an account instead' : 'Sign in instead'}</Button> : undefined}
+      }}>{signIn ? t('auth.invitation.createInstead') : t('auth.invitation.signInInstead')}</Button> : undefined}
     >
-      <AuthInput label="Email" type="email" value={email} required={false} />
-      {mismatch ? <p className="text-[0.8125rem]">You are signed in as {user.data!.email}. Switch accounts to accept this invitation as {email}.</p> : (
+      <AuthInput label={t('auth.email')} type="email" value={email} required={false} />
+      {mismatch ? <p className="text-[0.8125rem]">{t('auth.invitation.mismatch', { current: user.data!.email, email })}</p> : (
         <>
-          <p className="text-[0.8125rem]">{user.data ? 'Accept to join this workspace with your account.' : signIn ? 'Sign in with your existing account to join this workspace.' : 'Choose your name and password to create your account.'} To use another email, ask the inviter for a new invitation.</p>
-          {!user.data && !signIn ? <AuthInput label="Your name" value={displayName} onChange={setDisplayName} /> : null}
-          {!user.data && twoFactorToken ? <AuthInput label="Authentication code" value={code} onChange={setCode} /> : null}
-          {!user.data && !twoFactorToken ? <AuthInput label="Password" type="password" value={password} onChange={setPassword} /> : null}
+          <p className="text-[0.8125rem]">{user.data ? t('auth.invitation.acceptWithAccount') : signIn ? t('auth.invitation.signInExisting') : t('auth.invitation.chooseNamePassword')} {t('auth.invitation.otherEmailNote')}</p>
+          {!user.data && !signIn ? <AuthInput label={t('auth.yourName')} value={displayName} onChange={setDisplayName} /> : null}
+          {!user.data && twoFactorToken ? <AuthInput label={t('auth.authenticationCode')} value={code} onChange={setCode} /> : null}
+          {!user.data && !twoFactorToken ? <AuthInput label={t('auth.password')} type="password" value={password} onChange={setPassword} /> : null}
         </>
       )}
     </AuthForm>

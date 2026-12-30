@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Emoji } from '@/components/common/Emoji'
 import { useDocPageActions } from '@/features/docs/pageActions'
 import { childrenOf, pageTitle, type DropZone } from '@/features/docs/pageTree'
+import { useTranslation } from '@/lib/i18n'
 import { TreeCreateMenu, TreeIconButton, TreeRowActions } from './TreeRow'
 
 export type DocDropZone = DropZone
@@ -75,6 +76,7 @@ export function DocTreeItem({
   section,
   hint,
 }: DocTreeItemProps) {
+  const { t } = useTranslation()
   const isDatabase = page.kind === 'database'
   // A database's rows list in the database, not in the tree.
   const children = isDatabase ? [] : childrenOf(pages, page.id)
@@ -138,7 +140,7 @@ export function DocTreeItem({
             size="icon-xs"
             className="size-5 text-muted-foreground/70 [&>svg]:transition-transform [&>svg]:duration-[120ms] data-[expanded=true]:[&>svg]:rotate-90"
             data-expanded={expanded}
-            aria-label={expanded ? 'Collapse' : 'Expand'}
+            aria-label={expanded ? t('docs.tree.collapse') : t('docs.tree.expand')}
             onClick={(e) => {
               e.stopPropagation()
               onToggle(page.id)
@@ -158,37 +160,37 @@ export function DocTreeItem({
         </span>
         <TreeRowActions>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<TreeIconButton tip="Page options" aria-label="Page options" />}>
+            <DropdownMenuTrigger render={<TreeIconButton tip={t('docs.tree.pageOptions')} aria-label={t('docs.tree.pageOptions')} />}>
               <Ellipsis className="size-[13px]" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto min-w-36">
               {favorites ? (
                 <DropdownMenuItem onClick={() => favorites.onToggle(page, !favorite)}>
                   <Star className="size-[14px]" weight={favorite ? 'Filled' : 'Outline'} />
-                  {favorite ? 'Remove from favorites' : 'Add to favorites'}
+                  {favorite ? t('docs.tree.removeFromFavorites') : t('docs.tree.addToFavorites')}
                 </DropdownMenuItem>
               ) : null}
               {actions ? (
                 <DropdownMenuItem onClick={() => actions.duplicate(page.id, false)}>
                   <Copy className="size-[14px]" />
-                  Duplicate
+                  {t('docs.tree.duplicate')}
                 </DropdownMenuItem>
               ) : null}
               {actions && children.length > 0 ? (
                 <DropdownMenuItem onClick={() => actions.duplicate(page.id, true)}>
                   <Copy className="size-[14px]" />
-                  Duplicate with sub-pages
+                  {t('docs.tree.duplicateWithSubpages')}
                 </DropdownMenuItem>
               ) : null}
               {/* Not variant="destructive": the preset menu popup recolors those items to the accent color. */}
               <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onTrash(page.id)}>
                 <Trash2 className="size-[14px]" />
-                Move to trash
+                {t('docs.common.moveToTrash')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {/* The server refuses pages under a database: its rows are created in the database. */}
-          {isDatabase ? null : <TreeCreateMenu tip="Add child page" label="Add child page" onCreate={(kind) => onCreateChild(page.id, kind)} />}
+          {isDatabase ? null : <TreeCreateMenu tip={t('docs.tree.addChildPage')} label={t('docs.tree.addChildPage')} onCreate={(kind) => onCreateChild(page.id, kind)} />}
         </TreeRowActions>
       </div>
       {expanded

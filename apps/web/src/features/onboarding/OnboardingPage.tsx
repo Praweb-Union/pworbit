@@ -15,6 +15,7 @@ import { useCreateWorkspace, useWorkspaces } from '@/features/workspaces/api'
 import { newWorkspaceTrialNote, useAccountTrial } from '@/features/workspaces/billing'
 import { useIsInstallationAdmin } from '@/features/workspaces/permissions'
 import { LoadingText } from '@/components/ui/spinner'
+import { useTranslation } from '@/lib/i18n'
 
 /** The tag a project name suggests: its first three letters or digits, upper case. */
 function suggestedProjectKey(name: string) {
@@ -40,10 +41,11 @@ export function OnboardingPage() {
 }
 
 function StepHeader({ step, title, children }: { step: number; title: string; children: React.ReactNode }) {
+  const { t } = useTranslation()
   return (
     <>
       <AuthBrand />
-      <p className="mt-4 text-xs font-medium text-muted-foreground">Step {step} of 2</p>
+      <p className="mt-4 text-xs font-medium text-muted-foreground">{t('auth.onboarding.stepOf', { step })}</p>
       <h1 className="mt-1 mb-2">{title}</h1>
       <div className="grid gap-2 text-[0.8125rem] leading-[1.6] text-muted-foreground">{children}</div>
     </>
@@ -51,6 +53,7 @@ function StepHeader({ step, title, children }: { step: number; title: string; ch
 }
 
 function WorkspaceStep({ onCreated }: { onCreated: (workspaceId: string) => void }) {
+  const { t } = useTranslation()
   const createWorkspace = useCreateWorkspace()
   const isOperator = useIsInstallationAdmin()
   const [name, setName] = useState('')
@@ -62,42 +65,44 @@ function WorkspaceStep({ onCreated }: { onCreated: (workspaceId: string) => void
         if (!name.trim() || createWorkspace.isPending) return
         createWorkspace.mutate(name.trim(), { onSuccess: (workspace) => onCreated(workspace.id) })
       }}>
-        <StepHeader step={1} title="Create your workspace">
-          <p>A workspace is where your team works together. It holds your projects, tasks, documents and chat.</p>
-          <p>You can invite people and add more workspaces later.</p>
+        <StepHeader step={1} title={t('auth.onboarding.createWorkspaceTitle')}>
+          <p>{t('auth.onboarding.createWorkspaceLead')}</p>
+          <p>{t('auth.onboarding.createWorkspaceMore')}</p>
         </StepHeader>
         <Field>
-          <FieldLabel htmlFor="onboarding-workspace">Workspace name</FieldLabel>
-          <Input id="onboarding-workspace" required autoFocus placeholder="Acme Inc." value={name} onChange={(event) => setName(event.target.value)} />
+          <FieldLabel htmlFor="onboarding-workspace">{t('auth.onboarding.workspaceName')}</FieldLabel>
+          <Input id="onboarding-workspace" required autoFocus placeholder={t('auth.onboarding.workspaceNamePlaceholder')} value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
         {trialNote ? <p className="-mt-2 text-[0.8125rem] text-muted-foreground">{trialNote}</p> : null}
-        {createWorkspace.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">{problemText(createWorkspace.error, 'The workspace could not be created.')}</p> : null}
-        <Button type="submit" disabled={createWorkspace.isPending || !name.trim()}>{createWorkspace.isPending ? 'Please wait…' : 'Create workspace'}</Button>
+        {createWorkspace.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">{problemText(createWorkspace.error, t('auth.onboarding.createWorkspaceError'))}</p> : null}
+        <Button type="submit" disabled={createWorkspace.isPending || !name.trim()}>{createWorkspace.isPending ? t('auth.pleaseWait') : t('auth.onboarding.createWorkspace')}</Button>
         {/* Admin and the account settings work without a workspace: there, a person can also delete their account. */}
         {isOperator
-          ? <Link to="/admin" className={cn(buttonVariants({ variant: 'ghost' }), '-mt-2')}>Back to Admin</Link>
-          : <Link to="/profile" className={cn(buttonVariants({ variant: 'ghost' }), '-mt-2')}>Account settings</Link>}
+          ? <Link to="/admin" className={cn(buttonVariants({ variant: 'ghost' }), '-mt-2')}>{t('auth.onboarding.backToAdmin')}</Link>
+          : <Link to="/profile" className={cn(buttonVariants({ variant: 'ghost' }), '-mt-2')}>{t('auth.onboarding.accountSettings')}</Link>}
       </form>
     </AuthCard>
   )
 }
 
 function ProjectStep({ workspaceId }: { workspaceId: string }) {
+  const { t } = useTranslation()
   const projects = useProjects(workspaceId)
   const project = projects.data?.[0]
   if (projects.isError) {
     return (
       <AuthCard>
-        <StepHeader step={2} title="Set up your first project"><p role="alert">The project could not be loaded.</p></StepHeader>
-        <Button className="mt-4 w-full" onClick={() => void projects.refetch()}>Retry</Button>
+        <StepHeader step={2} title={t('auth.onboarding.firstProjectTitle')}><p role="alert">{t('auth.onboarding.projectLoadError')}</p></StepHeader>
+        <Button className="mt-4 w-full" onClick={() => void projects.refetch()}>{t('auth.onboarding.retry')}</Button>
       </AuthCard>
     )
   }
-  if (!project) return <AuthCard><p className="text-[0.8125rem] text-muted-foreground"><LoadingText>Loading…</LoadingText></p></AuthCard>
+  if (!project) return <AuthCard><p className="text-[0.8125rem] text-muted-foreground"><LoadingText>{t('auth.onboarding.loading')}</LoadingText></p></AuthCard>
   return <ProjectForm workspaceId={workspaceId} project={project} />
 }
 
 function ProjectForm({ workspaceId, project }: { workspaceId: string; project: Project }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const updateProject = useUpdateProject(workspaceId, project.id)
   const [draft, setDraft] = useState({ name: '', key: '', color: project.color })
@@ -113,26 +118,26 @@ function ProjectForm({ workspaceId, project }: { workspaceId: string; project: P
         if (!name || !key || updateProject.isPending) return
         updateProject.mutate({ name, key, color: draft.color, expected_version: project.version }, { onSuccess: finish })
       }}>
-        <StepHeader step={2} title="Set up your first project">
-          <p>Projects group your tasks. Each project has a tag that starts its task IDs, such as <span className="font-mono text-foreground">{key || 'WEB'}-1</span>.</p>
-          <p>Every project starts with a workflow: Backlog, Todo, In Progress, Done, Cancelled and Duplicate. You can change it and add more projects later.</p>
+        <StepHeader step={2} title={t('auth.onboarding.firstProjectTitle')}>
+          <p>{t('auth.onboarding.projectTagBefore')} <span className="font-mono text-foreground">{key || 'WEB'}-1</span>{t('auth.onboarding.projectTagAfter')}</p>
+          <p>{t('auth.onboarding.workflowNote')}</p>
         </StepHeader>
         <Field>
-          <FieldLabel htmlFor="onboarding-project">Project name</FieldLabel>
-          <Input id="onboarding-project" required autoFocus placeholder="Website" value={draft.name} onChange={(event) => {
+          <FieldLabel htmlFor="onboarding-project">{t('auth.onboarding.projectName')}</FieldLabel>
+          <Input id="onboarding-project" required autoFocus placeholder={t('auth.onboarding.projectNamePlaceholder')} value={draft.name} onChange={(event) => {
             const value = event.target.value
             setDraft((current) => ({ ...current, name: value, key: keyEdited ? current.key : suggestedProjectKey(value) }))
           }} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="onboarding-project-key">Tag</FieldLabel>
+          <FieldLabel htmlFor="onboarding-project-key">{t('auth.onboarding.tag')}</FieldLabel>
           <Input id="onboarding-project-key" required maxLength={5} placeholder="WEB" value={draft.key} onChange={(event) => {
             setKeyEdited(true)
             setDraft((current) => ({ ...current, key: event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') }))
           }} />
         </Field>
         <div className="grid gap-2">
-          <span className="text-sm font-medium">Color</span>
+          <span className="text-sm font-medium">{t('auth.onboarding.color')}</span>
           <div className="flex flex-wrap gap-2">
             {PROJECT_COLORS.map((color) => (
               <ColorSwatch
@@ -140,7 +145,7 @@ function ProjectForm({ workspaceId, project }: { workspaceId: string; project: P
                 color={color}
                 size="sm"
                 title={color}
-                aria-label={`Color ${color}`}
+                aria-label={t('auth.onboarding.colorAria', { color })}
                 aria-pressed={draft.color.toLowerCase() === color}
                 onClick={() => setDraft((current) => ({ ...current, color }))}
               >
@@ -149,9 +154,9 @@ function ProjectForm({ workspaceId, project }: { workspaceId: string; project: P
             ))}
           </div>
         </div>
-        {updateProject.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">{problemText(updateProject.error, 'The project could not be saved.')}</p> : null}
-        <Button type="submit" disabled={updateProject.isPending || !name || !key}>{updateProject.isPending ? 'Please wait…' : 'Create project'}</Button>
-        <Button type="button" variant="ghost" onClick={finish}>Skip, keep “{project.name}”</Button>
+        {updateProject.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">{problemText(updateProject.error, t('auth.onboarding.projectSaveError'))}</p> : null}
+        <Button type="submit" disabled={updateProject.isPending || !name || !key}>{updateProject.isPending ? t('auth.pleaseWait') : t('auth.onboarding.createProject')}</Button>
+        <Button type="button" variant="ghost" onClick={finish}>{t('auth.onboarding.skipKeep', { name: project.name })}</Button>
       </form>
     </AuthCard>
   )

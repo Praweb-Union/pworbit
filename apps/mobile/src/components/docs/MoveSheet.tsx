@@ -9,12 +9,14 @@ import { alpha, useTheme } from '../../theme'
 import { Icon, ListRow, Text } from '../../ui'
 import type { ConfirmRequest } from '../settings/Dialog'
 import { Sheet, SheetList, SheetNote, SheetSearch } from '../tasks/Sheet'
+import { useTranslation } from '../../i18n'
 
 /**
  * "Move to" on a screen: `open(page)` shows the sheet; a pick moves the page, after the screen's confirmation when the
  * move deletes property values (a row leaving its database).
  */
 export function useMoveSheet(confirm: (request: ConfirmRequest) => void, failed: (what: string) => (error: unknown) => void) {
+  const { t } = useTranslation()
   const moveTo = useMovePageTo()
   const [moving, setMoving] = useState<{ page: MovablePage; opened: number } | null>(null)
   const [visible, setVisible] = useState(false)
@@ -22,10 +24,10 @@ export function useMoveSheet(confirm: (request: ConfirmRequest) => void, failed:
     if (!moving) return
     setVisible(false)
     moveTo.prepare(moving.page.id, destination).then(({ dropped, move }) => {
-      const run = () => void move().catch(failed('Could not move the page.'))
+      const run = () => void move().catch(failed(t('docs.components.moveTo.moveFailed')))
       if (dropped === 0) return run()
-      confirm({ title: 'Move this row out of its database?', description: droppedValuesText(dropped), confirmLabel: 'Move', danger: true, onConfirm: run })
-    }, failed('Could not move the page.'))
+      confirm({ title: t('docs.components.moveTo.rowLeaveDatabase'), description: droppedValuesText(dropped), confirmLabel: t('docs.common.move'), danger: true, onConfirm: run })
+    }, failed(t('docs.components.moveTo.moveFailed')))
   }
   const open = (page: MovablePage) => {
     setMoving((current) => ({ page, opened: (current?.opened ?? 0) + 1 }))
@@ -39,14 +41,16 @@ export function useMoveSheet(confirm: (request: ConfirmRequest) => void, failed:
  * last sub-page, or a row of the database).
  */
 function MoveSheet({ visible, moving, opened, onPick, onClose }: { visible: boolean; moving: MovablePage | null; opened: number; onPick: (destination: MoveDestination) => void; onClose: () => void }) {
+  const { t } = useTranslation()
   return (
-    <Sheet visible={visible} title="Move to" onClose={onClose}>
+    <Sheet visible={visible} title={t('docs.components.moveTo.title')} onClose={onClose}>
       {moving ? <MoveChoices key={opened} moving={moving} onPick={onPick} /> : null}
     </Sheet>
   )
 }
 
 function MoveChoices({ moving, onPick }: { moving: MovablePage; onPick: (destination: MoveDestination) => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const pages = usePages()
   const teamspaces = useTeamspaces()
@@ -66,9 +70,9 @@ function MoveChoices({ moving, onPick }: { moving: MovablePage; onPick: (destina
 
   return (
     <>
-      <SheetSearch value={query} onChange={setQuery} placeholder="Move to a space, page or database…" autoFocus={Platform.OS !== 'web'} />
+      <SheetSearch value={query} onChange={setQuery} placeholder={t('docs.components.moveTo.placeholder')} autoFocus={Platform.OS !== 'web'} />
       <SheetList>
-        {spaces.length > 0 ? <GroupLabel label="Spaces" /> : null}
+        {spaces.length > 0 ? <GroupLabel label={t('docs.components.moveTo.spaces')} /> : null}
         {spaces.map((space) => (
           <ListRow
             key={space}
@@ -77,18 +81,18 @@ function MoveChoices({ moving, onPick }: { moving: MovablePage; onPick: (destina
             onPress={() => onPick({ kind: 'space', space })}
           />
         ))}
-        {targets.length > 0 ? <GroupLabel label="Pages and databases" /> : null}
+        {targets.length > 0 ? <GroupLabel label={t('docs.components.moveTo.pagesAndDatabases')} /> : null}
         {targets.map((page) => (
           <ListRow
             key={page.id}
             title={pageTitle(page)}
             subtitle={parentTitle(page.parent_id)}
             leading={page.icon ? <Text className="w-[18px] text-center text-[16px]">{page.icon}</Text> : <Icon name={page.kind === 'database' ? 'grid' : 'docs'} size={18} color={muted} />}
-            trailing={page.kind === 'database' ? <Text className="text-[12px] text-muted-foreground/70">As a row</Text> : undefined}
+            trailing={page.kind === 'database' ? <Text className="text-[12px] text-muted-foreground/70">{t('docs.components.moveTo.asRow')}</Text> : undefined}
             onPress={() => onPick({ kind: 'page', page })}
           />
         ))}
-        {spaces.length === 0 && targets.length === 0 ? <SheetNote>{pages.isPending ? 'Loading…' : 'No pages found'}</SheetNote> : null}
+        {spaces.length === 0 && targets.length === 0 ? <SheetNote>{pages.isPending ? t('docs.common.loading') : t('docs.components.moveTo.noPages')}</SheetNote> : null}
       </SheetList>
     </>
   )

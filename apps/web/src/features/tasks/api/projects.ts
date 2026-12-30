@@ -2,6 +2,7 @@ import { confirmAction } from '@/components/common/confirmAction'
 import { useMemo } from 'react'
 import { queryOptions, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
+import { i18n } from '@/lib/i18n'
 import { fetchAllPages } from '@/api/pagination'
 import {
   addProjectMember,
@@ -305,7 +306,7 @@ export function useRestoreProject(workspaceId: string) {
       return required(data, 'Restore project response was empty.')
     },
     onError: async (error) => {
-      if (isTaskVersionConflict(error) && await confirmAction({ title: 'Refresh trash?', description: 'This project now conflicts with an active project key. Refresh trash?', confirmLabel: 'Refresh trash' })) {
+      if (isTaskVersionConflict(error) && await confirmAction({ title: i18n.t('tasks.api.project.refreshTrashTitle'), description: i18n.t('tasks.api.project.refreshTrashDescription'), confirmLabel: i18n.t('tasks.api.project.refreshTrashConfirm') })) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.projectTrash(workspaceId) })
       }
     },

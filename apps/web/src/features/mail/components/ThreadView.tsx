@@ -31,6 +31,7 @@ import { ThreadReply, type ThreadReplyHandle } from '@/features/mail/compose/Thr
 import { MailEmptyState } from './MailEmptyState'
 import { MessageItem } from './MessageItem'
 import { useMailAvatar } from './useMailAvatar'
+import { useTranslation } from '@/lib/i18n'
 
 /** Which threads of a target have a label. */
 export type LabelState = 'all' | 'some' | 'none'
@@ -51,16 +52,17 @@ export function LabelMenu({
   onOpenChange: (open: boolean) => void
   canManage: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <Tip label="Labels" side="bottom">
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Labels" />}>
+      <Tip label={t('mail.web.labels.title')} side="bottom">
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('mail.web.labels.title')} />}>
           <Tag className="size-4" />
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="end" className="w-auto min-w-44">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Labels</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('mail.web.labels.title')}</DropdownMenuLabel>
           {labels.map((label) => {
             const current = state(label.id)
             return (
@@ -77,9 +79,9 @@ export function LabelMenu({
           })}
           {labels.length === 0 ? (
             canManage ? (
-              <DropdownMenuItem render={<Link to="/settings/mail/labels" />}>Create labels in Settings</DropdownMenuItem>
+              <DropdownMenuItem render={<Link to="/settings/mail/labels" />}>{t('mail.web.labels.createInSettings')}</DropdownMenuItem>
             ) : (
-              <DropdownMenuItem disabled>No labels yet</DropdownMenuItem>
+              <DropdownMenuItem disabled>{t('mail.web.labels.none')}</DropdownMenuItem>
             )
           ) : null}
         </DropdownMenuGroup>
@@ -125,23 +127,25 @@ function HeaderButton({ label, command, onClick, children, pressed }: { label: s
 
 /** On phones, the thread's actions in one "…" menu: a row of icons does not fit next to Back. */
 function PhoneThreadMenu({ thread, labels, canManage, actions }: { thread: MailThreadDetail['thread']; labels: MailLabel[]; canManage: boolean; actions: ThreadActions }) {
+  const { t } = useTranslation()
   const inTrash = thread.folder === 'trash'
   const inSpam = thread.folder === 'spam'
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="hidden text-muted-foreground/70 max-[899px]:inline-flex" aria-label="Thread actions" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="hidden text-muted-foreground/70 max-[899px]:inline-flex" aria-label={t('mail.web.threadView.actionsAria')} />}>
         <More className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto min-w-48">
         <DropdownMenuItem onClick={actions.star}>
-          <Star className={cn(thread.starred && 'fill-[#fcd452] text-[#fcd452]')} /> {thread.starred ? 'Unstar' : 'Star'}
+          <Star className={cn(thread.starred && 'fill-[#fcd452] text-[#fcd452]')} />{' '}
+          {thread.starred ? t('mail.web.actions.unstar') : t('mail.web.actions.star')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={actions.markUnread}>
-          <Mail /> Mark as unread
+          <Mail /> {t('mail.web.actions.markAsUnread')}
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
-            <Tag /> Labels
+            <Tag /> {t('mail.web.labels.title')}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-auto min-w-44">
             {labels.map((label) => (
@@ -152,9 +156,9 @@ function PhoneThreadMenu({ thread, labels, canManage, actions }: { thread: MailT
             ))}
             {labels.length === 0 ? (
               canManage ? (
-                <DropdownMenuItem render={<Link to="/settings/mail/labels" />}>Create labels in Settings</DropdownMenuItem>
+                <DropdownMenuItem render={<Link to="/settings/mail/labels" />}>{t('mail.web.labels.createInSettings')}</DropdownMenuItem>
               ) : (
-                <DropdownMenuItem disabled>No labels yet</DropdownMenuItem>
+                <DropdownMenuItem disabled>{t('mail.web.labels.none')}</DropdownMenuItem>
               )
             ) : null}
           </DropdownMenuSubContent>
@@ -162,25 +166,25 @@ function PhoneThreadMenu({ thread, labels, canManage, actions }: { thread: MailT
         <DropdownMenuSeparator />
         {thread.folder === 'archive' ? (
           <DropdownMenuItem onClick={actions.archive}>
-            <DirectInbox /> Move to inbox
+            <DirectInbox /> {t('mail.web.actions.moveToInbox')}
           </DropdownMenuItem>
         ) : !inTrash && !inSpam ? (
           <DropdownMenuItem onClick={actions.archive}>
-            <Archive /> Archive
+            <Archive /> {t('mail.web.actions.archive')}
           </DropdownMenuItem>
         ) : null}
         {!inTrash ? (
           <DropdownMenuItem onClick={actions.spam}>
-            {inSpam ? <DirectInbox /> : <ShieldCross />} {inSpam ? 'Not spam' : 'Report spam'}
+            {inSpam ? <DirectInbox /> : <ShieldCross />} {inSpam ? t('mail.web.actions.notSpam') : t('mail.web.actions.reportSpam')}
           </DropdownMenuItem>
         ) : null}
         {inTrash ? (
           <DropdownMenuItem onClick={actions.restore}>
-            <Undo /> Restore
+            <Undo /> {t('mail.web.actions.restore')}
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem variant="destructive" onClick={actions.trash}>
-            <Trash /> Move to trash
+            <Trash /> {t('mail.web.actions.moveToTrash')}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>
@@ -190,6 +194,7 @@ function PhoneThreadMenu({ thread, labels, canManage, actions }: { thread: MailT
 
 /** The reading pane: the thread's actions, then its messages, oldest first; only the newest is open at first. */
 export function ThreadView({ detail, status, onRetry, labels, labelsById, canManage, onBack, actions, labelMenuOpen, onLabelMenuOpenChange, replyRef }: ThreadViewProps) {
+  const { t } = useTranslation()
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   /** The middle of a long thread is shown (it folds into "N more messages" at first). */
   const [showAll, setShowAll] = useState(false)
@@ -208,7 +213,7 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
     return (
       <>
         <PaneHeader>
-          <Button variant="ghost" size="icon-sm" className="hidden text-muted-foreground/70 max-[899px]:inline-flex" aria-label="Back" onClick={onBack}>
+          <Button variant="ghost" size="icon-sm" className="hidden text-muted-foreground/70 max-[899px]:inline-flex" aria-label={t('mail.web.common.back')} onClick={onBack}>
             <ArrowLeft className="size-4" />
           </Button>
         </PaneHeader>
@@ -216,11 +221,11 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
           <div className="flex min-h-0 flex-1 flex-col">
             <MailEmptyState
               icon={Mail}
-              title="This conversation could not be loaded"
-              description="It may have been deleted, or the connection failed."
+              title={t('mail.web.threadView.loadFailed')}
+              description={t('mail.web.threadView.loadFailedDescription')}
               action={
                 <Button variant="outline" size="sm" onClick={onRetry}>
-                  Try again
+                  {t('mail.web.common.tryAgain')}
                 </Button>
               }
             />
@@ -237,7 +242,7 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
 
   const { thread, messages } = detail
   const lastIndex = messages.length - 1
-  const subject = thread.subject || '(no subject)'
+  const subject = thread.subject || t('mail.web.common.noSubject')
   const chips = thread.labels.flatMap((id) => labelsById.get(id) ?? [])
   const inTrash = thread.folder === 'trash'
   const inSpam = thread.folder === 'spam'
@@ -248,7 +253,7 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
   return (
     <>
       <PaneHeader>
-        <Button variant="ghost" size="icon-sm" className="hidden text-muted-foreground/70 max-[899px]:inline-flex" aria-label="Back" onClick={onBack}>
+        <Button variant="ghost" size="icon-sm" className="hidden text-muted-foreground/70 max-[899px]:inline-flex" aria-label={t('mail.web.common.back')} onClick={onBack}>
           <ArrowLeft className="size-4" />
         </Button>
         {/* on phones the subject and folder sit in the header row, so the messages start one row higher */}
@@ -258,10 +263,10 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
         </Badge>
         <span className="flex-1" />
         <div className="contents max-[899px]:hidden">
-        <HeaderButton label={thread.starred ? 'Unstar' : 'Star'} command="mail.star" pressed={thread.starred} onClick={actions.star}>
+        <HeaderButton label={thread.starred ? t('mail.web.actions.unstar') : t('mail.web.actions.star')} command="mail.star" pressed={thread.starred} onClick={actions.star}>
           <Star className={cn('size-4', thread.starred && 'fill-[#fcd452] text-[#fcd452]')} />
         </HeaderButton>
-        <HeaderButton label="Mark as unread" command="mail.read" onClick={actions.markUnread}>
+        <HeaderButton label={t('mail.web.actions.markAsUnread')} command="mail.read" onClick={actions.markUnread}>
           <Mail className="size-4" />
         </HeaderButton>
         <LabelMenu
@@ -273,25 +278,25 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
           canManage={canManage}
         />
         {thread.folder === 'archive' ? (
-          <HeaderButton label="Move to inbox" command="mail.archive" onClick={actions.archive}>
+          <HeaderButton label={t('mail.web.actions.moveToInbox')} command="mail.archive" onClick={actions.archive}>
             <DirectInbox className="size-4" />
           </HeaderButton>
         ) : !inTrash && !inSpam ? (
-          <HeaderButton label="Archive" command="mail.archive" onClick={actions.archive}>
+          <HeaderButton label={t('mail.web.actions.archive')} command="mail.archive" onClick={actions.archive}>
             <Archive className="size-4" />
           </HeaderButton>
         ) : null}
         {!inTrash ? (
-          <HeaderButton label={inSpam ? 'Not spam' : 'Report spam'} command="mail.spam" onClick={actions.spam}>
+          <HeaderButton label={inSpam ? t('mail.web.actions.notSpam') : t('mail.web.actions.reportSpam')} command="mail.spam" onClick={actions.spam}>
             {inSpam ? <DirectInbox className="size-4" /> : <ShieldCross className="size-4" />}
           </HeaderButton>
         ) : null}
         {inTrash ? (
-          <HeaderButton label="Restore" onClick={actions.restore}>
+          <HeaderButton label={t('mail.web.actions.restore')} onClick={actions.restore}>
             <Undo className="size-4" />
           </HeaderButton>
         ) : (
-          <HeaderButton label="Move to trash" command="mail.trash" onClick={actions.trash}>
+          <HeaderButton label={t('mail.web.actions.moveToTrash')} command="mail.trash" onClick={actions.trash}>
             <Trash className="size-4" />
           </HeaderButton>
         )}
@@ -315,11 +320,11 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
           {inSpam ? (
             <Alert data-kind="spam" data-print-hide="" className="mt-2">
               <ShieldCross />
-              <AlertTitle>In Spam</AlertTitle>
-              <AlertDescription>Links and images in spam can be harmful. Move it to the inbox only if you trust the sender.</AlertDescription>
+              <AlertTitle>{t('mail.web.threadView.spamTitle')}</AlertTitle>
+              <AlertDescription>{t('mail.web.threadView.spamDescription')}</AlertDescription>
               <AlertAction>
                 <Button variant="outline" size="sm" onClick={actions.spam}>
-                  Not spam
+                  {t('mail.web.actions.notSpam')}
                 </Button>
               </AlertAction>
             </Alert>
@@ -327,11 +332,11 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
           {inTrash ? (
             <Alert data-kind="trash" data-print-hide="" className="mt-2">
               <Trash />
-              <AlertTitle>In Trash</AlertTitle>
-              <AlertDescription>Conversations in the trash are deleted for good after 30 days.</AlertDescription>
+              <AlertTitle>{t('mail.web.threadView.trashTitle')}</AlertTitle>
+              <AlertDescription>{t('mail.web.threadView.trashDescription')}</AlertDescription>
               <AlertAction>
                 <Button variant="outline" size="sm" onClick={actions.restore}>
-                  Restore
+                  {t('mail.web.actions.restore')}
                 </Button>
               </AlertAction>
             </Alert>
@@ -352,7 +357,7 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
                   }}
                 >
                   <span className="relative rounded-full border bg-background px-3 py-1 transition-colors group-hover/fold:bg-muted group-focus-visible/fold:ring-2 group-focus-visible/fold:ring-ring/50">
-                    {fold[1] - fold[0]} more messages
+                    {t('mail.web.threadView.moreMessages', { count: fold[1] - fold[0] })}
                   </span>
                 </button>
               ) : null

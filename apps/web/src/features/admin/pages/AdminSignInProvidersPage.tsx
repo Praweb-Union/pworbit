@@ -17,11 +17,12 @@ import { PROVIDER_NAMES } from '@/features/auth/providerSignIn'
 import { FieldGrid, RequiredMark } from '@/features/settings/components/SettingsParts'
 import { LoadingText } from '@/components/ui/spinner'
 import { writeClipboard } from '@/lib/clipboard'
+import { useTranslation } from '@/lib/i18n'
 
-const PROVIDERS: { provider: Provider; title: string; variable: string; description: string }[] = [
-  { provider: 'google', title: 'Google', variable: 'ORBIT_GOOGLE_*', description: 'Create a client of type "Web application" in Google Cloud Console (APIs & Services → Credentials) and add the callback URL as an authorized redirect URI.' },
-  { provider: 'github', title: 'GitHub', variable: 'ORBIT_GITHUB_*', description: 'Register an app in GitHub (Settings → Developer settings → OAuth Apps) with the callback URL as its authorization callback URL.' },
-  { provider: 'oidc', title: 'OpenID Connect', variable: 'ORBIT_OIDC_*', description: 'Sign in with your own identity provider (Authentik, Keycloak, Authelia, Zitadel, Pocket ID…). Register Orbit as a confidential client with the callback URL as its redirect URI, and the scopes openid, email and profile.' },
+const PROVIDERS: { provider: Provider; title: string; variable: string; descriptionKey: string }[] = [
+  { provider: 'google', title: 'Google', variable: 'ORBIT_GOOGLE_*', descriptionKey: 'admin.web.signIn.providers.google' },
+  { provider: 'github', title: 'GitHub', variable: 'ORBIT_GITHUB_*', descriptionKey: 'admin.web.signIn.providers.github' },
+  { provider: 'oidc', title: 'OpenID Connect', variable: 'ORBIT_OIDC_*', descriptionKey: 'admin.web.signIn.providers.oidc' },
 ]
 
 function problemText(error: unknown, fallback: string) {
@@ -35,17 +36,18 @@ function callbackUrlOf(provider: Provider, saved: SignInProviderView | null) {
 
 /** "Continue with Google / GitHub / SSO" on the sign-in page: the client each provider issued to this Orbit. */
 export function AdminSignInProvidersPage() {
+  const { t } = useTranslation()
   const settings = useInstanceSettings()
-  if (settings.isPending) return <SettingsCard title="Sign-in providers"><p><LoadingText>Loading settings…</LoadingText></p></SettingsCard>
-  if (settings.isError) return <SettingsCard title="Sign-in providers"><p role="alert">Settings could not be loaded. <Button variant="ghost" onClick={() => void settings.refetch()}>Retry</Button></p></SettingsCard>
+  if (settings.isPending) return <SettingsCard title={t('admin.web.signIn.title')}><p><LoadingText>{t('admin.web.signIn.loading')}</LoadingText></p></SettingsCard>
+  if (settings.isError) return <SettingsCard title={t('admin.web.signIn.title')}><p role="alert">{t('admin.web.signIn.loadError')} <Button variant="ghost" onClick={() => void settings.refetch()}>{t('admin.web.signIn.retry')}</Button></p></SettingsCard>
   return (
     <>
-      {PROVIDERS.map(({ provider, title, variable, description }) => {
+      {PROVIDERS.map(({ provider, title, variable, descriptionKey }) => {
         const saved = settings.data.sign_in_providers.find((item) => item.provider === provider) ?? null
         const lockedBy = settings.data.environment.sign_in_providers.includes(provider) ? variable : null
         // Remount on save so the form shows what the server stored.
         return (
-          <ProviderCard key={`${provider}:${JSON.stringify(saved)}`} provider={provider} title={title} description={description} saved={saved} lockedBy={lockedBy}>
+          <ProviderCard key={`${provider}:${JSON.stringify(saved)}`} provider={provider} title={title} description={t(descriptionKey)} saved={saved} lockedBy={lockedBy}>
             {provider === 'oidc' && saved ? <ProvisionSwitch on={settings.data.oidc_provision} locked={settings.data.environment.oidc_provision} /> : null}
           </ProviderCard>
         )
@@ -56,6 +58,7 @@ export function AdminSignInProvidersPage() {
 
 /** `lockedBy`: the environment variables that set this provider. OpenID Connect also has an issuer and a button name. */
 function ProviderCard({ provider, title, description, saved, lockedBy, children }: { provider: Provider; title: string; description: string; saved: SignInProviderView | null; lockedBy: string | null; children?: ReactNode }) {
+  const { t } = useTranslation()
   const locked = lockedBy != null
   const save = useSaveSignInProvider()
   const remove = useRemoveSignInProvider()
@@ -69,15 +72,15 @@ function ProviderCard({ provider, title, description, saved, lockedBy, children 
 
   async function removeProvider() {
     const confirmed = await confirmAction({
-      title: `Remove ${name}?`,
-      description: `"Continue with ${name}" disappears from the sign-in page. Accounts that only sign in with ${name} need a password reset to get back in.`,
-      confirmLabel: 'Remove',
+      title: t('admin.web.signIn.removeConfirmTitle', { name }),
+      description: t('admin.web.signIn.removeConfirmDescription', { name }),
+      confirmLabel: t('admin.web.signIn.removeConfirmLabel'),
       danger: true,
     })
     if (!confirmed) return
     remove.mutate(provider, {
-      onSuccess: () => toast(`${name} removed`),
-      onError: (error) => toast.error(problemText(error, `${name} could not be removed.`)),
+      onSuccess: () => toast(t('admin.web.signIn.removed', { name })),
+      onError: (error) => toast.error(problemText(error, t('admin.web.signIn.removeError', { name }))),
     })
   }
 
@@ -86,8 +89,8 @@ function ProviderCard({ provider, title, description, saved, lockedBy, children 
       event.preventDefault()
       const body = { client_id: clientId.trim(), client_secret: secret || null }
       save.mutate({ provider, body: oidc ? { ...body, issuer: issuer.trim(), display_name: displayName.trim() || null } : body }, {
-        onSuccess: () => toast(`${name} saved`),
-        onError: (error) => toast.error(problemText(error, `${name} could not be saved.`)),
+        onSuccess: () => toast(t('admin.web.signIn.saved', { name })),
+        onError: (error) => toast.error(problemText(error, t('admin.web.signIn.saveError', { name }))),
       })
     }}>
       <SettingsCard title={title} description={description}>
@@ -95,21 +98,21 @@ function ProviderCard({ provider, title, description, saved, lockedBy, children 
           <CallbackUrlField id={`${id}-callback`} url={callbackUrlOf(provider, saved)} />
           {oidc ? (
             <Field className="min-[900px]:col-span-2">
-              <FieldLabel htmlFor={`${id}-issuer`}>Issuer <RequiredMark /> <InfoTip text="The issuer URL of the provider, for example https://auth.example.com/application/o/orbit/. Orbit reads {issuer}/.well-known/openid-configuration. If you change it later, people connect their accounts again." /></FieldLabel>
+              <FieldLabel htmlFor={`${id}-issuer`}>{t('admin.web.signIn.issuerLabel')} <RequiredMark /> <InfoTip text={t('admin.web.signIn.issuerTip')} /></FieldLabel>
               <Input id={`${id}-issuer`} type="url" required autoComplete="off" spellCheck={false} className="font-mono" disabled={locked} value={issuer} onChange={(event) => setIssuer(event.target.value)} />
             </Field>
           ) : null}
           <Field>
-            <FieldLabel htmlFor={`${id}-client-id`}>Client ID <RequiredMark /></FieldLabel>
+            <FieldLabel htmlFor={`${id}-client-id`}>{t('admin.web.signIn.clientIdLabel')} <RequiredMark /></FieldLabel>
             <Input id={`${id}-client-id`} required autoComplete="off" spellCheck={false} disabled={locked} value={clientId} onChange={(event) => setClientId(event.target.value)} />
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-secret`}>Client secret {saved?.secret_set ? null : <RequiredMark />} <InfoTip text="Stored encrypted." /></FieldLabel>
-            <PasswordInput id={`${id}-secret`} autoComplete="new-password" required={!saved?.secret_set} placeholder={saved?.secret_set ? 'Saved. Leave empty to keep it.' : ''} disabled={locked} value={secret} onChange={(event) => setSecret(event.target.value)} />
+            <FieldLabel htmlFor={`${id}-secret`}>{t('admin.web.signIn.clientSecretLabel')} {saved?.secret_set ? null : <RequiredMark />} <InfoTip text={t('admin.web.signIn.clientSecretTip')} /></FieldLabel>
+            <PasswordInput id={`${id}-secret`} autoComplete="new-password" required={!saved?.secret_set} placeholder={saved?.secret_set ? t('admin.web.signIn.secretPlaceholder') : ''} disabled={locked} value={secret} onChange={(event) => setSecret(event.target.value)} />
           </Field>
           {oidc ? (
             <Field>
-              <FieldLabel htmlFor={`${id}-name`}>Display name <InfoTip text={'The sign-in button reads "Continue with" and this name. Empty: SSO.'} /></FieldLabel>
+              <FieldLabel htmlFor={`${id}-name`}>{t('admin.web.signIn.displayNameLabel')} <InfoTip text={t('admin.web.signIn.displayNameTip')} /></FieldLabel>
               <Input id={`${id}-name`} maxLength={50} placeholder="SSO" disabled={locked} value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
             </Field>
           ) : null}
@@ -117,8 +120,8 @@ function ProviderCard({ provider, title, description, saved, lockedBy, children 
         </FieldGrid>
         <div className="mt-4 flex items-center justify-end gap-2">
           {lockedBy ? <SetByEnvironment variable={lockedBy} className="mr-auto" /> : null}
-          {saved ? <Button type="button" variant="ghost" className="text-destructive" disabled={locked || remove.isPending} onClick={() => void removeProvider()}>Remove</Button> : null}
-          <Button type="submit" disabled={locked || save.isPending}>{save.isPending ? 'Saving…' : `Save ${name}`}</Button>
+          {saved ? <Button type="button" variant="ghost" className="text-destructive" disabled={locked || remove.isPending} onClick={() => void removeProvider()}>{t('admin.web.signIn.remove')}</Button> : null}
+          <Button type="submit" disabled={locked || save.isPending}>{save.isPending ? t('admin.web.signIn.saving') : t('admin.web.signIn.saveProvider', { name })}</Button>
         </div>
       </SettingsCard>
     </form>
@@ -127,19 +130,20 @@ function ProviderCard({ provider, title, description, saved, lockedBy, children 
 
 /** Whether a first OpenID Connect sign-in creates an account, also when open registration is off. */
 function ProvisionSwitch({ on, locked }: { on: boolean; locked: boolean }) {
+  const { t } = useTranslation()
   const setProvision = useSetOidcProvision()
   const id = useId()
   return (
     <Field className="min-[900px]:col-span-2">
       <div className="flex items-center justify-between gap-3">
-        <FieldLabel htmlFor={id}>Create accounts at first sign-in <InfoTip text="On: anyone who can sign in at your identity provider gets an Orbit account at their first sign-in, also when open registration is off. Email sign-up does not change. Off: a first sign-in creates an account only when registration is open." /></FieldLabel>
+        <FieldLabel htmlFor={id}>{t('admin.web.signIn.provisionLabel')} <InfoTip text={t('admin.web.signIn.provisionTip')} /></FieldLabel>
         <Switch
           id={id}
           checked={on}
           disabled={locked || setProvision.isPending}
           onCheckedChange={(checked: boolean) => setProvision.mutate(checked, {
-            onSuccess: () => toast(checked ? 'OpenID Connect creates accounts' : 'OpenID Connect no longer creates accounts'),
-            onError: (error) => toast.error(problemText(error, 'The setting could not be changed.')),
+            onSuccess: () => toast(checked ? t('admin.web.signIn.provisionOn') : t('admin.web.signIn.provisionOff')),
+            onError: (error) => toast.error(problemText(error, t('admin.web.signIn.settingChangeError'))),
           })}
         />
       </div>
@@ -149,13 +153,14 @@ function ProvisionSwitch({ on, locked }: { on: boolean; locked: boolean }) {
 }
 
 function CallbackUrlField({ id, url }: { id: string; url: string }) {
+  const { t } = useTranslation()
   return (
     <Field className="min-[900px]:col-span-2">
-      <FieldLabel htmlFor={id}>Callback URL</FieldLabel>
+      <FieldLabel htmlFor={id}>{t('admin.web.signIn.callbackUrlLabel')}</FieldLabel>
       <div className="flex items-center gap-2">
         <Input id={id} readOnly value={url} className="font-mono" onFocus={(event) => event.target.select()} />
-        <Button type="button" variant="outline" size="icon" aria-label="Copy callback URL" onClick={() => {
-          void writeClipboard(url).then(() => toast('Copied'), () => toast.error('Could not copy. Select and copy it manually.'))
+        <Button type="button" variant="outline" size="icon" aria-label={t('admin.web.signIn.copyCallbackAria')} onClick={() => {
+          void writeClipboard(url).then(() => toast(t('admin.web.signIn.copied')), () => toast.error(t('admin.web.signIn.copyError')))
         }}>
           <Copy />
         </Button>

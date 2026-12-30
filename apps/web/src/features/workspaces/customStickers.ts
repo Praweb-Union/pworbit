@@ -3,6 +3,7 @@ import { apiClient } from '@/api/client'
 import { createChatSticker, deleteChatSticker, listChatStickers } from '@orbit/api/generated/sdk.gen'
 import type { CustomStickerRecord } from '@orbit/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
+import { i18n } from '@/lib/i18n'
 
 /**
  * The stickers of the workspace, like the server stickers of Discord. They live here, beside the custom emoji, because
@@ -13,7 +14,7 @@ export function useCustomStickers(workspaceId: string, enabled = true) {
     queryKey: queryKeys.customStickers(workspaceId),
     queryFn: async () => {
       const { data } = await listChatStickers({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })
-      if (!data) throw new Error('Stickers response was empty.')
+      if (!data) throw new Error(i18n.t('profile.workspacesWeb.customStickers.listEmpty'))
       return data
     },
     // The chat socket says when the list changed (`stickers.changed`, `applyChatEvent`): no reason to ask again before.
@@ -28,7 +29,7 @@ export function useCreateCustomSticker(workspaceId: string) {
   return useMutation({
     mutationFn: async ({ name, file }: { name: string; file: File }) => {
       const { data } = await createChatSticker({ client: apiClient, path: { workspace_id: workspaceId }, query: { name }, body: { file }, throwOnError: true })
-      if (!data) throw new Error('Create sticker response was empty.')
+      if (!data) throw new Error(i18n.t('profile.workspacesWeb.customStickers.createEmpty'))
       return data
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.customStickers(workspaceId) }),

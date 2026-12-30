@@ -16,6 +16,7 @@ import { PullTopBar } from '@/features/pulls/components/PullTopBar'
 import { buildFileTree, treeOrder } from '@/features/pulls/lib/fileTree'
 import { useDiffStyle } from '@/features/pulls/useDiffStyle'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { useTranslation } from '@/lib/i18n'
 import { useCommand } from '@/shortcuts/useCommand'
 
 const ACTIVITY_KEY = 'orbit:pulls:activity'
@@ -38,24 +39,26 @@ function useActivityOpen(): [boolean, (open: boolean) => void] {
 
 /** One pull request inside the overlay, read with the member's own GitHub account. */
 export function PullReview({ pullRef, commentId, onClose }: { pullRef: PullRef; commentId: number | null; onClose: () => void }) {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const pull = usePull(workspace.id, pullRef)
-  const closeButton = <Button variant="ghost" size="icon-sm" aria-label="Close" className="absolute top-2.5 right-2.5" onClick={onClose}><Xmark /></Button>
+  const closeButton = <Button variant="ghost" size="icon-sm" aria-label={t('tasks.pulls.close')} className="absolute top-2.5 right-2.5" onClick={onClose}><Xmark /></Button>
   if (needsGithubConnection(pull.error)) return <div className="relative flex flex-1 items-center justify-center">{closeButton}<ConnectGithubPrompt workspaceId={workspace.id} /></div>
-  if (pull.error instanceof ApiProblem && pull.error.status === 404) return <div className="relative flex flex-1 items-center justify-center">{closeButton}<EmptyState icon={MessageText} title="Pull request not found" description="It does not exist, or your GitHub account cannot see it." /></div>
-  if (pull.isError) return <div className="relative flex flex-1 items-center justify-center">{closeButton}<EmptyState icon={MessageText} title="Pull request unavailable" description="GitHub did not answer. Try again." action={<Button variant="outline" onClick={() => void pull.refetch()}>Retry</Button>} /></div>
+  if (pull.error instanceof ApiProblem && pull.error.status === 404) return <div className="relative flex flex-1 items-center justify-center">{closeButton}<EmptyState icon={MessageText} title={t('tasks.pulls.notFoundTitle')} description={t('tasks.pulls.notFoundDescription')} /></div>
+  if (pull.isError) return <div className="relative flex flex-1 items-center justify-center">{closeButton}<EmptyState icon={MessageText} title={t('tasks.pulls.unavailableTitle')} description={t('tasks.pulls.unavailableDescription')} action={<Button variant="outline" onClick={() => void pull.refetch()}>{t('tasks.pulls.retry')}</Button>} /></div>
   if (pull.data === undefined) return <ReviewSkeleton onClose={onClose} />
   return <ReviewBody workspaceId={workspace.id} pullRef={pullRef} pull={pull.data} commentId={commentId} onClose={onClose} />
 }
 
 /** The frame of the review while GitHub answers: the overlay opens at once, the content fills in. */
 function ReviewSkeleton({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
   const bar = 'animate-pulse rounded bg-muted'
-  return <div aria-busy="true" aria-label="Loading the pull request" className="flex min-h-0 flex-1 flex-col">
+  return <div aria-busy="true" aria-label={t('tasks.pulls.loadingPullRequest')} className="flex min-h-0 flex-1 flex-col">
     <div className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
       <span className={`${bar} h-5 w-12 rounded-full`} />
       <span className={`${bar} h-4 w-80 max-w-[50%]`} />
-      <Button variant="ghost" size="icon-sm" aria-label="Close" className="ml-auto" onClick={onClose}><Xmark /></Button>
+      <Button variant="ghost" size="icon-sm" aria-label={t('tasks.pulls.close')} className="ml-auto" onClick={onClose}><Xmark /></Button>
     </div>
     <div className="flex min-h-0 flex-1">
       <div className="flex w-68 shrink-0 flex-col gap-2.5 border-r p-3 max-[899px]:hidden">{[60, 85, 70, 50, 75].map((width) => <span key={width} className={`${bar} h-3`} style={{ width: `${width}%` }} />)}</div>
@@ -65,6 +68,7 @@ function ReviewSkeleton({ onClose }: { onClose: () => void }) {
 }
 
 function ReviewBody({ workspaceId, pullRef, pull, commentId, onClose }: { workspaceId: string; pullRef: PullRef; pull: GithubPullDetail; commentId: number | null; onClose: () => void }) {
+  const { t } = useTranslation()
   const [diffStyle, setDiffStyle] = useDiffStyle()
   const [activityOpen, setActivityOpen] = useActivityOpen()
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -187,11 +191,11 @@ function ReviewBody({ workspaceId, pullRef, pull, commentId, onClose }: { worksp
       onClose={onClose}
     />
     {newCommits ? <div role="status" className="flex items-center gap-3 border-b bg-primary/8 px-4 py-1.5 text-[13px]">
-      <span>New commits were pushed.</span>
-      <Button size="xs" variant="outline" onClick={() => { setShownHead(pull.head_sha); void threads.refetch() }}>Refresh</Button>
+      <span>{t('tasks.pulls.newCommitsPushed')}</span>
+      <Button size="xs" variant="outline" onClick={() => { setShownHead(pull.head_sha); void threads.refetch() }}>{t('tasks.pulls.refresh')}</Button>
     </div> : null}
     <div className="flex min-h-0 flex-1">
-      <aside aria-label="Review summary and files" className="flex w-68 shrink-0 flex-col border-r max-[899px]:hidden">
+      <aside aria-label={t('tasks.pulls.reviewSummaryAndFiles')} className="flex w-68 shrink-0 flex-col border-r max-[899px]:hidden">
         <PullSummary pull={pull} summary={summary} onNextThread={() => stepThread(1)} />
         {files.data ? <PullFileTree
           review={review}
@@ -201,10 +205,10 @@ function ReviewBody({ workspaceId, pullRef, pull, commentId, onClose }: { worksp
           filterRef={filter}
           onOpen={(path) => openFile(path, true)}
           onViewed={(path, viewed) => { setViewed.mutate({ file: path, viewed }); if (viewed) open(path, false) }}
-        /> : <p className="p-3 text-xs text-muted-foreground">Loading files…</p>}
+        /> : <p className="p-3 text-xs text-muted-foreground">{t('tasks.pulls.loadingFiles')}</p>}
       </aside>
       <main ref={diffs} data-pull-diffs className="min-h-0 min-w-0 flex-1 bg-muted/35">
-        {files.isError ? <EmptyState icon={MessageText} title="Files unavailable" description="GitHub did not send the changed files." action={<Button variant="outline" onClick={() => void files.refetch()}>Retry</Button>} />
+        {files.isError ? <EmptyState icon={MessageText} title={t('tasks.pulls.filesUnavailable')} description={t('tasks.pulls.filesUnavailableDescription')} action={<Button variant="outline" onClick={() => void files.refetch()}>{t('tasks.pulls.retry')}</Button>} />
           : files.data ? <PullDiffList
             workspaceId={workspaceId}
             pullRef={pullRef}
@@ -218,7 +222,7 @@ function ReviewBody({ workspaceId, pullRef, pull, commentId, onClose }: { worksp
             diffStyle={diffStyle}
             highlightedThread={flash}
           />
-          : <p className="p-4 text-sm text-muted-foreground">Loading the changes…</p>}
+          : <p className="p-4 text-sm text-muted-foreground">{t('tasks.pulls.loadingChanges')}</p>}
       </main>
       {activityOpen ? <PullActivity
         workspaceId={workspaceId}

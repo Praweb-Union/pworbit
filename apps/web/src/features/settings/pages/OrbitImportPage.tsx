@@ -34,23 +34,25 @@ import {
   useStartOrbitImport,
 } from '@/features/settings/api/orbitImports'
 import { writeClipboard } from '@/lib/clipboard'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 const ROOT = '/settings/import/orbit'
-const TITLE = 'Import from Orbit'
 
 const linkClass = 'text-primary underline underline-offset-2'
 
 function RunningLink({ error, running }: { error: unknown; running: OrbitImport | undefined }) {
+  const { t } = useTranslation()
   if (!isOrbitImportInProgress(error) || !running) return null
   return (
     <Link className={linkClass} to={`${ROOT}/${running.id}`}>
-      Open the running import
+      {t('settings.webIntegrations.orbitImport.openRunning')}
     </Link>
   )
 }
 
 /** Step 1: the other instance's address and a token, or an export ZIP. Also lists the member's recent imports. */
 function ConnectStep({ workspaceId }: { workspaceId: string }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const imports = useOrbitImports(workspaceId)
@@ -109,17 +111,15 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 
   return (
     <>
-      <SettingsCard title={TITLE} description="Copy projects, pages and chats from another Orbit instance into this workspace. Nobody is notified.">
+      <SettingsCard title={t('settings.webIntegrations.orbitImport.title')} description={t('settings.webIntegrations.orbitImport.connect.description')}>
         <div className="flex flex-col gap-4 text-sm">
           <p className="text-muted-foreground">
-            On the other instance, open <span className="font-medium text-foreground">Settings → API & MCP</span> and create a token
-            with <span className="font-medium text-foreground">Workspace export</span> (owners and administrators: the whole
-            workspace) or <span className="font-medium text-foreground">Personal export</span> (eligible members: your private pages,
-            channels and direct messages). Orbit keeps the token encrypted only until the export is downloaded.
+            {t('settings.webIntegrations.orbitImport.connect.beforeOpen')} <span className="font-medium text-foreground">{t('settings.webIntegrations.orbitImport.connect.settingsApiMcp')}</span> {t('settings.webIntegrations.orbitImport.connect.afterOpen')}
+            {' '}<span className="font-medium text-foreground">{t('settings.webIntegrations.orbitImport.connect.workspaceExport')}</span> {t('settings.webIntegrations.orbitImport.connect.afterWorkspaceExport')} <span className="font-medium text-foreground">{t('settings.webIntegrations.orbitImport.connect.personalExport')}</span> {t('settings.webIntegrations.orbitImport.connect.afterPersonalExport')}
           </p>
           <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)} autoComplete="off">
             <div className="grid gap-1.5">
-              <Label htmlFor="orbit-url">Instance address</Label>
+              <Label htmlFor="orbit-url">{t('settings.webIntegrations.orbitImport.connect.instanceAddress')}</Label>
               <Input
                 id="orbit-url"
                 type="url"
@@ -132,7 +132,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="orbit-token">API token</Label>
+              <Label htmlFor="orbit-token">{t('settings.webIntegrations.orbitImport.connect.apiToken')}</Label>
               <PasswordInput
                 id="orbit-token"
                 name="orbit-token"
@@ -152,25 +152,25 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
             <div>
               <Button type="submit" disabled={!url.trim() || !token.trim() || pending}>
                 {pending ? <Spinner className="size-4" /> : null}
-                Connect
+                {t('settings.webIntegrations.orbitImport.connect.connect')}
               </Button>
             </div>
           </form>
         </div>
       </SettingsCard>
-      <SettingsCard title="Or upload an export" description="For a private server, download a workspace or personal ZIP in Settings → Export on the source server. Upload it here.">
+      <SettingsCard title={t('settings.webIntegrations.orbitImport.connect.uploadTitle')} description={t('settings.webIntegrations.orbitImport.connect.uploadDescription')}>
         <div className="flex flex-col gap-3 text-sm">
           {upload ? (
             <div className="flex flex-col gap-2" role="status" aria-live="polite">
               <div className="flex items-center gap-2">
                 <Spinner className="size-4 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-foreground">Uploading {upload.name}…</span>
+                <span className="min-w-0 flex-1 truncate text-foreground">{t('settings.webIntegrations.orbitImport.connect.uploading', { name: upload.name })}</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">{Math.round(upload.fraction * 100)}%</span>
               </div>
               <ImportProgressBar done={Math.round(upload.fraction * 100)} total={100} />
               <div>
                 <Button type="button" variant="outline" size="sm" onClick={() => upload.controller.abort()}>
-                  Cancel upload
+                  {t('settings.webIntegrations.orbitImport.connect.cancelUpload')}
                 </Button>
               </div>
             </div>
@@ -181,12 +181,12 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
                 type="file"
                 accept=".zip,application/zip"
                 className="hidden"
-                aria-label="Export .zip file"
+                aria-label={t('settings.webIntegrations.orbitImport.connect.exportZipAria')}
                 onChange={(event) => void send(event.target.files?.[0])}
               />
               <Button type="button" variant="outline" onClick={() => input.current?.click()}>
                 <DocumentUpload className="size-4" />
-                Choose file
+                {t('settings.webIntegrations.orbitImport.connect.chooseFile')}
               </Button>
             </div>
           )}
@@ -203,9 +203,10 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 }
 
 function RecentImports({ imports }: { imports: OrbitImport[] | undefined }) {
+  const { t } = useTranslation()
   if (!imports?.length) return null
   return (
-    <SettingsCard title="Recent imports" flush>
+    <SettingsCard title={t('settings.webIntegrations.orbitImport.recent.title')} flush>
       <div className="flex flex-col divide-y">
         {imports.map((item) => (
           <Link
@@ -214,7 +215,7 @@ function RecentImports({ imports }: { imports: OrbitImport[] | undefined }) {
             className="flex min-h-10 min-w-0 items-center gap-3 px-4 py-1.5 text-[0.8125rem] transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
           >
             <span className="min-w-0 flex-1 truncate text-foreground">{orbitImportName(item)}</span>
-            {item.mode ? <span className="shrink-0 text-xs text-muted-foreground">{item.mode === 'full' ? 'Workspace' : 'Private data'}</span> : null}
+            {item.mode ? <span className="shrink-0 text-xs text-muted-foreground">{item.mode === 'full' ? t('settings.webIntegrations.orbitImport.recent.workspace') : t('settings.webIntegrations.orbitImport.recent.privateData')}</span> : null}
             <Badge variant={importStatusVariant(item.status)}>{IMPORT_STATUS_LABELS[item.status]}</Badge>
             <span className="w-12 shrink-0 text-right text-xs text-muted-foreground" title={new Date(item.created_at).toLocaleString()}>
               {relativeTime(item.created_at)}
@@ -227,15 +228,16 @@ function RecentImports({ imports }: { imports: OrbitImport[] | undefined }) {
 }
 
 function useCancel(workspaceId: string, item: OrbitImport) {
+  const { t } = useTranslation()
   const cancel = useCancelOrbitImport(workspaceId)
   const request = async (started: boolean) => {
     const confirmed = await confirmAction({
-      title: started ? 'Cancel the import?' : 'Cancel this import?',
+      title: started ? t('settings.webIntegrations.orbitImport.cancel.startedTitle') : t('settings.webIntegrations.orbitImport.cancel.notStartedTitle'),
       description: started
-        ? 'What was already imported stays. The import stops before the next item.'
-        : 'Orbit deletes the token and the export. You can start a new import at any time.',
-      confirmLabel: 'Cancel import',
-      cancelLabel: 'Keep going',
+        ? t('settings.webIntegrations.orbitImport.cancel.startedDescription')
+        : t('settings.webIntegrations.orbitImport.cancel.notStartedDescription'),
+      confirmLabel: t('settings.webIntegrations.orbitImport.cancel.confirmLabel'),
+      cancelLabel: t('settings.webIntegrations.orbitImport.cancel.cancelLabel'),
       danger: true,
     })
     if (!confirmed) return
@@ -246,16 +248,17 @@ function useCancel(workspaceId: string, item: OrbitImport) {
 
 /** Step 2: the other instance exports, Orbit downloads the ZIP and reads it. */
 function WaitingStep({ workspaceId, item }: { workspaceId: string; item: OrbitImport }) {
+  const { t } = useTranslation()
   const cancel = useCancel(workspaceId, item)
   const { headline, text } = orbitImportPhaseText(item)
   return (
-    <SettingsCard title={TITLE}>
+    <SettingsCard title={t('settings.webIntegrations.orbitImport.title')}>
       <div className="flex flex-col items-center gap-3 py-12 text-center" role="status" aria-live="polite">
         <Spinner className="size-6 text-muted-foreground" />
         <p className="text-sm font-medium text-foreground">{headline}</p>
         <p className="max-w-sm text-sm text-muted-foreground">{text}</p>
         <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       </div>
     </SettingsCard>
@@ -264,12 +267,13 @@ function WaitingStep({ workspaceId, item }: { workspaceId: string; item: OrbitIm
 
 type Choice = { id: string; name: string; label?: ReactNode; count: string }
 
-function plural(count: number, one: string, many: string) {
-  return `${count} ${count === 1 ? one : many}`
+function countLabel(count: number, one: string, many: string) {
+  return count === 1 ? one : many
 }
 
 /** One group of checkboxes with a "select all" checkbox in its header. */
 function ChoiceGroup({ title, choices, selected, onChange }: { title: string; choices: Choice[]; selected: ReadonlySet<string>; onChange: (next: ReadonlySet<string>) => void }) {
+  const { t } = useTranslation()
   if (choices.length === 0) return null
   const chosen = choices.filter((choice) => selected.has(choice.id)).length
   const all = chosen === choices.length
@@ -285,7 +289,7 @@ function ChoiceGroup({ title, choices, selected, onChange }: { title: string; ch
     <section className="flex flex-col gap-1" aria-label={title}>
       <div className="flex h-8 items-center gap-2 px-2">
         <Checkbox
-          aria-label={`Select all ${title.toLowerCase()}`}
+          aria-label={t('settings.webIntegrations.orbitImport.choice.selectAll', { title: title.toLowerCase() })}
           checked={all}
           indeterminate={chosen > 0 && !all}
           onCheckedChange={() => toggle(choices.map((choice) => choice.id), !all)}
@@ -297,7 +301,7 @@ function ChoiceGroup({ title, choices, selected, onChange }: { title: string; ch
           key={choice.id}
           className="flex h-8 items-center gap-2 rounded-md px-2 pl-8 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
         >
-          <Checkbox aria-label={`Select ${choice.name}`} checked={selected.has(choice.id)} onCheckedChange={(checked) => toggle([choice.id], checked)} />
+          <Checkbox aria-label={t('settings.webIntegrations.orbitImport.choice.select', { name: choice.name })} checked={selected.has(choice.id)} onCheckedChange={(checked) => toggle([choice.id], checked)} />
           {/* Clicking the name toggles the row, like the checkbox (the checkbox is the keyboard control). */}
           <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left" onClick={() => toggle([choice.id], !selected.has(choice.id))}>
             {choice.label ?? choice.name}
@@ -311,6 +315,7 @@ function ChoiceGroup({ title, choices, selected, onChange }: { title: string; ch
 
 /** Step 3: everything starts selected. A personal import has only private pages and channels. */
 function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: OrbitImport; tree: OrbitImportTree }) {
+  const { t } = useTranslation()
   const full = item.mode === 'full'
   const initial = fullSelection(item.mode, tree)
   const [projects, setProjects] = useState<ReadonlySet<string>>(() => new Set(initial.project_ids))
@@ -333,15 +338,15 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
     <div className="flex flex-col">
       <div className="flex flex-col gap-3 p-2">
         <section className="flex flex-col gap-2 rounded-lg border border-border p-3 text-[0.8125rem]">
-          <h3 className="font-medium">Before you import</h3>
+          <h3 className="font-medium">{t('settings.webIntegrations.orbitImport.chooser.beforeImport')}</h3>
           {migrationWarnings(tree, full).map(note => <p key={note} className="break-words">{note}</p>)}
-          {full && tree.missing_members?.length ? <Link to="/settings/members" className="underline">Open Members</Link> : null}
+          {full && tree.missing_members?.length ? <Link to="/settings/members" className="underline">{t('settings.webIntegrations.orbitImport.chooser.openMembers')}</Link> : null}
         </section>
-        {nothing ? <p className="p-2 text-sm text-muted-foreground">This export has nothing to import.</p> : null}
+        {nothing ? <p className="p-2 text-sm text-muted-foreground">{t('settings.webIntegrations.orbitImport.chooser.nothing')}</p> : null}
         {full ? (
           <>
             <ChoiceGroup
-              title="Projects"
+              title={t('settings.webIntegrations.orbitImport.chooser.projects')}
               selected={projects}
               onChange={setProjects}
               choices={tree.projects.map((project) => ({
@@ -353,33 +358,33 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
                     {project.key ? <span className="text-muted-foreground"> · {project.key}</span> : null}
                   </>
                 ),
-                count: plural(project.task_count, 'task', 'tasks'),
+                count: countLabel(project.task_count, t('settings.webIntegrations.orbitImport.counts.taskOne', { count: project.task_count }), t('settings.webIntegrations.orbitImport.counts.taskMany', { count: project.task_count })),
               }))}
             />
             <ChoiceGroup
-              title="Teamspaces"
+              title={t('settings.webIntegrations.orbitImport.chooser.teamspaces')}
               selected={teamspaces}
               onChange={setTeamspaces}
-              choices={tree.teamspaces.map((teamspace) => ({ id: teamspace.id, name: teamspace.name, count: plural(teamspace.page_count, 'page', 'pages') }))}
+              choices={tree.teamspaces.map((teamspace) => ({ id: teamspace.id, name: teamspace.name, count: countLabel(teamspace.page_count, t('settings.webIntegrations.orbitImport.counts.pageOne', { count: teamspace.page_count }), t('settings.webIntegrations.orbitImport.counts.pageMany', { count: teamspace.page_count })) }))}
             />
           </>
         ) : null}
         {tree.private_page_count > 0 ? (
           <div className="flex h-8 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50">
-            <Checkbox aria-label="Import my private pages" checked={privatePages} onCheckedChange={setPrivatePages} />
+            <Checkbox aria-label={t('settings.webIntegrations.orbitImport.chooser.privatePagesAria')} checked={privatePages} onCheckedChange={setPrivatePages} />
             <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left text-xs font-semibold" onClick={() => setPrivatePages(!privatePages)}>
-              My private pages
+              {t('settings.webIntegrations.orbitImport.chooser.privatePages')}
             </button>
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{plural(tree.private_page_count, 'page', 'pages')}</span>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{countLabel(tree.private_page_count, t('settings.webIntegrations.orbitImport.counts.pageOne', { count: tree.private_page_count }), t('settings.webIntegrations.orbitImport.counts.pageMany', { count: tree.private_page_count }))}</span>
           </div>
         ) : null}
         {full && tree.custom_page_count > 0 ? (
           <div className="flex h-8 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50">
-            <Checkbox aria-label="Import the custom pages" checked={customPages} onCheckedChange={setCustomPages} />
+            <Checkbox aria-label={t('settings.webIntegrations.orbitImport.chooser.customPagesAria')} checked={customPages} onCheckedChange={setCustomPages} />
             <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left text-xs font-semibold" onClick={() => setCustomPages(!customPages)}>
-              Custom pages
+              {t('settings.webIntegrations.orbitImport.chooser.customPages')}
             </button>
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{plural(tree.custom_page_count, 'page', 'pages')}</span>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{countLabel(tree.custom_page_count, t('settings.webIntegrations.orbitImport.counts.pageOne', { count: tree.custom_page_count }), t('settings.webIntegrations.orbitImport.counts.pageMany', { count: tree.custom_page_count }))}</span>
           </div>
         ) : null}
         {CHANNEL_GROUPS.map((group) => (
@@ -393,7 +398,7 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
               .map((channel) => ({
                 id: channel.id,
                 name: group.kind === 'dm' ? channel.name : `#${channel.name}`,
-                count: plural(channel.message_count, 'message', 'messages'),
+                count: countLabel(channel.message_count, t('settings.webIntegrations.orbitImport.counts.messageOne', { count: channel.message_count }), t('settings.webIntegrations.orbitImport.counts.messageMany', { count: channel.message_count })),
               }))}
           />
         ))}
@@ -401,8 +406,8 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
           {full
-            ? 'Projects keep their tasks, comments and files. Teamspaces keep their pages. Nobody is notified.'
-            : 'Your private pages stay private, and channels keep their messages and files. Nobody is notified.'}
+            ? t('settings.webIntegrations.orbitImport.chooser.fullSummary')
+            : t('settings.webIntegrations.orbitImport.chooser.personalSummary')}
         </p>
         <div className="flex flex-col items-end gap-1.5">
           {start.isError ? (
@@ -411,7 +416,7 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
             </p>
           ) : null}
           <Button type="button" disabled={empty || start.isPending} onClick={() => start.mutate({ importId: item.id, selection })}>
-            Import
+            {t('settings.webIntegrations.orbitImport.chooser.import')}
           </Button>
         </div>
       </div>
@@ -420,15 +425,16 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
 }
 
 function ChooseStep({ workspaceId, item }: { workspaceId: string; item: OrbitImport }) {
+  const { t } = useTranslation()
   const cancel = useCancel(workspaceId, item)
   const scan = useOrbitImportTree(workspaceId, item.id)
   return (
     <SettingsCard
-      title={`Choose what to import from ${orbitImportName(item)}`}
+      title={t('settings.webIntegrations.orbitImport.choose.title', { name: orbitImportName(item) })}
       flush
       actions={
         <Button type="button" variant="ghost" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       }
     >
@@ -436,9 +442,9 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: OrbitImp
         <Chooser workspaceId={workspaceId} item={item} tree={scan.data} />
       ) : scan.isError || scan.isSuccess ? (
         <div className="flex flex-col items-center gap-3 p-6 text-center" role="alert">
-          <p className="text-sm text-muted-foreground">{scan.isError ? orbitImportErrorMessage(scan.error) : 'The export contents are not available.'}</p>
+          <p className="text-sm text-muted-foreground">{scan.isError ? orbitImportErrorMessage(scan.error) : t('settings.webIntegrations.orbitImport.choose.unavailable')}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.refetch()}>
-            Retry
+            {t('common.retry')}
           </Button>
         </div>
       ) : (
@@ -452,27 +458,28 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: OrbitImp
 
 /** Step 4: the import job runs. */
 function ImportingStep({ workspaceId, item }: { workspaceId: string; item: OrbitImport }) {
+  const { t } = useTranslation()
   const cancel = useCancel(workspaceId, item)
   const { done, total, failed } = item.progress
   return (
-    <SettingsCard title={TITLE}>
+    <SettingsCard title={t('settings.webIntegrations.orbitImport.title')}>
       <section className="flex flex-col gap-4" role="status" aria-live="polite">
         <div className="flex items-center gap-2">
           <Spinner className="size-4 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">{item.status === 'queued' ? 'Waiting for the import to start…' : 'Importing…'}</p>
+          <p className="text-sm font-medium text-foreground">{item.status === 'queued' ? t('settings.webIntegrations.orbitImport.importing.queued') : t('settings.webIntegrations.orbitImport.importing.importing')}</p>
         </div>
         <ImportProgressBar done={done + failed} total={total} />
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <span>
-            {done} of {total} items imported
+            {t('settings.webIntegrations.orbitImport.importing.progress', { done, total })}
           </span>
-          {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
+          {failed > 0 ? <span className="text-destructive">{t('settings.webIntegrations.orbitImport.importing.failed', { failed })}</span> : null}
           <span className="flex-1" />
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
-            Cancel import
+            {t('settings.webIntegrations.orbitImport.importing.cancel')}
           </Button>
         </div>
-        <p className="text-sm text-muted-foreground">You can leave this page; the import continues on the server.</p>
+        <p className="text-sm text-muted-foreground">{t('settings.webIntegrations.orbitImport.importing.leave')}</p>
       </section>
     </SettingsCard>
   )
@@ -480,18 +487,19 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Orbit
 
 function copyImportLink() {
   void writeClipboard(`${window.location.origin}${ROOT}`).then(
-    () => toast('Link copied'),
-    () => toast.error('Could not copy the link.'),
+    () => toast(i18n.t('settings.webIntegrations.orbitImport.linkCopiedToast')),
+    () => toast.error(i18n.t('settings.webIntegrations.orbitImport.copyLinkError')),
   )
 }
 
 /** Step 5: completed, failed, cancelled or expired. */
 function ResultStep({ item }: { item: OrbitImport }) {
+  const { t } = useTranslation()
   const report = item.report
   const headline =
-    item.status === 'completed' ? 'Import complete' : item.status === 'failed' ? 'Import failed' : item.status === 'cancelled' ? 'Import cancelled' : 'Import expired'
+    item.status === 'completed' ? t('settings.webIntegrations.orbitImport.result.complete') : item.status === 'failed' ? t('settings.webIntegrations.orbitImport.result.failed') : item.status === 'cancelled' ? t('settings.webIntegrations.orbitImport.result.cancelled') : t('settings.webIntegrations.orbitImport.result.expired')
   return (
-    <SettingsCard title={TITLE}>
+    <SettingsCard title={t('settings.webIntegrations.orbitImport.title')}>
       <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
@@ -506,25 +514,27 @@ function ResultStep({ item }: { item: OrbitImport }) {
         </section>
         {report ? (
           <div className="grid grid-cols-3 gap-2 max-[599px]:grid-cols-2">
-            <ImportStat label="Projects" value={report.created.projects ?? 0} />
-            <ImportStat label="Tasks" value={report.created.tasks ?? 0} />
-            <ImportStat label="Pages" value={report.created.pages ?? 0} />
-            <ImportStat label="Channels" value={report.created.channels ?? 0} />
-            <ImportStat label="Messages" value={report.created.messages ?? 0} />
-            <ImportStat label="Files" value={report.created.files ?? 0} />
-            {report.created.custom_pages ? <ImportStat label="Custom pages" value={report.created.custom_pages} /> : null}
+            <ImportStat label={t('settings.webIntegrations.orbitImport.result.stats.projects')} value={report.created.projects ?? 0} />
+            <ImportStat label={t('settings.webIntegrations.orbitImport.result.stats.tasks')} value={report.created.tasks ?? 0} />
+            <ImportStat label={t('settings.webIntegrations.orbitImport.result.stats.pages')} value={report.created.pages ?? 0} />
+            <ImportStat label={t('settings.webIntegrations.orbitImport.result.stats.channels')} value={report.created.channels ?? 0} />
+            <ImportStat label={t('settings.webIntegrations.orbitImport.result.stats.messages')} value={report.created.messages ?? 0} />
+            <ImportStat label={t('settings.webIntegrations.orbitImport.result.stats.files')} value={report.created.files ?? 0} />
+            {report.created.custom_pages ? <ImportStat label={t('settings.webIntegrations.orbitImport.result.stats.customPages')} value={report.created.custom_pages} /> : null}
           </div>
         ) : null}
         {report && report.skipped_existing > 0 ? (
           <p className="text-sm text-foreground">
-            {plural(report.skipped_existing, 'item was', 'items were')} imported before and skipped.
+            {report.skipped_existing === 1
+              ? t('settings.webIntegrations.orbitImport.result.skippedOne', { count: report.skipped_existing })
+              : t('settings.webIntegrations.orbitImport.result.skippedMany', { count: report.skipped_existing })}
           </p>
         ) : null}
         {report && report.unmatched_users.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Unmatched people">
+          <section className="flex flex-col gap-2" aria-label={t('settings.webIntegrations.orbitImport.result.unmatchedAria')}>
             <TitleTip
-              title="People with no member here"
-              text="No member here has their email, so their tasks are unassigned."
+              title={t('settings.webIntegrations.orbitImport.result.unmatchedTitle')}
+              text={t('settings.webIntegrations.orbitImport.result.unmatchedTip')}
               className="text-xs font-medium text-muted-foreground"
             />
             <ul className="flex flex-col border-t border-border">
@@ -538,13 +548,13 @@ function ResultStep({ item }: { item: OrbitImport }) {
           </section>
         ) : null}
         {report && report.failures.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Failed items">
-            <h3 className="text-xs font-medium text-muted-foreground">Not imported</h3>
+          <section className="flex flex-col gap-2" aria-label={t('settings.webIntegrations.orbitImport.result.failedAria')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('settings.webIntegrations.orbitImport.result.notImported')}</h3>
             <ul className="flex flex-col border-t border-border">
               {report.failures.map((failure, index) => (
                 <li key={`${failure.kind}-${index}`} className="flex flex-col gap-0.5 border-b border-border px-1 py-2">
                   <span className="text-[0.8125rem] text-foreground">
-                    {failure.title.trim() ? failure.title : 'Untitled'}
+                    {failure.title.trim() ? failure.title : t('settings.webIntegrations.orbitImport.result.untitled')}
                     <span className="text-muted-foreground"> ({failure.kind})</span>
                   </span>
                   <span className="text-xs text-muted-foreground">{failure.error}</span>
@@ -554,14 +564,14 @@ function ResultStep({ item }: { item: OrbitImport }) {
           </section>
         ) : null}
         {report?.members_must_import_private && item.status === 'completed' ? (
-          <section className="flex flex-col gap-2 rounded-lg border border-border p-3" aria-label="Private data">
+          <section className="flex flex-col gap-2 rounded-lg border border-border p-3" aria-label={t('settings.webIntegrations.orbitImport.result.privateDataAria')}>
             <p className="text-sm text-foreground">
-              Other members’ private pages and chats are not included. Each member can import a personal ZIP or use their own token.
+              {t('settings.webIntegrations.orbitImport.result.privateDataText')}
             </p>
             <div>
               <Button type="button" variant="outline" size="sm" onClick={copyImportLink}>
                 <Copy className="size-4" />
-                Copy link for members
+                {t('settings.webIntegrations.orbitImport.result.copyLink')}
               </Button>
             </div>
           </section>
@@ -569,7 +579,7 @@ function ResultStep({ item }: { item: OrbitImport }) {
         <div>
           <Link className={buttonVariants({ variant: 'outline' })} to={ROOT}>
             <Import className="size-4" />
-            Import more
+            {t('settings.webIntegrations.orbitImport.result.importMore')}
           </Link>
         </div>
       </div>
@@ -582,6 +592,7 @@ function ResultStep({ item }: { item: OrbitImport }) {
  * states). The URL survives reloads during a long import.
  */
 export function OrbitImportPage() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const { importId } = useParams()
   const query = useOrbitImport(workspace.id, importId)
@@ -596,17 +607,17 @@ export function OrbitImportPage() {
   if (query.isError) {
     const missing = query.error instanceof ApiProblem && query.error.status === 404
     return (
-      <SettingsCard title={missing ? 'Import not found' : 'Import unavailable'}>
+      <SettingsCard title={missing ? t('settings.webIntegrations.orbitImport.notFound.title') : t('settings.webIntegrations.orbitImport.unavailable.title')}>
         <div className="flex flex-col gap-3 text-sm">
-          <p className="text-muted-foreground">{missing ? 'This import does not exist or belongs to someone else.' : 'The server could not load this import.'}</p>
+          <p className="text-muted-foreground">{missing ? t('settings.webIntegrations.orbitImport.notFound.description') : t('settings.webIntegrations.orbitImport.unavailable.description')}</p>
           <div className="flex gap-2">
             {missing ? null : (
               <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-                Retry
+                {t('common.retry')}
               </Button>
             )}
             <Link className={buttonVariants({ variant: 'outline' })} to={ROOT}>
-              New import
+              {t('settings.webIntegrations.orbitImport.newImport')}
             </Link>
           </div>
         </div>

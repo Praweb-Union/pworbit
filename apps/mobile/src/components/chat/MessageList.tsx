@@ -20,6 +20,7 @@ import { Emoji, EmojiPicker } from './EmojiPicker'
 import { type MessageHandlers, MessageItem, MessageMedia, Sticker } from './Message'
 import { PersonSheet, ReportSheet } from './Safety'
 import { ActionSheet, type SheetItem } from './Sheet'
+import { useTranslation } from '../../i18n'
 
 export type ListRow = MessageRow | { type: 'pending'; key: string; pending: PendingMessage }
 
@@ -46,12 +47,13 @@ function useEmojiNames() {
 
 /** Names and shown text for message rows: members by id, emoji shortcodes and mentions decoded, markdown flattened. */
 export function useMessageText() {
+  const { t } = useTranslation()
   const people = usePeople()
   const conversations = useConversations()
   const emoji = useEmojiNames()
   const channels: Person[] = useMemo(() => (conversations.data ?? []).map((item) => ({ id: item.id, name: item.name })), [conversations.data])
   return {
-    nameOf: (userId: string) => people.find((person) => person.id === userId)?.name ?? 'Unknown',
+    nameOf: (userId: string) => people.find((person) => person.id === userId)?.name ?? t('chat.mobile.unknownPerson'),
     text: (body: string) => {
       emoji.sawShortcode(body)
       return markdownToText(decodeMentions(withEmoji(body, emoji.names), people, channels))
@@ -60,18 +62,18 @@ export function useMessageText() {
   }
 }
 
-const ACTION_LOOK: Record<MessageAction, { label: string; icon: IconName; destructive?: boolean }> = {
-  reply: { label: 'Reply', icon: 'reply' },
-  thread: { label: 'Reply in thread', icon: 'messages2' },
-  copy: { label: Platform.OS === 'web' ? 'Copy text' : 'Copy or share text', icon: 'copy' },
-  pin: { label: 'Pin', icon: 'pin' },
-  unpin: { label: 'Unpin', icon: 'pinOff' },
-  unread: { label: 'Mark as unread', icon: 'unread' },
-  report: { label: 'Report', icon: 'flag' },
-  block: { label: 'Block', icon: 'shieldCross', destructive: true },
-  unblock: { label: 'Unblock', icon: 'unlock' },
-  edit: { label: 'Edit', icon: 'edit' },
-  delete: { label: 'Delete', icon: 'trash', destructive: true },
+const ACTION_LOOK: Record<MessageAction, { labelKey: string; icon: IconName; destructive?: boolean }> = {
+  reply: { labelKey: 'chat.mobile.reply', icon: 'reply' },
+  thread: { labelKey: 'chat.mobile.replyInThread', icon: 'messages2' },
+  copy: { labelKey: Platform.OS === 'web' ? 'chat.mobile.copyText' : 'chat.mobile.copyOrShareText', icon: 'copy' },
+  pin: { labelKey: 'chat.mobile.pin', icon: 'pin' },
+  unpin: { labelKey: 'chat.mobile.unpin', icon: 'pinOff' },
+  unread: { labelKey: 'chat.mobile.markAsUnread', icon: 'unread' },
+  report: { labelKey: 'chat.mobile.report', icon: 'flag' },
+  block: { labelKey: 'chat.mobile.block', icon: 'shieldCross', destructive: true },
+  unblock: { labelKey: 'chat.mobile.unblock', icon: 'unlock' },
+  edit: { labelKey: 'chat.mobile.edit', icon: 'edit' },
+  delete: { labelKey: 'chat.mobile.delete', icon: 'trash', destructive: true },
 }
 
 // iOS drops a focus that happens while the action sheet's Modal is still on screen, and it does not present a second
@@ -83,6 +85,7 @@ const AFTER_SHEET = Platform.OS === 'web' ? 0 : 350
  * show at once and roll back when the server refuses them.
  */
 export function useMessageSheet({ inThread, composer, loaded, onMarkedUnread }: { inThread: boolean; composer: ComposerState | null; loaded: readonly MessageRecord[]; onMarkedUnread?: () => void }) {
+  const { t } = useTranslation()
   const { user, workspaceId, client } = useOrbit()
   const queryClient = useQueryClient()
   const moderator = useIsChatAdmin()
@@ -113,14 +116,18 @@ export function useMessageSheet({ inThread, composer, loaded, onMarkedUnread }: 
       },
       (error) => {
         put(message)
-        showError('Could not update the reaction', error)
+        showError(t('chat.mobile.reactionError'), error)
       },
     )
   }
 
   const remove = async (message: MessageRecord) => {
-    const confirmed = await confirmAction('Delete message?', message.reply_count > 0 ? 'The replies stay in the thread. This cannot be undone.' : 'This cannot be undone.', 'Delete')
-    if (confirmed) await run('Could not delete the message', (client, workspaceId) => chat.deleteMessage(client, workspaceId, message.id))
+    const confirmed = await confirmAction(
+      t('chat.mobile.deleteMessageTitle'),
+      message.reply_count > 0 ? t('chat.mobile.deleteMessageWithReplies') : t('chat.mobile.deleteMessageNoReplies'),
+      t('chat.mobile.delete'),
+    )
+    if (confirmed) await run(t('chat.mobile.deleteMessageError'), (client, workspaceId) => chat.deleteMessage(client, workspaceId, message.id))
   }
 
   const copy = (message: MessageRecord) => {
@@ -139,10 +146,10 @@ export function useMessageSheet({ inThread, composer, loaded, onMarkedUnread }: 
         return copy(message)
       case 'pin':
       case 'unpin':
-        return void run(action === 'pin' ? 'Could not pin the message' : 'Could not unpin the message', (client, workspaceId) => chat.setPinned(client, workspaceId, message.id, action === 'pin'))
+        return void run(action === 'pin' ? t('chat.mobile.pinMessageError') : t('chat.mobile.unpinMessageError'), (client, workspaceId) => chat.setPinned(client, workspaceId, message.id, action === 'pin'))
       case 'unread':
         onMarkedUnread?.()
-        return void run('Could not mark as unread', (client, workspaceId) => chat.markUnread(client, workspaceId, message.id))
+        return void run(t('chat.mobile.markUnreadError'), (client, workspaceId) => chat.markUnread(client, workspaceId, message.id))
       case 'report':
         return void setTimeout(() => setReporting(message), AFTER_SHEET)
       case 'block':
@@ -156,7 +163,10 @@ export function useMessageSheet({ inThread, composer, loaded, onMarkedUnread }: 
   }
 
   const items: SheetItem[] = selected
-    ? messageActions(selected, user.id, moderator, { inThread, canWrite: composer !== null, authorBlocked: isBlocked(selected.author_id) }).map((action) => ({ key: action, ...ACTION_LOOK[action], onPress: () => runAction(action, selected) }))
+    ? messageActions(selected, user.id, moderator, { inThread, canWrite: composer !== null, authorBlocked: isBlocked(selected.author_id) }).map((action) => {
+        const look = ACTION_LOOK[action]
+        return { key: action, label: t(look.labelKey), icon: look.icon, destructive: look.destructive, onPress: () => runAction(action, selected) }
+      })
     : []
   const quick = quickReactions(loaded, user.id, customEmoji, 5)
 
@@ -209,14 +219,15 @@ export function useMessageSheet({ inThread, composer, loaded, onMarkedUnread }: 
 }
 
 function QuickReactions({ emojis, onReact, onMore }: { emojis: string[]; onReact: (emoji: string) => void; onMore: () => void }) {
+  const { t } = useTranslation()
   return (
     <View className="flex-row justify-around gap-2 px-2 pt-1 pb-3 border-b border-border">
       {emojis.map((emoji) => (
-        <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={`React with ${emoji}`} onPress={() => onReact(emoji)} className="size-11 items-center justify-center rounded-full bg-secondary active:bg-muted">
+        <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={t('chat.mobile.reactWith', { emoji })} onPress={() => onReact(emoji)} className="size-11 items-center justify-center rounded-full bg-secondary active:bg-muted">
           <Emoji value={emoji} size={24} />
         </Pressable>
       ))}
-      <Pressable accessibilityRole="button" accessibilityLabel="More reactions" onPress={onMore} className="size-11 items-center justify-center rounded-full bg-secondary active:bg-muted">
+      <Pressable accessibilityRole="button" accessibilityLabel={t('chat.mobile.moreReactions')} onPress={onMore} className="size-11 items-center justify-center rounded-full bg-secondary active:bg-muted">
         <Text className="text-[20px] text-muted-foreground">+</Text>
       </Pressable>
     </View>
@@ -235,10 +246,11 @@ function DayChip({ label }: { label: string }) {
 
 /** The web `NewLine`: where the unread messages start, a pink square, "New" and a pink hairline. */
 function NewLine() {
+  const { t } = useTranslation()
   return (
-    <View accessibilityRole="header" accessibilityLabel="New messages" className="flex-row items-center gap-2 px-4 py-1">
+    <View accessibilityRole="header" accessibilityLabel={t('chat.mobile.newMessages')} className="flex-row items-center gap-2 px-4 py-1">
       <View className="size-1.5 bg-primary" />
-      <Text className="font-noto-semibold text-[12px] leading-[16px] text-primary">New</Text>
+      <Text className="font-noto-semibold text-[12px] leading-[16px] text-primary">{t('chat.mobile.new')}</Text>
       <View className="flex-1 h-px bg-primary" />
     </View>
   )
@@ -308,10 +320,11 @@ export function MessageList({
 }
 
 function PendingRow({ pending, text }: { pending: PendingMessage; text: (body: string) => string }) {
+  const { t } = useTranslation()
   return (
     <View className="pr-3 pl-12.5 py-0.5 opacity-50">
       {pending.body ? <Text className="text-[14px] leading-[21px]">{text(pending.body)}</Text> : null}
-      {pending.files > 0 ? <Text className="text-[12px] text-muted-foreground">Sending {pending.files === 1 ? '1 file' : `${pending.files} files`}…</Text> : null}
+      {pending.files > 0 ? <Text className="text-[12px] text-muted-foreground">{t('chat.mobile.sendingFiles', { count: pending.files })}</Text> : null}
       {pending.sticker ? <Sticker url={pending.sticker.url} name={pending.sticker.name} /> : null}
       {pending.media ? <MessageMedia media={pending.media} /> : null}
     </View>

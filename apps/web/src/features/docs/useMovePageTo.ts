@@ -6,6 +6,7 @@ import { droppedValuesText } from '@orbit/database/moves'
 import { apiClient } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { confirmAction } from '@/components/common/confirmAction'
+import { useTranslation } from '@/lib/i18n'
 import { isPageVersionConflict, movePageErrorMessage, useMovePage } from '@/features/docs/api/pages'
 import { childrenOf, pageTitle, rootsOf, spaceLabel, spaceRequest, type MoveTarget, type SpaceKey } from '@/features/docs/pageTree'
 
@@ -34,6 +35,7 @@ function destinationMove(pages: readonly PageSummary[], moving: MovingPage, dest
  * Resolves false when nothing is sent (cancelled, or the dry run failed).
  */
 export function useMovePageTo(workspaceId: string, pages: readonly PageSummary[], teamspaces: readonly Teamspace[] | undefined) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const move = useMovePage(workspaceId)
   return async (moving: MovingPage, destination: MoveDestination, flush?: () => Promise<number>): Promise<boolean> => {
@@ -56,7 +58,7 @@ export function useMovePageTo(workspaceId: string, pages: readonly PageSummary[]
       }
       if (
         dropped > 0 &&
-        !(await confirmAction({ title: 'Move this row out of its database?', description: droppedValuesText(dropped), confirmLabel: 'Move', danger: true }))
+        !(await confirmAction({ title: t('docs.components.moveTo.rowLeaveDatabase'), description: droppedValuesText(dropped), confirmLabel: t('docs.common.move'), danger: true }))
       ) {
         return false
       }
@@ -66,7 +68,7 @@ export function useMovePageTo(workspaceId: string, pages: readonly PageSummary[]
       { pageId: moving.id, version, ...target },
       {
         onSuccess: () => {
-          toast.success(`Moved to ${label}`)
+          toast.success(t('docs.tree.movedToLabel', { label }))
           if (from !== null) void queryClient.invalidateQueries({ queryKey: queryKeys.database(workspaceId, from) })
         },
         onError: (error) => {

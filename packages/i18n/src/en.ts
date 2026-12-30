@@ -1,5 +1,24 @@
+import { auth } from './en/auth'
+import { settings } from './en/settings'
+import { tasks } from './en/tasks'
+import { docs } from './en/docs'
+import { chat } from './en/chat'
+import { mail } from './en/mail'
+import { admin } from './en/admin'
+import { profile } from './en/profile'
+import { common } from './en/common'
 export const en = {
   translation: {
+    ...auth,
+    ...settings,
+    ...tasks,
+    ...docs,
+    ...chat,
+    ...mail,
+    ...admin,
+    ...profile,
+    ...common,
+    mobile: docs.docs.mobile,
     common: {
       save: 'Save',
       cancel: 'Cancel',

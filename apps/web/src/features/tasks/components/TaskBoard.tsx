@@ -31,6 +31,7 @@ import { CustomFieldChip, CycleChip, DateStamp, EstimateChip, MilestoneChip, Mil
 import { taskFieldValue } from '@/features/tasks/fieldsLib'
 import { DueDatePicker } from './DueDatePicker'
 import { StatusPicker } from './StatusPicker'
+import { useTranslation } from '@/lib/i18n'
 
 export interface TaskBoardProps {
   tasks: Task[]
@@ -79,6 +80,7 @@ function estimatedSize(sizeKey: string, taskId: string) {
  */
 export function TaskBoard({ tasks, users, labels, statuses, projects, taskFields, display, groupContext, collapseScope, activeTaskId, onOpen }: TaskBoardProps) {
   const { workspace } = useWorkspace()
+  const { t } = useTranslation()
   const duplicates = useDuplicateActions(workspace.id)
   const [duplicateTask, setDuplicateTask] = useState<Task | null>(null)
   const [collapsed, toggle] = useCollapsedGroups(`orbit:task_board_lanes_collapsed:${workspace.id}:${collapseScope}`)
@@ -221,11 +223,11 @@ export function TaskBoard({ tasks, users, labels, statuses, projects, taskFields
               onOpen(task.parent!.id)
             }}
           >
-            <span className="truncate">{task.parent.title || 'Untitled'}</span>
+            <span className="truncate">{task.parent.title || t('tasks.task.untitled')}</span>
             <span aria-hidden className="shrink-0 text-muted-foreground/50">›</span>
           </Button>
         ) : null}
-        <h3 className="text-[0.8125rem] leading-[1.125rem] font-medium text-foreground">{task.title || 'Untitled'}</h3>
+        <h3 className="text-[0.8125rem] leading-[1.125rem] font-medium text-foreground">{task.title || t('tasks.task.untitled')}</h3>
         {cardLabels.length > 0 ? (
           <div className="flex flex-wrap gap-1">
             {cardLabels.map((label) => <LabelPill key={label.id} label={label} />)}
@@ -327,7 +329,7 @@ export function TaskBoard({ tasks, users, labels, statuses, projects, taskFields
                 // sticks to the left edge while the board scrolls sideways, so the lane name stays in view
                 className="sticky left-3 gap-2 px-1.5 text-xs font-semibold text-muted-foreground group-data-drop-over/lane:text-primary"
                 aria-expanded={open}
-                aria-label={`${open ? 'Collapse' : 'Expand'} ${lane.label}`}
+                aria-label={open ? t('tasks.task.collapseGroup', { label: lane.label }) : t('tasks.task.expandGroup', { label: lane.label })}
                 onClick={() => toggle(laneId)}
               >
                 <DisclosureChevron open={open} />
@@ -376,11 +378,12 @@ interface BoardZoneProps {
  */
 /** A column or lane header's card count, then the sum of the estimates once a card has one. */
 function GroupTotals({ tasks, className }: { tasks: Task[]; className?: string }) {
+  const { t } = useTranslation()
   const points = useShowsTaskProperty('estimate') ? estimateTotal(tasks) : null
   return (
     <span className={cn('flex items-center gap-2 font-normal whitespace-nowrap text-muted-foreground/70 tabular-nums', className)}>
       <span>{tasks.length}</span>
-      {points === null ? null : <span title="Total estimate">{estimateShortLabel(points)}</span>}
+      {points === null ? null : <span title={t('tasks.task.totalEstimate')}>{estimateShortLabel(points)}</span>}
     </span>
   )
 }
@@ -400,6 +403,7 @@ const topIn = (scroller: HTMLElement, element: HTMLElement) =>
  * (unmounting the drag source cancels the browser drag), and the drop placeholder pushes the cards below it down.
  */
 function BoardZone({ variant, zone, values, cell, header, scroller, savedTop, sizeKey, dragId, drop, dragHeight, keepId, zoneProps, renderCard }: BoardZoneProps) {
+  const { t } = useTranslation()
   const list = useRef<HTMLDivElement>(null)
   const [margin, setMargin] = useState(0)
   const [near, setNear] = useState(false)
@@ -506,7 +510,7 @@ function BoardZone({ variant, zone, values, cell, header, scroller, savedTop, si
       {header}
       <div className="min-h-[120px] px-[7px] pb-[7px]">
         {cards}
-        {others === 0 && drop?.zone !== zone ? <div className="flex h-[72px] items-center justify-center text-xs text-muted-foreground/70">No tasks</div> : null}
+        {others === 0 && drop?.zone !== zone ? <div className="flex h-[72px] items-center justify-center text-xs text-muted-foreground/70">{t('tasks.task.noTasks')}</div> : null}
       </div>
     </section>
   )

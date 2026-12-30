@@ -11,9 +11,11 @@ import { useOrbit } from '../../../orbit-context'
 import { useMembers } from '../../../queries'
 import { errorMessage } from '../../../session-context'
 import { Button, EmptyState, Input, LabelTip, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /** The web's Stickers page: the workspace's stickers, add one from an image, delete one. Owners and administrators only (`chat.manage`). */
 export default function StickersScreen() {
+  const { t } = useTranslation()
   const { workspace } = useOrbit()
   const canManage = workspace.permissions.includes('chat.manage')
   const stickers = useCustomStickers(canManage)
@@ -28,9 +30,9 @@ export default function StickersScreen() {
 
   if (!canManage) {
     return (
-      <SettingsShell title="Settings" nav={WORKSPACE_NAV}>
-        <SettingsCard title="Stickers">
-          <Note>Only workspace owners and administrators can manage stickers.</Note>
+      <SettingsShell title={t('settings.mobileWorkspace.settingsTitle')} nav={WORKSPACE_NAV}>
+        <SettingsCard title={t('settings.mobileWorkspace.stickers.title')}>
+          <Note>{t('settings.mobileWorkspace.stickers.onlyManagers')}</Note>
         </SettingsCard>
       </SettingsShell>
     )
@@ -46,7 +48,7 @@ export default function StickersScreen() {
         setProblem(null)
         setName(stickerNameFromFile(picked.name))
       },
-      (error: unknown) => setProblem(`The image could not be opened. ${errorMessage(error)}`),
+      (error: unknown) => setProblem(t('settings.mobileWorkspace.stickers.imageOpenFailed', { error: errorMessage(error) })),
     )
 
   const submit = () => {
@@ -61,39 +63,39 @@ export default function StickersScreen() {
           setFile(null)
           setName('')
         },
-        onError: (error) => setProblem(serverProblem(error, 'The sticker could not be added.', STICKER_PROBLEMS)),
+        onError: (error) => setProblem(serverProblem(error, t('settings.mobileWorkspace.stickers.addFailed'), STICKER_PROBLEMS)),
       },
     )
   }
 
   const askDelete = (entry: CustomStickerRecord) =>
     setConfirm({
-      title: `Delete ${entry.name}?`,
-      description: 'Messages that were sent with it say that the sticker was deleted. You cannot undo this.',
-      confirmLabel: 'Delete',
+      title: t('settings.mobileWorkspace.stickers.deleteTitle', { name: entry.name }),
+      description: t('settings.mobileWorkspace.stickers.deleteDescription'),
+      confirmLabel: t('settings.mobileWorkspace.stickers.delete'),
       danger: true,
       onConfirm: () => remove.mutate(entry),
     })
 
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={() => stickers.refetch()}>
-      <SettingsCard title="Add sticker" description="Stickers are for everyone in this workspace: a large image that is sent as a chat message.">
+    <SettingsShell title={t('settings.mobileWorkspace.settingsTitle')} nav={WORKSPACE_NAV} onRefresh={() => stickers.refetch()}>
+      <SettingsCard title={t('settings.mobileWorkspace.stickers.addTitle')} description={t('settings.mobileWorkspace.stickers.addDescription')}>
         <View className="gap-4">
-          <ImageField file={file} help="PNG, JPEG, WebP or GIF, at most 512 KB." onPress={() => setChoosing(true)} />
+          <ImageField file={file} help={t('settings.mobileWorkspace.stickers.imageHelp')} onPress={() => setChoosing(true)} />
           <Input
-            label="Name"
+            label={t('settings.mobileWorkspace.stickers.name')}
             required
             value={name}
             maxLength={STICKER_NAME_MAX}
-            placeholder="Party Parrot"
+            placeholder={t('settings.mobileWorkspace.stickers.namePlaceholder')}
             onChangeText={(value) => {
               setName(value)
               setProblem(null)
             }}
-            help="2 to 30 characters. People find the sticker by this name."
+            help={t('settings.mobileWorkspace.stickers.nameHelp')}
           />
           <View className="flex-row flex-wrap items-center gap-3">
-            <Button label="Add sticker" disabled={!file || !name.trim() || create.isPending} onPress={submit} />
+            <Button label={t('settings.mobileWorkspace.stickers.addButton')} disabled={!file || !name.trim() || create.isPending} onPress={submit} />
             {problem ? (
               <Text accessibilityRole="alert" className="text-xs text-destructive">
                 {problem}
@@ -104,11 +106,11 @@ export default function StickersScreen() {
       </SettingsCard>
       {stickers.data?.length === 0 ? (
         // the web EmptyState is `min-h-80`
-        <View className="min-h-80"><EmptyState icon="sticker" title="No stickers yet" description="Add an image above. Everyone in the workspace can then send it in chat." /></View>
+        <View className="min-h-80"><EmptyState icon="sticker" title={t('settings.mobileWorkspace.stickers.emptyTitle')} description={t('settings.mobileWorkspace.stickers.emptyDescription')} /></View>
       ) : (
-        <SettingsCard title="Stickers" description={stickers.data ? `${stickers.data.length} of ${STICKER_LIMIT} in this workspace.` : undefined} flush>
-          {stickers.isPending ? <SettingsRow first><Note loading>Loading stickers…</Note></SettingsRow> : null}
-          {stickers.isError ? <SettingsRow first><Text accessibilityRole="alert" className="text-[13px]">Stickers could not be loaded.</Text></SettingsRow> : null}
+        <SettingsCard title={t('settings.mobileWorkspace.stickers.title')} description={stickers.data ? t('settings.mobileWorkspace.countInWorkspace', { count: stickers.data.length, limit: STICKER_LIMIT }) : undefined} flush>
+          {stickers.isPending ? <SettingsRow first><Note loading>{t('settings.mobileWorkspace.stickers.loading')}</Note></SettingsRow> : null}
+          {stickers.isError ? <SettingsRow first><Text accessibilityRole="alert" className="text-[13px]">{t('settings.mobileWorkspace.stickers.loadFailed')}</Text></SettingsRow> : null}
           {stickers.data?.map((entry, index) => (
             <SettingsRow key={entry.id} first={index === 0}>
               <Image source={image(entry.url)} accessibilityIgnoresInvertColors className="size-16 shrink-0" resizeMode="contain" />
@@ -117,16 +119,16 @@ export default function StickersScreen() {
                   {entry.name}
                 </Text>
                 <Text numberOfLines={1} className="text-xs text-muted-foreground/70">
-                  Added by {memberNames.get(entry.created_by) ?? 'a former member'} · {shortDate(entry.created_at)}
+                  {t('settings.mobileWorkspace.stickers.addedBy', { name: memberNames.get(entry.created_by) ?? t('settings.mobileWorkspace.stickers.formerMember'), date: shortDate(entry.created_at) })}
                 </Text>
               </View>
-              <Button label="Delete" variant="ghost" disabled={remove.isPending} onPress={() => askDelete(entry)} />
+              <Button label={t('settings.mobileWorkspace.stickers.delete')} variant="ghost" disabled={remove.isPending} onPress={() => askDelete(entry)} />
             </SettingsRow>
           ))}
           {remove.isError ? (
             <SettingsRow>
               <Text accessibilityRole="alert" className="text-xs text-destructive">
-                {serverProblem(remove.error, 'The sticker could not be deleted.', STICKER_PROBLEMS)}
+                {serverProblem(remove.error, t('settings.mobileWorkspace.stickers.deleteFailed'), STICKER_PROBLEMS)}
               </Text>
             </SettingsRow>
           ) : null}
@@ -134,10 +136,10 @@ export default function StickersScreen() {
       )}
       <ActionSheet
         visible={choosing}
-        title="Image"
+        title={t('settings.mobileWorkspace.imagePicker.title')}
         actions={[
-          { label: 'Photo library', icon: 'sticker', onPress: () => void choose('photos') },
-          { label: 'Choose file', icon: 'attach', onPress: () => void choose('files') },
+          { label: t('settings.mobileWorkspace.imagePicker.photoLibrary'), icon: 'sticker', onPress: () => void choose('photos') },
+          { label: t('settings.mobileWorkspace.imagePicker.chooseFile'), icon: 'attach', onPress: () => void choose('files') },
         ]}
         onClose={() => setChoosing(false)}
       />
@@ -148,18 +150,19 @@ export default function StickersScreen() {
 
 /** The web's file `Input`: a field with "Choose File" and the chosen name, the label above and the help below. */
 function ImageField({ file, help, onPress }: { file: PickedImage | null; help: string; onPress: () => void }) {
+  const { t } = useTranslation()
   return (
     <View className="gap-2">
-      <LabelTip label="Image" text={help} required />
+      <LabelTip label={t('settings.mobileWorkspace.imagePicker.title')} text={help} required />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={file ? `Image: ${file.name}. Choose another` : 'Choose an image'}
+        accessibilityLabel={file ? t('settings.mobileWorkspace.imagePicker.imageNamed', { name: file.name }) : t('settings.mobileWorkspace.imagePicker.chooseImage')}
         onPress={onPress}
         className="min-h-8 flex-row items-center gap-1 rounded-lg border border-input px-2.5 py-[3px] dark:bg-input/30 active:bg-input/50"
       >
-        <Text className="font-noto-medium text-[14px] text-foreground">Choose File</Text>
+        <Text className="font-noto-medium text-[14px] text-foreground">{t('settings.mobileWorkspace.imagePicker.chooseFileButton')}</Text>
         <Text numberOfLines={1} className="min-w-0 shrink text-[16px] leading-[24px] text-foreground">
-          {file ? file.name : 'No file chosen'}
+          {file ? file.name : t('settings.mobileWorkspace.imagePicker.noFileChosen')}
         </Text>
       </Pressable>
     </View>

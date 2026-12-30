@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch'
 import { useSetVacation } from '@/features/mail/api/mutations'
 import { useVacation } from '@/features/mail/api/queries'
 import { vacationState } from '@/features/mail/mailStatus'
+import { useTranslation } from '@/lib/i18n'
 import { localInputValue, mailProblem } from './mailSettingsLib'
 
 // BlockNote is about 1 MB: loaded when a body field shows
@@ -22,6 +23,7 @@ const resolveImage = (url: string) => Promise.resolve(url)
  * a new `key` to load another body. `onChange` gets the HTML (`''` when blank).
  */
 export function MailBodyField({ label, initialHtml, onChange, className, placeholder }: { label: string; initialHtml: string; onChange: (html: string) => void; className?: string; placeholder: string }) {
+  const { t } = useTranslation()
   return (
     <div role="group" aria-label={label} className={className ?? 'min-h-24 rounded-md border bg-background px-2 py-2'}>
       <Suspense fallback={<div className="flex min-h-20 items-start py-1" aria-busy="true"><Spinner className="size-4 text-muted-foreground" /></div>}>
@@ -30,7 +32,7 @@ export function MailBodyField({ label, initialHtml, onChange, className, placeho
           signatureHtml={null}
           snippets={NO_SNIPPETS}
           onChange={(html) => onChange(html())}
-          onPasteFiles={() => toast.error('Images cannot be added here.')}
+          onPasteFiles={() => toast.error(t('mail.webSettings.vacation.imagesNotAllowed'))}
           resolveImage={resolveImage}
           autoFocus={false}
           editable
@@ -44,13 +46,14 @@ export function MailBodyField({ label, initialHtml, onChange, className, placeho
 
 /** The vacation reply of a mailbox: the owner's for a personal one, a manager's for a shared one. */
 export function VacationForm({ mailboxId, mailboxName }: { mailboxId: string; mailboxName: string }) {
+  const { t } = useTranslation()
   const vacation = useVacation(mailboxId)
-  if (vacation.isPending) return <p role="status" className="m-0 text-sm text-muted-foreground">Loading the vacation reply…</p>
+  if (vacation.isPending) return <p role="status" className="m-0 text-sm text-muted-foreground">{t('mail.webSettings.vacation.loading')}</p>
   if (vacation.isError) {
     return (
       <p role="alert" className="m-0 text-sm text-destructive">
-        {mailProblem(vacation.error, 'The vacation reply could not be loaded.')}{' '}
-        <Button variant="ghost" onClick={() => void vacation.refetch()}>Retry</Button>
+        {mailProblem(vacation.error, t('mail.webSettings.vacation.loadError'))}{' '}
+        <Button variant="ghost" onClick={() => void vacation.refetch()}>{t('mail.webSettings.common.retry')}</Button>
       </p>
     )
   }
@@ -59,6 +62,7 @@ export function VacationForm({ mailboxId, mailboxName }: { mailboxId: string; ma
 }
 
 function VacationFields({ mailboxId, mailboxName, saved }: { mailboxId: string; mailboxName: string; saved: MailVacation }) {
+  const { t } = useTranslation()
   const ids = useId()
   const save = useSetVacation()
   const [enabled, setEnabled] = useState(saved.enabled)
@@ -74,7 +78,7 @@ function VacationFields({ mailboxId, mailboxName, saved }: { mailboxId: string; 
     event.preventDefault()
     if (save.isPending) return
     if (enabled && !hasBody) {
-      toast.error('Write the reply before you turn it on.')
+      toast.error(t('mail.webSettings.vacation.bodyRequired'))
       return
     }
     save.mutate(
@@ -90,8 +94,8 @@ function VacationFields({ mailboxId, mailboxName, saved }: { mailboxId: string; 
         },
       },
       {
-        onSuccess: (next) => toast(next.enabled ? 'Vacation reply saved' : 'Vacation reply is off'),
-        onError: (error) => toast.error(mailProblem(error, 'The vacation reply could not be saved.')),
+        onSuccess: (next) => toast(next.enabled ? t('mail.webSettings.vacation.saved') : t('mail.webSettings.vacation.off')),
+        onError: (error) => toast.error(mailProblem(error, t('mail.webSettings.vacation.saveError'))),
       },
     )
   }
@@ -100,54 +104,54 @@ function VacationFields({ mailboxId, mailboxName, saved }: { mailboxId: string; 
     <form className="flex flex-col gap-4" onSubmit={submit}>
       <div className="flex items-center gap-3">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">
-          Vacation reply
-          <InfoTip text={`Orbit answers mail to ${mailboxName} with this reply, at most once a week for each sender. It never answers lists, bulk mail or automatic messages.`} />
-          {state === 'on' ? <span className="text-xs font-normal text-muted-foreground">On now</span> : null}
-          {state === 'scheduled' ? <span className="text-xs font-normal text-muted-foreground">Starts later</span> : null}
+          {t('mail.webSettings.vacation.title')}
+          <InfoTip text={t('mail.webSettings.vacation.titleTip', { name: mailboxName })} />
+          {state === 'on' ? <span className="text-xs font-normal text-muted-foreground">{t('mail.webSettings.vacation.onNow')}</span> : null}
+          {state === 'scheduled' ? <span className="text-xs font-normal text-muted-foreground">{t('mail.webSettings.vacation.startsLater')}</span> : null}
         </span>
-        <Switch aria-label={`Vacation reply for ${mailboxName}`} checked={enabled} onCheckedChange={(checked: boolean) => setEnabled(checked)} />
+        <Switch aria-label={t('mail.webSettings.vacation.switchAria', { name: mailboxName })} checked={enabled} onCheckedChange={(checked: boolean) => setEnabled(checked)} />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`${ids}-start`}>
-            Starts
-            <InfoTip text={`Empty: now. Times are in ${saved.timezone}.`} />
+            {t('mail.webSettings.vacation.starts')}
+            <InfoTip text={t('mail.webSettings.vacation.startsTip', { zone: saved.timezone })} />
           </FieldLabel>
           <Input id={`${ids}-start`} type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
         </Field>
         <Field>
           <FieldLabel htmlFor={`${ids}-end`}>
-            Ends
-            <InfoTip text={`Empty: until you turn it off. Times are in ${saved.timezone}.`} />
+            {t('mail.webSettings.vacation.ends')}
+            <InfoTip text={t('mail.webSettings.vacation.endsTip', { zone: saved.timezone })} />
           </FieldLabel>
           <Input id={`${ids}-end`} type="datetime-local" value={endsAt} min={startsAt || undefined} onChange={(event) => setEndsAt(event.target.value)} />
         </Field>
       </div>
       <Field>
         <FieldLabel htmlFor={`${ids}-subject`}>
-          Subject
-          <InfoTip text="Empty: “Re:” and the subject of the message." />
+          {t('mail.webSettings.vacation.subject')}
+          <InfoTip text={t('mail.webSettings.vacation.subjectTip')} />
         </FieldLabel>
-        <Input id={`${ids}-subject`} maxLength={200} autoComplete="off" placeholder="Re: the subject of the message" value={subject} onChange={(event) => setSubject(event.target.value)} />
+        <Input id={`${ids}-subject`} maxLength={200} autoComplete="off" placeholder={t('mail.webSettings.vacation.subjectPlaceholder')} value={subject} onChange={(event) => setSubject(event.target.value)} />
       </Field>
       <Field>
-        <span className="text-sm font-medium">Reply</span>
+        <span className="text-sm font-medium">{t('mail.webSettings.vacation.reply')}</span>
         <MailBodyField
-          label={`Vacation reply of ${mailboxName}`}
-          placeholder="Write the reply…"
+          label={t('mail.webSettings.vacation.replyLabel', { name: mailboxName })}
+          placeholder={t('mail.webSettings.vacation.replyPlaceholder')}
           initialHtml={saved.body_html}
           onChange={(html) => { body.current = html; setHasBody(html.trim() !== '') }}
         />
       </Field>
       <div className="flex items-center gap-3">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">
-          Only people we wrote to
-          <InfoTip text={`Reply only to senders that the members of ${mailboxName} sent mail to before.`} />
+          {t('mail.webSettings.vacation.contactsOnly')}
+          <InfoTip text={t('mail.webSettings.vacation.contactsOnlyTip', { name: mailboxName })} />
         </span>
-        <Switch aria-label="Reply only to people we wrote to" checked={contactsOnly} onCheckedChange={(checked: boolean) => setContactsOnly(checked)} />
+        <Switch aria-label={t('mail.webSettings.vacation.contactsOnlyAria')} checked={contactsOnly} onCheckedChange={(checked: boolean) => setContactsOnly(checked)} />
       </div>
       <div>
-        <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Button>
+        <Button type="submit" disabled={save.isPending}>{save.isPending ? t('mail.webSettings.common.saving') : t('mail.webSettings.common.save')}</Button>
       </div>
     </form>
   )

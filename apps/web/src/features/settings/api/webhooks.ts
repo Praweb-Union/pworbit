@@ -3,6 +3,7 @@ import { apiClient } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { createWebhook, deleteWebhook, listWebhookDeliveries, listWebhooks, retryWebhookDelivery, rotateWebhookSecret, updateWebhook } from '@orbit/api/generated/sdk.gen'
 import type { WebhookCreateBody, WebhookUpdateBody } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 
 export function useWebhooks(workspaceId: string, enabled = true) {
   return useQuery({
@@ -10,7 +11,7 @@ export function useWebhooks(workspaceId: string, enabled = true) {
     enabled,
     queryFn: async () => {
       const { data } = await listWebhooks({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })
-      if (!data) throw new Error('Webhook response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.webhooks.empty'))
       return data
     },
   })
@@ -21,7 +22,7 @@ export function useWebhookDeliveries(workspaceId: string, webhookId: string) {
     queryKey: queryKeys.webhookDeliveries(workspaceId, webhookId),
     queryFn: async () => {
       const { data } = await listWebhookDeliveries({ client: apiClient, path: { workspace_id: workspaceId, webhook_id: webhookId }, throwOnError: true })
-      if (!data) throw new Error('Delivery response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.webhooks.deliveryEmpty'))
       return data
     },
   })
@@ -32,7 +33,7 @@ export function useCreateWebhook(workspaceId: string) {
   return useMutation({
     mutationFn: async (body: WebhookCreateBody) => {
       const { data } = await createWebhook({ client: apiClient, path: { workspace_id: workspaceId }, body, throwOnError: true })
-      if (!data) throw new Error('Webhook response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.webhooks.empty'))
       return data
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.webhooks(workspaceId) }),
@@ -44,7 +45,7 @@ export function useUpdateWebhook(workspaceId: string) {
   return useMutation({
     mutationFn: async ({ webhookId, body }: { webhookId: string; body: WebhookUpdateBody }) => {
       const { data } = await updateWebhook({ client: apiClient, path: { workspace_id: workspaceId, webhook_id: webhookId }, body, throwOnError: true })
-      if (!data) throw new Error('Webhook response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.webhooks.empty'))
       return data
     },
     // turning a webhook off cancels its pending deliveries, so those refresh too
@@ -64,7 +65,7 @@ export function useRotateWebhookSecret(workspaceId: string) {
   return useMutation({
     mutationFn: async (webhookId: string) => {
       const { data } = await rotateWebhookSecret({ client: apiClient, path: { workspace_id: workspaceId, webhook_id: webhookId }, throwOnError: true })
-      if (!data) throw new Error('Secret response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.webhooks.secretEmpty'))
       return data.signing_secret
     },
   })

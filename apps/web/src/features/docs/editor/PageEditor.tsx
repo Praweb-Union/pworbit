@@ -1,7 +1,7 @@
 import { useCommand } from '@/shortcuts/useCommand'
 import '@blocknote/shadcn/style.css'
 
-import { use, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type Ref } from 'react'
+import { use, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { QueryClientContext, type QueryClient } from '@tanstack/react-query'
 import { SuggestionMenu } from '@blocknote/core'
@@ -26,6 +26,7 @@ import { Spinner } from '@/components/ui/spinner'
 import type { Attachment } from '@/lib/attachmentLib'
 import { appNavigate, internalPath } from '@/lib/navigateBridge'
 import { useTheme } from '@/lib/themeContext'
+import { i18n } from '@/lib/i18n'
 import { cn } from 'cn'
 import { collabBlockPresence } from '../collab/blockPresence'
 import { renderCollabCursor } from '../collab/cursor'
@@ -106,10 +107,12 @@ export interface PageEditorComments {
 
 
 /** "Comment" in the formatting toolbar (BlockNote says "Add comment"); Orbit's comment field placeholders. */
-const dictionary = {
-  ...en,
-  formatting_toolbar: { ...en.formatting_toolbar, comment: { tooltip: 'Comment' } },
-  placeholders: { ...en.placeholders, ...COMMENT_PLACEHOLDERS },
+function editorDictionary() {
+  return {
+    ...en,
+    formatting_toolbar: { ...en.formatting_toolbar, comment: { tooltip: i18n.t('docs.editor.commentToolbar') } },
+    placeholders: { ...en.placeholders, ...COMMENT_PLACEHOLDERS },
+  }
 }
 
 /** The floating thread ignores presses in popups opened from it (their menus portal outside the card). */
@@ -118,8 +121,6 @@ const floatingThreadOptions = {
     outsidePress: (event: globalThis.MouseEvent) => !(event.target instanceof Element && event.target.closest(`[${COMMENT_POPUP_ATTR}]`)),
   },
 }
-
-const FORMER_MEMBER = 'Former member'
 
 /**
  * `page`: a docs page (sub-page cards, page files, comments). `task`: a task description or comment — no page
@@ -191,7 +192,7 @@ export function PageEditor(props: PageEditorProps) {
 const isDeletedFile = (url: string) => fetch(url, { method: 'HEAD' }).then((response) => response.status === 410)
 const noPage = () => null
 const noPicker = () => Promise.resolve(null)
-const noSubpage = () => Promise.reject(new Error('sub-pages are not available here'))
+const noSubpage = () => Promise.reject(new Error(i18n.t('docs.editor.subpagesUnavailable')))
 
 function PageEditorInner({
   profile = 'page',
@@ -310,7 +311,7 @@ function PageEditorInner({
     extensions: [selectBlockExtension(), isolatedDragsExtension(), marginSelectExtension([...MARGIN_SELECT_TYPES]), textDirectionExtension()],
     dropCursor: isolatedDropCursor,
     domAttributes: ariaLabel ? { editor: { 'aria-label': ariaLabel } } : undefined,
-    dictionary,
+    dictionary: editorDictionary(),
   }
   const commentsExtension = CommentsExtension({
     threadStore,
@@ -404,7 +405,7 @@ function PageEditorInner({
         const blocks = format === 'html' ? editor.tryParseHTMLToBlocks(text) : editor.tryParseMarkdownToBlocks(text)
         if (blocks.length === 0) return
         // The insert syncs as one update (one WebSocket frame, or the page save's body): refuse it before it changes the page.
-        if (encodeStateAsUpdate(blocksToYDoc(editor, blocks)).byteLength > IMPORT_SYNC_LIMIT) throw new ImportError('The document is too long to import into one page.')
+        if (encodeStateAsUpdate(blocksToYDoc(editor, blocks)).byteLength > IMPORT_SYNC_LIMIT) throw new ImportError(i18n.t('docs.editor.documentTooLong'))
         const [only, ...rest] = editor.document
         if (only && rest.length === 0 && only.type === 'paragraph' && Array.isArray(only.content) && only.content.length === 0 && only.children.length === 0) editor.replaceBlocks([only], blocks)
         else editor.insertBlocks(blocks, editor.document.at(-1)!, 'after')
@@ -506,7 +507,7 @@ function PageEditorInner({
     if (!image?.src || !id || !image.contains(target)) return
     const block = editor.getBlock(id)
     const name = block?.type === 'image' && typeof block.props.name === 'string' ? block.props.name : ''
-    setZoomImage({ id, fileName: name || 'Image', mimeType: '', fileSize: 0, url: image.currentSrc || image.src })
+    setZoomImage({ id, fileName: name || i18n.t('docs.editor.imageFile'), mimeType: '', fileSize: 0, url: image.currentSrc || image.src })
   }
 
   const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
@@ -551,7 +552,22 @@ function PageEditorInner({
   return (
     <PageEditorContext value={context}>
       <PageMentionNamesContext value={mentionNames}>
-      <div className="contents" onClickCapture={onClickCapture} onDoubleClick={onDoubleClick} onKeyDownCapture={onKeyDownCapture}>
+      <div
+        className="contents"
+        style={{
+          '--orbit-ph-empty': JSON.stringify(i18n.t('docs.editor.placeholderEnterText')),
+          '--orbit-ph-heading': JSON.stringify(i18n.t('docs.editor.placeholderHeading')),
+          '--orbit-ph-toggle': JSON.stringify(i18n.t('docs.editor.placeholderToggle')),
+          '--orbit-ph-list': JSON.stringify(i18n.t('docs.editor.placeholderList')),
+          '--orbit-ph-callout': JSON.stringify(i18n.t('docs.editor.placeholderCallout')),
+          '--orbit-ph-description': JSON.stringify(i18n.t('docs.editor.placeholderDescription')),
+          '--orbit-ph-comment': JSON.stringify(i18n.t('docs.editor.placeholderComment')),
+          '--orbit-ph-reply': JSON.stringify(i18n.t('docs.editor.placeholderReply')),
+        } as CSSProperties}
+        onClickCapture={onClickCapture}
+        onDoubleClick={onDoubleClick}
+        onKeyDownCapture={onKeyDownCapture}
+      >
         <ThemedBlockNoteView
           editor={editor}
           editable={mountEditable}
@@ -560,12 +576,12 @@ function PageEditorInner({
           className={cn(
             // Static placeholders: BlockNote injects its own through a runtime <style>, which the production CSP
             // (`style-src 'self'`) blocks. The generic hint sits in :where() so the block-type ones win over it.
-            `[&>.bn-editor[contenteditable=true]_.bn-block-content:where([data-is-empty-and-focused]):has(.ProseMirror-trailingBreak:only-child)]:after:content-["Enter_text_or_type_'/'_for_commands"]!`,
-            "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=heading]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Heading']!",
-            "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=toggleListItem]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Toggle']!",
-            "[&>.bn-editor[contenteditable=true]_.bn-block-content:is([data-content-type=bulletListItem],[data-content-type=numberedListItem],[data-content-type=checkListItem]):has(.ProseMirror-trailingBreak:only-child)]:after:content-['List']!",
+            `[&>.bn-editor[contenteditable=true]_.bn-block-content:where([data-is-empty-and-focused]):has(.ProseMirror-trailingBreak:only-child)]:after:content-[var(--orbit-ph-empty)]!`,
+            "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=heading]:has(.ProseMirror-trailingBreak:only-child)]:after:content-[var(--orbit-ph-heading)]!",
+            "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=toggleListItem]:has(.ProseMirror-trailingBreak:only-child)]:after:content-[var(--orbit-ph-toggle)]!",
+            "[&>.bn-editor[contenteditable=true]_.bn-block-content:is([data-content-type=bulletListItem],[data-content-type=numberedListItem],[data-content-type=checkListItem]):has(.ProseMirror-trailingBreak:only-child)]:after:content-[var(--orbit-ph-list)]!",
             // The callout's placeholder sits next to the emoji (BlockNote's would follow the whole row).
-            "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=callout]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Callout']!",
+            "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=callout]:has(.ProseMirror-trailingBreak:only-child)]:after:content-[var(--orbit-ph-callout)]!",
             '[&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=callout]:has(.ProseMirror-trailingBreak:only-child)]:after:absolute [&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=callout]:has(.ProseMirror-trailingBreak:only-child)]:after:top-px [&>.bn-editor[contenteditable=true]_.bn-block-content[data-content-type=callout]:has(.ProseMirror-trailingBreak:only-child)]:after:left-8',
             // Headings scale with their text: the app's global `h1 { leading-7 }` is a fixed 28px, too short for these
             // headings, so the text ran into the next block. Sizes live in index.css.
@@ -611,11 +627,11 @@ function PageEditorInner({
             placeholder &&
               '[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:text-muted-foreground! [&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:not-italic!',
             placeholder === 'description' &&
-              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Add_description…']!",
+              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-[var(--orbit-ph-description)]!",
             placeholder === 'comment' &&
-              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Leave_a_comment…_Use_@_to_mention']!",
+              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-[var(--orbit-ph-comment)]!",
             placeholder === 'reply' &&
-              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Leave_a_reply…']!",
+              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-[var(--orbit-ph-reply)]!",
             className,
           )}
           sideMenu={false}
@@ -745,7 +761,7 @@ function userResolver(membersLoaded: Promise<void>, latest: Latest) {
   return async (userIds: string[]) => {
     await membersLoaded
     const members = new Map((latest.current()?.members ?? []).map((member) => [member.id, member]))
-    return userIds.map((id) => ({ id, username: members.get(id)?.name ?? FORMER_MEMBER, avatarUrl: '' }))
+    return userIds.map((id) => ({ id, username: members.get(id)?.name ?? i18n.t('docs.common.formerMember'), avatarUrl: '' }))
   }
 }
 

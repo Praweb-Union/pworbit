@@ -11,12 +11,14 @@ import { CustomStatusText } from '@/features/realtime/components/CustomStatusTex
 import { StatusMenuItems } from '@/features/realtime/components/StatusMenuItems'
 import { useOwnStatus } from '@/features/realtime/useOwnStatus'
 import { userColor } from '@/features/workspaces/api'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * The foot of the chat sidebar: the signed-in user with their own status (what they chose, so "Invisible" shows as
  * such). The whole row opens the status menu.
  */
 export function ChatUserBar() {
+  const { t } = useTranslation()
   const me = useCurrentUser().data
   const status = useOwnStatus()
   const navigate = useNavigate()
@@ -29,7 +31,7 @@ export function ChatUserBar() {
     <div data-slot="chat-user-bar" className="flex h-12 shrink-0 items-center border-t px-2">
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button type="button" variant="ghost" className="h-9 w-full min-w-0 justify-start gap-2 px-1.5 font-normal transition-none" aria-label={`Status menu for ${name}`} />}
+          render={<Button type="button" variant="ghost" className="h-9 w-full min-w-0 justify-start gap-2 px-1.5 font-normal transition-none" aria-label={t('chat.sidebar.statusMenuFor', { name })} />}
         >
           <UserAvatar user={{ name, color: userColor(me.id), avatarUrl: me.avatar_url }} size={28} status={status.presence} />
           <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
@@ -44,7 +46,7 @@ export function ChatUserBar() {
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => navigate('/profile')}>
             <User />
-            Account settings
+            {t('chat.sidebar.accountSettings')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

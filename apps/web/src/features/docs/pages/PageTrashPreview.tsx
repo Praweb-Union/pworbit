@@ -16,6 +16,7 @@ import { CoverBanner } from '@/features/docs/components/CoverBanner'
 // Type-only: erased at build time, so the BlockNote chunk stays lazy.
 import type { PageRef } from '@/features/docs/editor/pageEditorContext'
 import { childrenOf, pageTitle } from '@/features/docs/pageTree'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 const PageEditor = lazy(() => import('@/features/docs/editor/PageEditor').then((module) => ({ default: module.PageEditor })))
 
@@ -23,7 +24,7 @@ const DAY = 24 * 60 * 60 * 1000
 const RETENTION_DAYS = 30
 
 const noop = () => {}
-const noSubpage = () => Promise.reject(new Error('Read-only preview'))
+const noSubpage = () => Promise.reject(new Error(i18n.t('docs.history.readOnlyPreview')))
 const noPick = () => Promise.resolve(null)
 
 /** Whole days until the trash deletes the page for good (rounded up, never below 0). */
@@ -42,6 +43,7 @@ function nested(pages: readonly PageSummary[], parentId: string, depth = 0): { p
  * socket: the server closes it for trashed pages.
  */
 export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string; pageId: string }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const detail = useTrashedPage(workspaceId, pageId)
   const members = useMembers(workspaceId)
@@ -65,10 +67,10 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
 
   const back = (
     <PaneHeader>
-      <Link to="/docs/trash" aria-label="Back to the trash" className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-muted-foreground/70' })}>
+      <Link to="/docs/trash" aria-label={t('docs.trash.previewBack')} className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-muted-foreground/70' })}>
         <ArrowLeft className="size-4" />
       </Link>
-      <PaneTitle className="min-w-0 flex-1">Trash</PaneTitle>
+      <PaneTitle className="min-w-0 flex-1">{t('docs.common.trash')}</PaneTitle>
     </PaneHeader>
   )
 
@@ -80,16 +82,16 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
           <div className="flex flex-1 flex-col p-6">
             <EmptyState
               icon={Trash2}
-              title={isPageNotFound(detail.error) ? 'Page not in the trash' : 'Page unavailable'}
+              title={isPageNotFound(detail.error) ? t('docs.trash.pageNotInTrash') : t('docs.docsPage.pageUnavailable')}
               description={
                 isPageNotFound(detail.error)
-                  ? 'It was restored or deleted forever, or its 30 days in the trash are over.'
-                  : 'The server could not load this page.'
+                  ? t('docs.trash.notInTrashDesc')
+                  : t('docs.docsPage.pageUnavailableDesc')
               }
               action={
                 isPageNotFound(detail.error) ? undefined : (
                   <Button type="button" variant="outline" onClick={() => void detail.refetch()}>
-                    Retry
+                    {t('docs.common.retry')}
                   </Button>
                 )
               }
@@ -105,7 +107,7 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
   }
 
   const { page, can_purge: canPurge, deleted_by: deletedBy } = detail.data
-  const who = members.data?.find((member) => member.id === deletedBy)?.name ?? 'Someone'
+  const who = members.data?.find((member) => member.id === deletedBy)?.name ?? t('docs.common.someone')
   const days = daysLeft(page.deleted_at ?? page.updated_at)
   const when = page.deleted_at ? ` ${shortDate(page.deleted_at)}` : ''
   const children = nested(detail.data.sub_pages, page.id)
@@ -115,20 +117,20 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
       { pageId: page.id, version: page.version },
       {
         onSuccess: (restored) => {
-          toast.success(`Restored “${pageTitle(restored)}”`)
+          toast.success(t('docs.trash.restored', { name: pageTitle(restored) }))
           navigate(`/docs/${restored.id}`, { replace: true })
         },
         onError: (error) => {
-          if (!isPageVersionConflict(error)) toast.error('Could not restore the page.')
+          if (!isPageVersionConflict(error)) toast.error(t('docs.trash.restoreFailed'))
         },
       },
     )
 
   const requestPurge = async () => {
     const confirmed = await confirmAction({
-      title: `Delete “${pageTitle(page)}” forever?`,
-      description: 'The page, the sub-pages trashed with it and their files are deleted permanently. This can’t be undone.',
-      confirmLabel: 'Delete forever',
+      title: t('docs.trash.purgeTitle', { name: pageTitle(page) }),
+      description: t('docs.trash.purgeDesc'),
+      confirmLabel: t('docs.common.deleteForever'),
       danger: true,
     })
     if (!confirmed) return
@@ -136,11 +138,11 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
       { pageId: page.id, version: page.version },
       {
         onSuccess: () => {
-          toast.success(`Deleted “${pageTitle(page)}” forever`)
+          toast.success(t('docs.trash.deletedForever', { name: pageTitle(page) }))
           navigate('/docs/trash', { replace: true })
         },
         onError: (error) => {
-          if (!isPageVersionConflict(error)) toast.error('Could not delete the page.')
+          if (!isPageVersionConflict(error)) toast.error(t('docs.trash.deleteFailed'))
         },
       },
     )
@@ -151,7 +153,7 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
       {back}
       <div role="alert" className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-destructive px-4 py-2 text-[0.8125rem] text-white">
         <span className="min-w-0 text-center">
-          {who} moved this page to Trash{when}. It will be permanently deleted {days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}.
+          {t('docs.trash.movedToTrash', { name: who, when, deletedWhen: days === 0 ? t('docs.trash.today') : t('docs.trash.inDays', { count: days }) })}
         </span>
         <div className="flex shrink-0 gap-2">
           <Button
@@ -163,7 +165,7 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
             onClick={requestRestore}
           >
             {restore.isPending ? <Spinner /> : <RotateCcw className="size-3.5" />}
-            Restore page
+            {t('docs.trash.restorePage')}
           </Button>
           {canPurge ? (
             <Button
@@ -175,12 +177,12 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
               onClick={() => void requestPurge()}
             >
               {purge.isPending ? <Spinner /> : <Trash2 className="size-3.5" />}
-              Delete forever
+              {t('docs.common.deleteForever')}
             </Button>
           ) : null}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-16" aria-label="Page preview" role="region">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-16" aria-label={t('docs.trash.previewPage')} role="region">
         {page.cover_url ? <CoverBanner url={page.cover_url} position={page.cover_position} onChange={noop} readOnly /> : null}
         <div className="mx-auto max-w-[708px] px-6 pt-10 max-[899px]:px-3 max-[899px]:pt-6">
           {page.icon ? (
@@ -210,8 +212,8 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
             />
           </Suspense>
           {children.length > 0 ? (
-            <section aria-label="Sub-pages in the trash" className="mt-8 border-t border-border pt-4">
-              <h2 className="mb-1 text-xs font-medium text-muted-foreground">Sub-pages trashed with it</h2>
+            <section aria-label={t('docs.trash.subPagesAria')} className="mt-8 border-t border-border pt-4">
+              <h2 className="mb-1 text-xs font-medium text-muted-foreground">{t('docs.trash.subPagesTitle')}</h2>
               {children.map(({ page: child, depth }) => (
                 <Link
                   key={child.id}

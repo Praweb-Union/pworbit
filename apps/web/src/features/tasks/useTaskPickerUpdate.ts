@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { i18n } from '@/lib/i18n'
 import type { TaskUpdateBody } from '@orbit/api/generated/types.gen'
 import { isTaskVersionConflict } from '@/features/tasks/api/conflicts'
 import { useUpdateTask } from '@/features/tasks/api/tasks'
@@ -30,7 +31,7 @@ function send(key: string, taskId: string, version: number, changes: TaskChanges
     },
     (error: Error) => {
       queues.delete(key)
-      if (!isTaskVersionConflict(error)) toast.error(entry.failure, { action: { label: 'Retry', onClick: () => updateTask.mutate(variables) } })
+      if (!isTaskVersionConflict(error)) toast.error(entry.failure, { action: { label: i18n.t('tasks.api.actions.retry'), onClick: () => updateTask.mutate(variables) } })
     },
   )
 }

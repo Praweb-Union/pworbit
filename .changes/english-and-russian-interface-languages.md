@@ -3,4 +3,4 @@ type: added
 ---
 English and Russian interface languages
 
-- `Profile` → `Appearance` → `Language` switches the interface between English and Russian on this device, and the navigation and settings follow immediately
+- `Profile` → `Appearance` → `Language` switches the whole interface between English and Russian on this device; navigation, settings, tasks, docs, chat, mail, admin pages and profile follow immediately

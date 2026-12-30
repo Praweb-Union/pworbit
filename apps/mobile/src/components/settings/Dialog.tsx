@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useTheme } from '../../theme'
 import { Button, Icon, type IconName, Input, KeyboardSpace, Text } from '../../ui'
+import { useTranslation } from '../../i18n'
 
 export interface SheetAction {
   label: string
@@ -18,12 +19,13 @@ export interface SheetAction {
 
 /** The web's dropdown menus at phone size: a bottom sheet of rows. A row closes the sheet, then runs its action. */
 export function ActionSheet({ visible, title, actions, onClose }: { visible: boolean; title?: string; actions: readonly SheetAction[]; onClose: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const after = useAfterDismiss()
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onDismiss={after.onDismiss} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close" onPress={onClose} className="flex-1 bg-black/50" />
+      <Pressable accessibilityLabel={t('common.close')} onPress={onClose} className="flex-1 bg-black/50" />
       <View className="absolute left-2 right-2 rounded-xl bg-popover border border-border py-1.5" style={{ bottom: 8 + insets.bottom }}>
         {title ? (
           <Text numberOfLines={1} className="font-noto-medium text-[12px] px-3.5 py-1.5 text-muted-foreground">
@@ -57,10 +59,11 @@ export function ActionSheet({ visible, title, actions, onClose }: { visible: boo
 
 /** The web `Modal`: centered on both axes, title, description, body and the footer buttons. */
 export function Dialog({ visible, title, description, children, footer, onClose }: { visible: boolean; title: string; description?: string; children?: ReactNode; footer: ReactNode; onClose: () => void }) {
+  const { t } = useTranslation()
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardSpace className="flex-1">
-        <Pressable accessibilityLabel="Close" onPress={onClose} className="absolute inset-0 bg-black/50" />
+        <Pressable accessibilityLabel={t('common.close')} onPress={onClose} className="absolute inset-0 bg-black/50" />
         <View pointerEvents="box-none" className="flex-1 justify-center p-4">
           <View accessibilityRole="none" accessibilityLabel={title} className="max-h-[90%] rounded-xl bg-popover border border-border">
             <ScrollView contentContainerClassName="p-4 gap-3.5" keyboardShouldPersistTaps="handled">
@@ -88,6 +91,7 @@ export interface ConfirmRequest {
 
 /** A confirmation before an action with an impact (`confirmAction` on the web). `request: null` hides it. */
 export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest | null; onClose: () => void }) {
+  const { t } = useTranslation()
   return (
     <Dialog
       visible={request !== null}
@@ -96,9 +100,9 @@ export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest | 
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
+          <Button label={t('common.cancel')} variant="outline" onPress={onClose} />
           <Button
-            label={request?.confirmLabel ?? 'Confirm'}
+            label={request?.confirmLabel ?? t('settings.mobileCore.dialog.confirm')}
             variant={request?.danger ? 'destructive' : 'primary'}
             onPress={() => {
               onClose()
@@ -126,6 +130,7 @@ export interface PromptRequest {
 
 /** A one-field form in a dialog (rename, new teamspace, confirm with your password …). `request: null` hides it. */
 export function PromptDialog({ request, onClose }: { request: PromptRequest | null; onClose: () => void }) {
+  const { t } = useTranslation()
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -153,8 +158,8 @@ export function PromptDialog({ request, onClose }: { request: PromptRequest | nu
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
-          <Button label={request?.confirmLabel ?? 'Save'} loading={busy} disabled={!value.trim()} onPress={submit} />
+          <Button label={t('common.cancel')} variant="outline" onPress={onClose} />
+          <Button label={request?.confirmLabel ?? t('common.save')} loading={busy} disabled={!value.trim()} onPress={submit} />
         </>
       }
     >

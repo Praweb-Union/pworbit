@@ -10,5 +10,5 @@ export function ConnectionScreen() {
   const { t } = useTranslation()
   const { phase } = useConnection()
   if (phase !== 'failed') return null
-  return <OrbitUnavailable overlay detail={t('connection.overlayDetail')} onRetry={retryConnection} />
+  return <OrbitUnavailable overlay detail={t('ui.connectionFailedDetail')} onRetry={retryConnection} />
 }

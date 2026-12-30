@@ -16,6 +16,7 @@ import { useCreateSnippet, useDeleteSnippet, useSaveMailSettings, useSaveSignatu
 import { useFromAddresses, useMailMe, useMailSettingsMe, useSignatures, useSnippets } from '@/features/mail/api/queries'
 import { setMailSwipes, SWIPE_ACTIONS, SWIPE_LABELS, useMailSwipes, type SwipeAction, type SwipeSettings } from '@/features/mail/mailSwipe'
 import { SettingsRow } from '@/features/settings/components/SettingsParts'
+import { useTranslation } from '@/lib/i18n'
 import { mailProblem, UNDO_SECONDS } from './mailSettingsLib'
 import { MailBodyField, VacationForm } from './VacationForm'
 
@@ -33,6 +34,7 @@ export function MyMailPage() {
 }
 
 function SignaturesCard() {
+  const { t } = useTranslation()
   const addresses = useFromAddresses()
   const list = addresses.data ?? []
   const signatures = useSignatures(list.map((address) => address.address_id))
@@ -40,12 +42,12 @@ function SignaturesCard() {
   const savedFor = (address: MailFromAddress) => signatures.data?.find((signature) => signature.address_id === address.address_id)?.body_html ?? ''
   return (
     <>
-      <SettingsCard title="Signatures" description="Added at the end of each new message you write from the address. Each address has its own." flush>
-        {addresses.isPending || (list.length > 0 && signatures.isPending) ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">Loading signatures…</p> : null}
+      <SettingsCard title={t('mail.webSettings.myMail.signaturesTitle')} description={t('mail.webSettings.myMail.signaturesDescription')} flush>
+        {addresses.isPending || (list.length > 0 && signatures.isPending) ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">{t('mail.webSettings.myMail.loadingSignatures')}</p> : null}
         {addresses.isError || signatures.isError ? (
-          <p role="alert" className="m-0 p-4 text-sm text-destructive">{mailProblem(addresses.error ?? signatures.error, 'The signatures could not be loaded.')}</p>
+          <p role="alert" className="m-0 p-4 text-sm text-destructive">{mailProblem(addresses.error ?? signatures.error, t('mail.webSettings.myMail.signaturesError'))}</p>
         ) : null}
-        {addresses.isSuccess && list.length === 0 ? <p className="m-0 p-4 text-sm text-muted-foreground">You have no address to send from yet.</p> : null}
+        {addresses.isSuccess && list.length === 0 ? <p className="m-0 p-4 text-sm text-muted-foreground">{t('mail.webSettings.myMail.noAddress')}</p> : null}
         {signatures.data ? (
           <ul className="m-0 flex list-none flex-col divide-y p-0">
             {list.map((address) => {
@@ -57,10 +59,18 @@ function SignaturesCard() {
                     <span className="truncate text-[0.8125rem] font-medium text-foreground">
                       {address.display_name} <span className="font-mono text-xs font-normal text-muted-foreground">&lt;{address.address}&gt;</span>
                     </span>
-                    <span className="truncate text-xs text-muted-foreground">{preview || 'No signature'}</span>
+                    <span className="truncate text-xs text-muted-foreground">{preview || t('mail.webSettings.myMail.noSignature')}</span>
                   </div>
-                  <Button type="button" variant="outline" size="sm" aria-label={`${saved.trim() ? 'Change' : 'Set'} signature for ${address.address}`} onClick={() => setEditing({ address, saved })}>
-                    {saved.trim() ? 'Change' : 'Set signature'}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={saved.trim()
+                      ? t('mail.webSettings.myMail.changeSignatureFor', { address: address.address })
+                      : t('mail.webSettings.myMail.setSignatureFor', { address: address.address })}
+                    onClick={() => setEditing({ address, saved })}
+                  >
+                    {saved.trim() ? t('mail.webSettings.common.change') : t('mail.webSettings.myMail.setSignature')}
                   </Button>
                 </li>
               )
@@ -74,6 +84,7 @@ function SignaturesCard() {
 }
 
 function SignatureForm({ address, saved, onClose }: { address: MailFromAddress; saved: string; onClose: () => void }) {
+  const { t } = useTranslation()
   const save = useSaveSignature()
   const html = useRef(saved)
 
@@ -81,48 +92,48 @@ function SignatureForm({ address, saved, onClose }: { address: MailFromAddress; 
     event.preventDefault()
     if (save.isPending) return
     save.mutate({ addressId: address.address_id, bodyHtml: html.current }, {
-      onSuccess: () => { toast(html.current.trim() ? 'Signature saved' : 'Signature removed'); onClose() },
+      onSuccess: () => { toast(html.current.trim() ? t('mail.webSettings.myMail.signatureSaved') : t('mail.webSettings.myMail.signatureRemoved')); onClose() },
     })
   }
 
   return (
-    <Modal title={`Signature for ${address.address}`} onClose={onClose} dismissible={!save.isPending}>
+    <Modal title={t('mail.webSettings.myMail.signatureFor', { address: address.address })} onClose={onClose} dismissible={!save.isPending}>
       <form className="grid gap-4" onSubmit={submit}>
-        <MailBodyField label={`Signature for ${address.address}`} placeholder="Write your signature…" initialHtml={saved} onChange={(next) => { html.current = next }} />
-        {save.error ? <p role="alert" className="text-sm text-destructive">{mailProblem(save.error, 'The signature could not be saved.')}</p> : null}
+        <MailBodyField label={t('mail.webSettings.myMail.signatureFor', { address: address.address })} placeholder={t('mail.webSettings.myMail.signaturePlaceholder')} initialHtml={saved} onChange={(next) => { html.current = next }} />
+        {save.error ? <p role="alert" className="text-sm text-destructive">{mailProblem(save.error, t('mail.webSettings.myMail.signatureError'))}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('mail.webSettings.common.cancel')}</DialogClose>
+          <Button type="submit" disabled={save.isPending}>{save.isPending ? t('mail.webSettings.common.saving') : t('mail.webSettings.common.save')}</Button>
         </DialogFooter>
       </form>
     </Modal>
   )
 }
 
-const UNDO_OPTIONS = UNDO_SECONDS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? 'Off' : `${seconds} seconds` }))
-
 function UndoSendCard() {
+  const { t } = useTranslation()
+  const undoOptions = UNDO_SECONDS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? t('mail.webSettings.myMail.off') : t('mail.webSettings.myMail.seconds', { seconds }) }))
   const settings = useMailSettingsMe()
   const save = useSaveMailSettings()
   return (
-    <SettingsCard title="Undo send" flush>
+    <SettingsCard title={t('mail.webSettings.myMail.undoSendTitle')} flush>
       <SettingsRow className="flex-nowrap">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">
-          Time to undo
-          <InfoTip text="How long Orbit waits before a message leaves, so you can take it back with Undo." />
+          {t('mail.webSettings.myMail.timeToUndo')}
+          <InfoTip text={t('mail.webSettings.myMail.timeToUndoTip')} />
         </span>
         <Select
-          items={UNDO_OPTIONS}
+          items={undoOptions}
           value={settings.data ? String(settings.data.undo_send_seconds) : null}
           disabled={!settings.data || save.isPending}
           onValueChange={(value) => save.mutate(Number(value), {
-            onSuccess: () => toast('Undo send saved'),
-            onError: (error) => toast.error(mailProblem(error, 'The setting could not be saved.')),
+            onSuccess: () => toast(t('mail.webSettings.myMail.undoSendSaved')),
+            onError: (error) => toast.error(mailProblem(error, t('mail.webSettings.myMail.settingError'))),
           })}
         >
-          <SelectTrigger aria-label="Time to undo" className="w-40"><SelectValue placeholder="…" /></SelectTrigger>
+          <SelectTrigger aria-label={t('mail.webSettings.myMail.timeToUndo')} className="w-40"><SelectValue placeholder="…" /></SelectTrigger>
           <SelectContent>
-            {UNDO_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+            {undoOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
           </SelectContent>
         </Select>
       </SettingsRow>
@@ -130,25 +141,25 @@ function UndoSendCard() {
   )
 }
 
-const SWIPE_OPTIONS = SWIPE_ACTIONS.map((value) => ({ value, label: SWIPE_LABELS[value] }))
-const SWIPE_SIDES: ReadonlyArray<{ side: keyof SwipeSettings; title: string }> = [
-  { side: 'left', title: 'Swipe left' },
-  { side: 'right', title: 'Swipe right' },
-]
-
 /** The mail list's swipe actions on a touch screen: kept in this browser. */
 function SwipeActionsCard() {
+  const { t } = useTranslation()
   const swipes = useMailSwipes()
+  const swipeOptions = SWIPE_ACTIONS.map((value) => ({ value, label: SWIPE_LABELS[value] }))
+  const swipeSides: ReadonlyArray<{ side: keyof SwipeSettings; title: string }> = [
+    { side: 'left', title: t('mail.webSettings.myMail.swipeLeft') },
+    { side: 'right', title: t('mail.webSettings.myMail.swipeRight') },
+  ]
   return (
-    <SettingsCard title="Swipe actions" description="What a swipe to each side does to a conversation in the mail list, on a touch screen. Saved in this browser." flush>
+    <SettingsCard title={t('mail.webSettings.myMail.swipeTitle')} description={t('mail.webSettings.myMail.swipeDescription')} flush>
       <div className="flex flex-col divide-y">
-        {SWIPE_SIDES.map(({ side, title }) => (
+        {swipeSides.map(({ side, title }) => (
           <SettingsRow key={side} className="flex-nowrap">
             <span className="min-w-0 flex-1 text-[0.8125rem] font-medium text-foreground">{title}</span>
-            <Select items={SWIPE_OPTIONS} value={swipes[side]} onValueChange={(value) => setMailSwipes({ ...swipes, [side]: value as SwipeAction })}>
+            <Select items={swipeOptions} value={swipes[side]} onValueChange={(value) => setMailSwipes({ ...swipes, [side]: value as SwipeAction })}>
               <SelectTrigger aria-label={title} className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {SWIPE_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                {swipeOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </SettingsRow>
@@ -159,19 +170,20 @@ function SwipeActionsCard() {
 }
 
 function SnippetsCard() {
+  const { t } = useTranslation()
   const snippets = useSnippets()
   const [editing, setEditing] = useState<MailSnippet | 'new' | null>(null)
   return (
     <>
       <SettingsCard
-        title="Snippets"
-        description="Text you use often. Type ; in a message to insert one."
-        actions={<Button type="button" onClick={() => setEditing('new')}><Add />Add snippet</Button>}
+        title={t('mail.webSettings.myMail.snippetsTitle')}
+        description={t('mail.webSettings.myMail.snippetsDescription')}
+        actions={<Button type="button" onClick={() => setEditing('new')}><Add />{t('mail.webSettings.myMail.addSnippet')}</Button>}
         flush
       >
-        {snippets.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">Loading snippets…</p> : null}
-        {snippets.isError ? <p role="alert" className="m-0 p-4 text-sm text-destructive">{mailProblem(snippets.error, 'The snippets could not be loaded.')}</p> : null}
-        {snippets.data?.length === 0 ? <EmptyState icon={NoteText} size="sm" title="No snippets yet" /> : null}
+        {snippets.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">{t('mail.webSettings.myMail.loadingSnippets')}</p> : null}
+        {snippets.isError ? <p role="alert" className="m-0 p-4 text-sm text-destructive">{mailProblem(snippets.error, t('mail.webSettings.myMail.snippetsError'))}</p> : null}
+        {snippets.data?.length === 0 ? <EmptyState icon={NoteText} size="sm" title={t('mail.webSettings.myMail.noSnippets')} /> : null}
         <ul className="m-0 flex list-none flex-col divide-y p-0">
           {snippets.data?.map((snippet) => <SnippetRow key={snippet.id} snippet={snippet} onEdit={() => setEditing(snippet)} />)}
         </ul>
@@ -185,25 +197,32 @@ function SnippetsCard() {
 const plainText = (html: string) => new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim() ?? ''
 
 function SnippetRow({ snippet, onEdit }: { snippet: MailSnippet; onEdit: () => void }) {
+  const { t } = useTranslation()
   const remove = useDeleteSnippet()
   async function removeSnippet() {
-    const confirmed = await confirmAction({ title: `Delete ${snippet.name}?`, description: 'Messages that use it keep their text.', confirmLabel: 'Delete', danger: true })
+    const confirmed = await confirmAction({
+      title: t('mail.webSettings.myMail.deleteSnippetTitle', { name: snippet.name }),
+      description: t('mail.webSettings.myMail.deleteSnippetDescription'),
+      confirmLabel: t('mail.webSettings.common.delete'),
+      danger: true,
+    })
     if (!confirmed) return
-    remove.mutate(snippet.id, { onError: (error) => toast.error(mailProblem(error, 'The snippet could not be deleted.')) })
+    remove.mutate(snippet.id, { onError: (error) => toast.error(mailProblem(error, t('mail.webSettings.myMail.deleteSnippetError'))) })
   }
   return (
     <li className="flex items-center gap-3 px-4 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[0.8125rem] font-medium text-foreground">{snippet.name}</span>
-        <span className="truncate text-xs text-muted-foreground">{plainText(snippet.body_html) || 'Empty'}</span>
+        <span className="truncate text-xs text-muted-foreground">{plainText(snippet.body_html) || t('mail.webSettings.myMail.empty')}</span>
       </div>
-      <Button type="button" variant="ghost" size="sm" onClick={onEdit}>Change</Button>
-      <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={remove.isPending} onClick={() => void removeSnippet()}>Delete</Button>
+      <Button type="button" variant="ghost" size="sm" onClick={onEdit}>{t('mail.webSettings.common.change')}</Button>
+      <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={remove.isPending} onClick={() => void removeSnippet()}>{t('mail.webSettings.common.delete')}</Button>
     </li>
   )
 }
 
 function SnippetForm({ snippet, onClose }: { snippet?: MailSnippet; onClose: () => void }) {
+  const { t } = useTranslation()
   const id = useId()
   const create = useCreateSnippet()
   const update = useUpdateSnippet()
@@ -222,20 +241,20 @@ function SnippetForm({ snippet, onClose }: { snippet?: MailSnippet; onClose: () 
   }
 
   return (
-    <Modal title={snippet ? `Change ${snippet.name}` : 'Add a snippet'} onClose={onClose} dismissible={!saving}>
+    <Modal title={snippet ? t('mail.webSettings.providerForm.changeTitle', { name: snippet.name }) : t('mail.webSettings.myMail.addSnippetTitle')} onClose={onClose} dismissible={!saving}>
       <form className="grid gap-4" onSubmit={submit}>
         <Field>
-          <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+          <FieldLabel htmlFor={`${id}-name`}>{t('mail.webSettings.common.name')}</FieldLabel>
           <Input id={`${id}-name`} maxLength={80} autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
         <Field>
-          <span className="text-sm font-medium">Text</span>
-          <MailBodyField label="Snippet text" placeholder="Write the snippet…" initialHtml={snippet?.body_html ?? ''} onChange={(html) => { body.current = html }} />
+          <span className="text-sm font-medium">{t('mail.webSettings.myMail.text')}</span>
+          <MailBodyField label={t('mail.webSettings.myMail.snippetText')} placeholder={t('mail.webSettings.myMail.snippetPlaceholder')} initialHtml={snippet?.body_html ?? ''} onChange={(html) => { body.current = html }} />
         </Field>
-        {error ? <p role="alert" className="text-sm text-destructive">{mailProblem(error, 'The snippet was not saved.')}</p> : null}
+        {error ? <p role="alert" className="text-sm text-destructive">{mailProblem(error, t('mail.webSettings.myMail.snippetError'))}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={!name.trim() || saving}>{saving ? 'Saving…' : snippet ? 'Save' : 'Add snippet'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('mail.webSettings.common.cancel')}</DialogClose>
+          <Button type="submit" disabled={!name.trim() || saving}>{saving ? t('mail.webSettings.common.saving') : snippet ? t('mail.webSettings.common.save') : t('mail.webSettings.myMail.addSnippet')}</Button>
         </DialogFooter>
       </form>
     </Modal>
@@ -243,12 +262,13 @@ function SnippetForm({ snippet, onClose }: { snippet?: MailSnippet; onClose: () 
 }
 
 function VacationCard() {
+  const { t } = useTranslation()
   const me = useMailMe()
   const personal = me.data?.mailboxes.find((mailbox) => mailbox.kind === 'personal')
   return (
-    <SettingsCard title="Vacation reply" description="An automatic answer while you are away, for your personal mailbox. A shared mailbox’s reply is set in Mailboxes.">
-      {me.isPending ? <p role="status" className="m-0 text-sm text-muted-foreground">Loading…</p> : null}
-      {me.isSuccess && !personal ? <p className="m-0 text-sm text-muted-foreground">You have no personal mailbox.</p> : null}
+    <SettingsCard title={t('mail.webSettings.myMail.vacationTitle')} description={t('mail.webSettings.myMail.vacationDescription')}>
+      {me.isPending ? <p role="status" className="m-0 text-sm text-muted-foreground">{t('mail.webSettings.common.loading')}</p> : null}
+      {me.isSuccess && !personal ? <p className="m-0 text-sm text-muted-foreground">{t('mail.webSettings.myMail.noPersonalMailbox')}</p> : null}
       {personal ? <VacationForm mailboxId={personal.id} mailboxName={personal.primary_address ?? personal.name} /> : null}
     </SettingsCard>
   )

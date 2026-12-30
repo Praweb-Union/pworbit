@@ -1,3 +1,4 @@
+import { i18n } from '@/lib/i18n'
 import { MAX_FILTER_CONDITIONS, isCompleteCondition } from './filterFields'
 import { countConditions, isGroup, type Condition, type FilterGroup, type FilterNode } from './viewState'
 
@@ -72,11 +73,11 @@ export function blankCondition(): Condition {
  */
 export function firstLocalIssue(root: FilterGroup): FilterIssue | null {
   if (countConditions(root) > MAX_FILTER_CONDITIONS) {
-    return { path: 'filter', message: `Filters can have at most ${MAX_FILTER_CONDITIONS} conditions.` }
+    return { path: 'filter', message: i18n.t('tasks.views.filterTree.tooMany', { count: MAX_FILTER_CONDITIONS }) }
   }
   const nestsUnderScope = root.op === 'or' && root.children.length > 0
   const maxNesting = SERVER_MAX_NESTING - (nestsUnderScope ? 1 : 0)
-  const depthMessage = `Groups can nest up to ${maxNesting} levels below ${nestsUnderScope ? 'an Or' : 'the'} root.`
+  const depthMessage = i18n.t(nestsUnderScope ? 'tasks.views.filterTree.depthBelowOr' : 'tasks.views.filterTree.depthBelowRoot', { count: maxNesting })
   const visit = (group: FilterGroup, path: NodePath): FilterIssue | null => {
     for (const [index, child] of group.children.entries()) {
       const childPath = [...path, index]
@@ -87,7 +88,11 @@ export function firstLocalIssue(root: FilterGroup): FilterIssue | null {
       } else if (!isCompleteCondition(child)) {
         return {
           path: `${toIssuePath(childPath)}.value`,
-          message: child.operator === 'contains' ? 'Enter text to search for.' : child.field === 'custom_field' && !child.field_id ? 'Choose a field.' : 'Choose a value.',
+          message: child.operator === 'contains'
+            ? i18n.t('tasks.views.filterTree.enterText')
+            : child.field === 'custom_field' && !child.field_id
+              ? i18n.t('tasks.views.filterTree.chooseField')
+              : i18n.t('tasks.views.filterTree.chooseValue'),
         }
       }
     }

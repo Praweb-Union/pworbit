@@ -1,4 +1,5 @@
 import type { PresenceMap } from '@/features/realtime/presence'
+import { i18n } from '@/lib/i18n'
 
 interface Member {
   id: string
@@ -21,10 +22,10 @@ export function memberGroups<T extends Member>(people: readonly T[], presence: P
   // idle and do not disturb count as online: only somebody who shows as offline is not in the map
   const here = sorted.filter((person) => presence.has(person.id))
   return [
-    { label: 'Owner', online: true, people: here.filter((person) => person.role === 'Owner') },
-    { label: 'Admin', online: true, people: here.filter((person) => person.role === 'Admin') },
-    { label: 'Online', online: true, people: here.filter((person) => person.role === 'Member') },
-    { label: 'Guests', online: true, people: here.filter((person) => person.role === 'Guest') },
-    { label: 'Offline', online: false, people: sorted.filter((person) => !presence.has(person.id)) },
+    { label: i18n.t('chat.lib.memberGroup.owner'), online: true, people: here.filter((person) => person.role === 'Owner') },
+    { label: i18n.t('chat.lib.memberGroup.admin'), online: true, people: here.filter((person) => person.role === 'Admin') },
+    { label: i18n.t('chat.lib.memberGroup.online'), online: true, people: here.filter((person) => person.role === 'Member') },
+    { label: i18n.t('chat.lib.memberGroup.guests'), online: true, people: here.filter((person) => person.role === 'Guest') },
+    { label: i18n.t('chat.lib.memberGroup.offline'), online: false, people: sorted.filter((person) => !presence.has(person.id)) },
   ].filter((group) => group.people.length > 0)
 }

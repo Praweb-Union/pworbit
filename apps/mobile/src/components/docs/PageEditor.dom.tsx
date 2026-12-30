@@ -20,6 +20,7 @@ import { selectBlockExtension } from '@orbit/editor/selectBlock'
 import { collabUndoExtension } from '@orbit/editor/collab/undo'
 import { textDirectionExtension } from '@orbit/editor/textDirection'
 import { CALLOUT_DEFAULT_EMOJI, createEditorSchemas, type PageEditorInstance } from '@orbit/editor/schema'
+import { resources } from '@orbit/i18n'
 import { type DOMImperativeFactory, useDOMImperativeHandle } from 'expo/dom'
 import katex from 'katex'
 import { createContext, type CSSProperties, type Ref, use, useEffect, useRef, useState } from 'react'
@@ -56,6 +57,7 @@ export interface PageEditorRef extends DOMImperativeFactory {
 }
 
 export interface PageEditorProps {
+  language: string
   /** The Orbit server, `https://…` (the socket opens on the same host). */
   server: string
   workspaceId: string
@@ -99,6 +101,7 @@ export interface PageEditorProps {
 }
 
 interface Lookups {
+  language: string
   pages: Record<string, PageCardInfo>
   databases: Record<string, DatabaseCardInfo>
   members: Record<string, string>
@@ -106,11 +109,27 @@ interface Lookups {
   openDatabase: (block: DatabaseBlockRef, viewId: string | null) => void
 }
 
+function tr(language: string, key: string, vars?: Record<string, string | number>): string {
+  const lang = language === 'ru' ? 'ru' : 'en'
+  let value: unknown = (resources as unknown as Record<string, { translation: unknown }>)[lang]?.translation
+  for (const part of key.split('.')) {
+    value = typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[part] : undefined
+  }
+  if (typeof value !== 'string') return key
+  return value.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(vars?.[name] ?? `{{${name}}}`))
+}
+
+function rowsText(language: string, count: number): string {
+  const lang = language === 'ru' ? 'ru' : 'en'
+  const rule = new Intl.PluralRules(lang === 'ru' ? 'ru-RU' : 'en-US').select(count)
+  return tr(language, `docs.mobile.pageEditor.rows_${rule}`, { count: count.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US') })
+}
+
 // Node views render through portals inside the editor view, so they see this provider.
-const LookupsContext = createContext<Lookups>({ pages: {}, databases: {}, members: {}, openPage: () => {}, openDatabase: () => {} })
+const LookupsContext = createContext<Lookups>({ language: 'en', pages: {}, databases: {}, members: {}, openPage: () => {}, openDatabase: () => {} })
 
 function PageCard({ block }: { block: { props: { pageId: string } } }) {
-  const { pages, openPage } = use(LookupsContext)
+  const { language, pages, openPage } = use(LookupsContext)
   const page = pages[block.props.pageId]
   return (
     <button
@@ -125,19 +144,19 @@ function PageCard({ block }: { block: { props: { pageId: string } } }) {
       }}
     >
       <span className="orbit-page-card-icon">{page?.icon ?? (page?.database ? '🗃️' : '📄')}</span>
-      <span className="orbit-page-card-title">{page ? page.title.trim() || 'Untitled' : 'Missing page'}</span>
-      {page?.trashed ? <span className="orbit-page-card-note">Page in trash</span> : null}
+      <span className="orbit-page-card-title">{page ? page.title.trim() || tr(language, 'docs.common.untitled') : tr(language, 'docs.editor.missingPage')}</span>
+      {page?.trashed ? <span className="orbit-page-card-note">{tr(language, 'docs.editor.pageInTrash')}</span> : null}
     </button>
   )
 }
 
 const DATABASE_NOTES: Record<Exclude<DatabaseCardInfo['state'], 'ready'>, string> = {
-  loading: 'Loading…',
-  trashed: 'Database in trash',
-  missing: 'Database not found',
-  'no-access': 'No access to this database',
-  'link-gone': 'View not found',
-  failed: 'Could not load the database',
+  loading: 'docs.common.loading',
+  trashed: 'docs.editor.databaseInTrash',
+  missing: 'docs.editor.databaseNotFound',
+  'no-access': 'docs.editor.noAccessDatabase',
+  'link-gone': 'docs.editor.viewNotFound',
+  failed: 'docs.mobile.pageEditor.couldNotLoadDatabase',
 }
 
 /**
@@ -145,7 +164,7 @@ const DATABASE_NOTES: Record<Exclude<DatabaseCardInfo['state'], 'ready'>, string
  * database screen. The table itself is only on the database screen. A linked view has a "↗" after its title.
  */
 function DatabaseCard({ block }: { block: { props: { databaseId: string; linkId: string } } }) {
-  const { databases, openDatabase } = use(LookupsContext)
+  const { language, databases, openDatabase } = use(LookupsContext)
   const ref = { databaseId: block.props.databaseId, linkId: block.props.linkId }
   const card = databases[databaseCardKey(ref)] ?? { state: 'loading' }
   const named = card.state === 'ready' || card.state === 'trashed'
@@ -162,15 +181,15 @@ function DatabaseCard({ block }: { block: { props: { databaseId: string; linkId:
       }}
     >
       <span className="orbit-page-card-icon">{named && card.icon ? card.icon : <DatabaseIcon />}</span>
-      {named ? <span className="orbit-page-card-title">{card.title.trim() || 'Untitled'}</span> : null}
-      {named && ref.linkId ? <span className="orbit-database-card-linked" aria-label="Linked view">↗</span> : null}
-      <span className="orbit-page-card-note">{card.state === 'ready' ? readyNote(card) : DATABASE_NOTES[card.state]}</span>
+      {named ? <span className="orbit-page-card-title">{card.title.trim() || tr(language, 'docs.common.untitled')}</span> : null}
+      {named && ref.linkId ? <span className="orbit-database-card-linked" aria-label={tr(language, 'docs.editor.linkedView')}>↗</span> : null}
+      <span className="orbit-page-card-note">{card.state === 'ready' ? readyNote(language, card) : tr(language, DATABASE_NOTES[card.state])}</span>
     </button>
   )
 }
 
-function readyNote(card: Extract<DatabaseCardInfo, { state: 'ready' }>): string {
-  const rows = card.rowCount === 1 ? '1 row' : `${card.rowCount.toLocaleString('en-US')} rows`
+function readyNote(language: string, card: Extract<DatabaseCardInfo, { state: 'ready' }>): string {
+  const rows = rowsText(language, card.rowCount)
   return card.view ? `${rows} · ${card.view.name}` : rows
 }
 
@@ -196,8 +215,9 @@ function Callout({ block, contentRef }: { block: { props: { emoji: string } }; c
 }
 
 function InlineMath({ inlineContent }: { inlineContent: { props: { latex: string } } }) {
+  const { language } = use(LookupsContext)
   const latex = inlineContent.props.latex.trim()
-  if (!latex.trim()) return <span className="orbit-math">formula</span>
+  if (!latex.trim()) return <span className="orbit-math">{tr(language, 'docs.editor.formulaFallback')}</span>
   try {
     const html = katex.renderToString(latex, { displayMode: false, throwOnError: true, trust: false, strict: 'ignore' })
     return <span className="orbit-math" dangerouslySetInnerHTML={{ __html: html }} />
@@ -207,8 +227,8 @@ function InlineMath({ inlineContent }: { inlineContent: { props: { latex: string
 }
 
 function Mention({ inlineContent }: { inlineContent: { props: { userId: string; name: string } } }) {
-  const { members } = use(LookupsContext)
-  const name = members[inlineContent.props.userId] ?? (inlineContent.props.name || 'Unknown user')
+  const { language, members } = use(LookupsContext)
+  const name = members[inlineContent.props.userId] ?? (inlineContent.props.name || tr(language, 'docs.editor.unknownUser'))
   return (
     <span className="orbit-mention" contentEditable={false}>
       @{name}
@@ -236,7 +256,7 @@ interface Connection {
 const CONNECTING: CollabState = { status: 'connecting', problem: null, ready: false }
 
 export default function PageEditor(props: PageEditorProps) {
-  const { server, workspaceId, pageId, epoch, generation, editable, content, theme, colors, pages, databases, members } = props
+  const { language, server, workspaceId, pageId, epoch, generation, editable, content, theme, colors, pages, databases, members } = props
   const live = content === undefined
   // Native actions arrive as new functions with every prop update; the socket and the editor read the latest.
   const actions = useRef(props)
@@ -308,10 +328,11 @@ export default function PageEditor(props: PageEditorProps) {
   const state = session?.state ?? CONNECTING
   const source: EditorProps['source'] | null = !live ? { content } : session && state.ready ? { connection: session.connection } : null
   return (
-    <div ref={rootRef} className="orbit-page-editor" data-theme={theme} style={style}>
+    <div ref={rootRef} className="orbit-page-editor" data-theme={theme} data-language={language === 'ru' ? 'ru' : 'en'} style={style}>
       {source ? (
         <LookupsContext
           value={{
+            language,
             pages,
             databases,
             members,
@@ -330,7 +351,7 @@ export default function PageEditor(props: PageEditorProps) {
           />
         </LookupsContext>
       ) : (
-        <div className="orbit-page-editor-loading" aria-label="Loading the page">
+        <div className="orbit-page-editor-loading" aria-label={tr(language, 'docs.mobile.pageEditor.loadingPage')}>
           <span />
           <span />
           <span />

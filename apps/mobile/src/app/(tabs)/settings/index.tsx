@@ -10,6 +10,7 @@ import { useIsGuest, useOrbit } from '../../../orbit-context'
 import { useMembers } from '../../../queries'
 import { errorMessage } from '../../../session-context'
 import { Button, Input, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /**
  * The dock's Settings: the web's workspace General page (name, leave, version). The account pages and Sign out are in
@@ -22,31 +23,33 @@ export default function GeneralScreen() {
 }
 
 function General() {
+  const { t } = useTranslation()
   const { workspace } = useOrbit()
   const version = useAuthOptions().data?.version
 
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV}>
+    <SettingsShell title={t('settings.mobileCore.general.title')} nav={WORKSPACE_NAV}>
       {workspace.permissions.includes('workspace.update') ? <WorkspaceName key={workspace.id} /> : null}
       <LeaveWorkspace key={`leave-${workspace.id}`} />
-      {version ? <Text className="text-center text-[12px] leading-[16px] text-muted-foreground">Orbit v{version}</Text> : null}
+      {version ? <Text className="text-center text-[12px] leading-[16px] text-muted-foreground">{t('settings.mobileCore.general.version', { version })}</Text> : null}
     </SettingsShell>
   )
 }
 
 function WorkspaceName() {
+  const { t } = useTranslation()
   const { workspace } = useOrbit()
   const rename = useRenameWorkspace()
   const [name, setName] = useState(workspace.name)
   const dirty = name.trim() !== workspace.name
   return (
-    <SettingsCard title="Workspace">
-      <Input label="Name" value={name} onChangeText={setName} maxLength={100} returnKeyType="done" onSubmitEditing={() => dirty && name.trim() && rename.mutate(name.trim())} />
-      {rename.isError ? <View className="mt-3"><Note error>Workspace rename failed. {errorMessage(rename.error)}</Note></View> : null}
+    <SettingsCard title={t('settings.mobileCore.general.workspaceTitle')}>
+      <Input label={t('settings.mobileCore.general.nameLabel')} value={name} onChangeText={setName} maxLength={100} returnKeyType="done" onSubmitEditing={() => dirty && name.trim() && rename.mutate(name.trim())} />
+      {rename.isError ? <View className="mt-3"><Note error>{t('settings.mobileCore.general.renameFailed', { error: errorMessage(rename.error) })}</Note></View> : null}
       {dirty ? (
         <View className="mt-4 flex-row gap-2 justify-end">
-          <Button label="Discard" variant="outline" onPress={() => setName(workspace.name)} />
-          <Button label="Save" loading={rename.isPending} disabled={!name.trim()} onPress={() => rename.mutate(name.trim())} />
+          <Button label={t('settings.mobileCore.general.discard')} variant="outline" onPress={() => setName(workspace.name)} />
+          <Button label={t('common.save')} loading={rename.isPending} disabled={!name.trim()} onPress={() => rename.mutate(name.trim())} />
         </View>
       ) : null}
     </SettingsCard>
@@ -64,6 +67,7 @@ function InlineLink({ label, href }: { label: string; href: '/settings/danger-zo
 
 /** Any member may leave; the owner transfers ownership first (`can_remove` on your own row). */
 function LeaveWorkspace() {
+  const { t } = useTranslation()
   const { workspace, user } = useOrbit()
   const members = useMembers()
   const { leave } = useMemberWrites()
@@ -74,39 +78,39 @@ function LeaveWorkspace() {
 
   if (membership && !membership.can_remove) {
     return (
-      <SettingsCard title="Leave workspace">
+      <SettingsCard title={t('settings.mobileCore.general.leaveWorkspace')}>
         {billing ? (
           <Note>
-            The owner cannot leave. Ownership transfer is not available on Orbit Cloud yet. To remove the workspace, delete it in{' '}
-            <InlineLink label="Danger zone" href="/settings/danger-zone" />.
+            {t('settings.mobileCore.general.ownerCannotLeave')}{' '}
+            <InlineLink label={t('settings.mobileCore.general.linkDangerZone')} href="/settings/danger-zone" />.
           </Note>
         ) : (
           <Note>
-            To leave, first transfer ownership to another member in <InlineLink label="Members" href="/settings/members" />, or delete the workspace in{' '}
-            <InlineLink label="Danger zone" href="/settings/danger-zone" />.
+            {t('settings.mobileCore.general.transferOwnershipPrefix')} <InlineLink label={t('settings.mobileCore.general.linkMembers')} href="/settings/members" />{t('settings.mobileCore.general.transferOwnershipMiddle')}{' '}
+            <InlineLink label={t('settings.mobileCore.general.linkDangerZone')} href="/settings/danger-zone" />.
           </Note>
         )}
       </SettingsCard>
     )
   }
   return (
-    <SettingsCard title="Leave workspace">
+    <SettingsCard title={t('settings.mobileCore.general.leaveWorkspace')}>
       <View className="items-start gap-2">
         <Button
-          label={leave.isPending ? 'Leaving…' : 'Leave workspace'}
+          label={leave.isPending ? t('settings.mobileCore.general.leaving') : t('settings.mobileCore.general.leaveWorkspace')}
           variant="destructive"
           disabled={!membership || leave.isPending}
           onPress={() =>
             setConfirm({
-              title: `Leave ${workspace.name}?`,
-              description: 'You lose access to its projects, tasks, docs and chat. To come back, someone must invite you again.',
-              confirmLabel: 'Leave workspace',
+              title: t('settings.mobileCore.general.leaveConfirmTitle', { name: workspace.name }),
+              description: t('settings.mobileCore.general.leaveConfirmDescription'),
+              confirmLabel: t('settings.mobileCore.general.leaveWorkspace'),
               danger: true,
               onConfirm: () => membership && leave.mutate(membership),
             })
           }
         />
-        {leave.isError ? <Note error>You could not leave the workspace. {errorMessage(leave.error)}</Note> : null}
+        {leave.isError ? <Note error>{t('settings.mobileCore.general.leaveFailed', { error: errorMessage(leave.error) })}</Note> : null}
       </View>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </SettingsCard>

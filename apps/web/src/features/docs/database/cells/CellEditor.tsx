@@ -17,6 +17,7 @@ import { OPTION_COLOR_LABELS } from '@orbit/database/meta'
 import { Pill } from './Pill'
 import { FilesEditor } from './FilesCell'
 import { RelationEditor } from './RelationCell'
+import { useTranslation } from '@/lib/i18n'
 
 export type EditEnd = 'stay' | 'down' | 'next' | 'previous'
 
@@ -35,11 +36,12 @@ export interface CellEditorProps {
 
 /** The editor of the active cell (spec 7.3): inline for title, number and URL, a popover for the rest. */
 export function CellEditor(props: CellEditorProps) {
+  const { t } = useTranslation()
   const { property, row, onCommit, onTitle, onClose } = props
   const value = cellOf(row, property)
   switch (property.type) {
     case 'title':
-      return <InlineEditor initial={row.title} label="Title" onSave={(text) => { if (text !== row.title) onTitle(text) }} onClose={onClose} />
+      return <InlineEditor initial={row.title} label={t('docs.db.csv.title')} onSave={(text) => { if (text !== row.title) onTitle(text) }} onClose={onClose} />
     case 'number':
       return (
         <InlineEditor
@@ -49,7 +51,7 @@ export function CellEditor(props: CellEditorProps) {
           onSave={(text) => {
             if (text.trim() === '') return value ? onCommit(null) : undefined
             const number = numberFromEditText(property, text)
-            if (number === null) toast.error('Enter a number.')
+            if (number === null) toast.error(t('docs.db.form.enterNumber'))
             else if (value?.kind !== 'number' || value.number !== number) onCommit({ kind: 'number', number })
           }}
           onClose={onClose}
@@ -64,7 +66,7 @@ export function CellEditor(props: CellEditorProps) {
             const trimmed = text.trim()
             if (trimmed === '') return value ? onCommit(null) : undefined
             const url = parseValue(property, trimmed)
-            if (!url) toast.error('Enter a link that starts with http:// or https://.')
+            if (!url) toast.error(t('docs.cell.enterLinkHttp'))
             else if (value?.kind !== 'url' || value.url !== trimmed) onCommit(url)
           }}
           onClose={onClose}
@@ -80,7 +82,7 @@ export function CellEditor(props: CellEditorProps) {
             const trimmed = text.trim()
             if (trimmed === '') return value ? onCommit(null) : undefined
             const next = parseValue(property, trimmed)
-            if (!next) toast.error(property.type === 'email' ? 'Enter an email address.' : 'Enter a phone number (digits, spaces and + - ( ) .).')
+            if (!next) toast.error(property.type === 'email' ? t('docs.cell.enterEmail') : t('docs.cell.enterPhone'))
             else if (value?.kind !== 'text' || value.text !== trimmed) onCommit(next)
           }}
           onClose={onClose}
@@ -214,6 +216,7 @@ export function withNewOption(property: Property, list: readonly SelectOption[],
 }
 
 function ChoiceEditor({ property, row, anchor, onCommit, onOptions, onClose }: CellEditorProps) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const multi = property.type === 'multi_select'
   const value = cellOf(row, property)
@@ -256,8 +259,8 @@ function ChoiceEditor({ property, row, anchor, onCommit, onOptions, onClose }: C
         <Command label={property.name} loop shouldFilter={false} onKeyDown={(event) => event.stopPropagation()}>
           <CommandInput
             autoFocus
-            aria-label={`Search ${property.name}`}
-            placeholder={onOptions ? 'Search or create an option…' : 'Search options…'}
+            aria-label={t('docs.cell.searchProperty', { name: property.name })}
+            placeholder={onOptions ? t('docs.cell.searchOrCreate') : t('docs.cell.searchOptions')}
             value={query}
             onValueChange={setQuery}
             onKeyDown={(event) => {
@@ -268,7 +271,7 @@ function ChoiceEditor({ property, row, anchor, onCommit, onOptions, onClose }: C
             }}
           />
           <CommandList>
-            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No options</CommandEmpty>
+            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('docs.cell.noOptions')}</CommandEmpty>
             <CommandGroup>
               {shown.map((option) => (
                 <CommandItem
@@ -285,7 +288,7 @@ function ChoiceEditor({ property, row, anchor, onCommit, onOptions, onClose }: C
               ))}
               {canCreate ? (
                 <CommandItem value="create" onSelect={() => void create()}>
-                  <span className="text-muted-foreground">Create</span>
+                  <span className="text-muted-foreground">{t('docs.cell.create')}</span>
                   <Pill color="default">{trimmed}</Pill>
                 </CommandItem>
               ) : null}
@@ -299,6 +302,7 @@ function ChoiceEditor({ property, row, anchor, onCommit, onOptions, onClose }: C
 
 /** Rename, recolor or delete one option. It saves the property's whole option list. */
 export function OptionMenu({ option, list, onOptions }: { option: SelectOption; list: readonly SelectOption[]; onOptions: (options: SelectOption[]) => Promise<void> }) {
+  const { t } = useTranslation()
   const [name, setName] = useState(option.name)
   const save = (change: Partial<SelectOption>) =>
     void onOptions(list.map((other) => (other.id === option.id ? { ...other, ...change } : other))).catch(() => undefined)
@@ -314,7 +318,7 @@ export function OptionMenu({ option, list, onOptions }: { option: SelectOption; 
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={`Edit option ${option.name}`}
+            aria-label={t('docs.cell.editOption', { name: option.name })}
             className="text-muted-foreground hover-fine:opacity-0 hover-fine:group-hover/option:opacity-100 hover-fine:group-data-selected/option:opacity-100"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => event.stopPropagation()}
@@ -325,7 +329,7 @@ export function OptionMenu({ option, list, onOptions }: { option: SelectOption; 
       </PopoverTrigger>
       <PopoverContent align="start" side="right" className="w-52 gap-1 p-1.5" onKeyDown={(event) => event.stopPropagation()}>
         <Input
-          aria-label="Option name"
+          aria-label={t('docs.cell.optionName')}
           value={name}
           maxLength={200}
           onChange={(event) => setName(event.target.value)}
@@ -340,10 +344,10 @@ export function OptionMenu({ option, list, onOptions }: { option: SelectOption; 
           onClick={() => void onOptions(list.filter((other) => other.id !== option.id)).catch(() => undefined)}
         >
           <Trash />
-          Delete
+          {t('docs.db.common.delete')}
         </Button>
-        <div className="px-1.5 pt-1 text-xs text-muted-foreground">Colors</div>
-        <div role="radiogroup" aria-label="Option color" className="flex flex-col">
+        <div className="px-1.5 pt-1 text-xs text-muted-foreground">{t('docs.cell.colors')}</div>
+        <div role="radiogroup" aria-label={t('docs.cell.optionColor')} className="flex flex-col">
           {OPTION_COLORS.map((color: OptionColor) => (
             <Button
               key={color}
@@ -366,6 +370,7 @@ export function OptionMenu({ option, list, onOptions }: { option: SelectOption; 
 }
 
 function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { value: Extract<CellValue, { kind: 'date' }> | null }) {
+  const { t } = useTranslation()
   const start = value ? localParts(value.date.start) : null
   const end = value?.date.end ? localParts(value.date.end) : null
   const [hasEnd, setHasEnd] = useState(end !== null)
@@ -405,7 +410,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
             />
           )}
           <label className="flex items-center justify-between gap-3 text-sm">
-            End date
+            {t('docs.timeline.endDate')}
             <Switch
               checked={hasEnd}
               onCheckedChange={(checked) => {
@@ -415,7 +420,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
             />
           </label>
           <label className="flex items-center justify-between gap-3 text-sm">
-            Include time
+            {t('docs.cell.includeTime')}
             <Switch
               checked={withTime}
               onCheckedChange={(checked) => {
@@ -428,7 +433,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
             <div className="flex items-center gap-2">
               <Input
                 type="time"
-                aria-label="Start time"
+                aria-label={t('docs.cell.startTime')}
                 value={startTime}
                 onChange={(event) => setStartTime(event.target.value)}
                 onBlur={() => { if (current.start && startTime) save({ ...current, start: current.start }) }}
@@ -436,7 +441,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
               {hasEnd && current.end ? (
                 <Input
                   type="time"
-                  aria-label="End time"
+                  aria-label={t('docs.cell.endTime')}
                   value={endTime}
                   onChange={(event) => setEndTime(event.target.value)}
                   onBlur={() => { if (current.start && endTime) save({ ...current, start: current.start }) }}
@@ -454,7 +459,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
               onClose('stay')
             }}
           >
-            Clear
+            {t('docs.db.common.clear')}
           </Button>
         </div>
       </PopoverContent>
@@ -463,6 +468,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
 }
 
 function PersonEditor({ property, anchor, ids, onCommit, onClose }: CellEditorProps & { ids: string[] }) {
+  const { t } = useTranslation()
   const { users } = useDatabaseEnv()
   const onOpenChange = usePopoverClose(anchor, onClose)
   const toggle = (id: string) => {
@@ -473,9 +479,9 @@ function PersonEditor({ property, anchor, ids, onCommit, onClose }: CellEditorPr
     <Popover open onOpenChange={onOpenChange}>
       <PopoverContent anchor={anchor} align="start" className="w-64 gap-0 p-0">
         <Command label={property.name} loop onKeyDown={(event) => event.stopPropagation()}>
-          <CommandInput autoFocus aria-label={`Search ${property.name}`} placeholder="Search people…" />
+          <CommandInput autoFocus aria-label={t('docs.cell.searchProperty', { name: property.name })} placeholder={t('docs.db.form.searchPeoplePlaceholder')} />
           <CommandList>
-            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No people</CommandEmpty>
+            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('docs.db.form.noPeople')}</CommandEmpty>
             <CommandGroup>
               {[...users.values()].map((user) => (
                 <CommandItem key={user.id} value={user.id} keywords={[user.name, user.email]} data-checked={ids.includes(user.id) || undefined} onSelect={() => toggle(user.id)}>

@@ -17,12 +17,12 @@ import {
   initialFields,
   isUntouched,
   isValidAddress,
-  notReadyText,
   preSendWarnings,
   serverFields,
   swapSignature,
 } from '../../data/mail-compose'
 import { refreshSendViews, setPendingSend, useFromAddresses, useThread } from '../../hooks/mail'
+import { useTranslation } from '../../i18n'
 import { useOrbit } from '../../orbit-context'
 import { errorMessage } from '../../session-context'
 import { useTheme } from '../../theme'
@@ -44,6 +44,7 @@ export default function ComposeScreen() {
 }
 
 function ComposeContent() {
+  const { t } = useTranslation()
   const { draft: draftId } = useLocalSearchParams<{ draft: string }>()
   const { client, workspaceId } = useOrbit()
   const draft = useQuery({ queryKey: mailKeys.draft(workspaceId, draftId), queryFn: () => mail.draft(client, workspaceId, draftId), staleTime: Infinity })
@@ -53,7 +54,7 @@ function ComposeContent() {
     return (
       <SafeAreaView className="flex-1 bg-background">
         <PaneHeader className="px-2">
-          <IconButton icon="close" label="Close" onPress={() => router.back()} />
+          <IconButton icon="close" label={t('mail.mobile.compose.close')} onPress={() => router.back()} />
         </PaneHeader>
         {failed ? <ErrorView error={failed.error} onRetry={() => void failed.refetch()} /> : <LoadingView />}
       </SafeAreaView>
@@ -65,8 +66,25 @@ function ComposeContent() {
 type SaveProblem = 'conflict' | 'sending' | 'error'
 
 function Composer({ draft, addresses }: { draft: MailDraft; addresses: MailFromAddress[] }) {
+  const { t } = useTranslation()
   const { client, workspaceId } = useOrbit()
   const { colors, scheme } = useTheme()
+  const notReady = (reason: string | null | undefined) => {
+    switch (reason) {
+      case 'domain_unverified':
+        return t('mail.mobile.compose.notReady.domainUnverified')
+      case 'inbound_not_live':
+        return t('mail.mobile.compose.notReady.inboundNotLive')
+      case 'dkim_inactive':
+        return t('mail.mobile.compose.notReady.dkimInactive')
+      case 'no_route':
+        return t('mail.mobile.compose.notReady.noRoute')
+      case 'mailbox_suspended':
+        return t('mail.mobile.compose.notReady.mailboxSuspended')
+      default:
+        return t('mail.mobile.compose.notReady.default')
+    }
+  }
   const queryClient = useQueryClient()
   const thread = useThread(draft.thread_id ?? '')
   const [opened] = useState(() => initialFields(draft, addresses))
@@ -111,13 +129,13 @@ function Composer({ draft, addresses }: { draft: MailDraft; addresses: MailFromA
           version.current = current.version
           saved.current = serverFields(current)
           setFields(saved.current)
-          setNotice('This draft changed on another device. It shows that version now.')
+          setNotice(t('mail.mobile.compose.notice.conflict'))
         } else if (error instanceof ApiProblem && error.status === 409 && error.code === 'draft_sending') {
           problem.current = 'sending'
-          setNotice('This draft is being sent.')
+          setNotice(t('mail.mobile.compose.notice.sending'))
         } else {
           problem.current = 'error'
-          setNotice('The draft could not be saved. Check your connection.')
+          setNotice(t('mail.mobile.compose.notice.saveFailed'))
         }
       },
     )
@@ -173,15 +191,15 @@ function Composer({ draft, addresses }: { draft: MailDraft; addresses: MailFromA
   }
 
   const from = addresses.find((address) => address.address_id === fields.fromId)
-  const blocked = from && from.ready !== 'ready' ? notReadyText(from.not_ready_reason) : null
+  const blocked = from && from.ready !== 'ready' ? notReady(from.not_ready_reason) : null
 
   const send = async () => {
     if (sending) return
     if (blocked) return setNotice(blocked)
     const now = committed()
     const recipients = [...now.to, ...now.cc, ...now.bcc]
-    if (recipients.length === 0) return setNotice('Add a recipient.')
-    if (recipients.some((address) => !isValidAddress(address))) return setNotice('Fix the address marked in red.')
+    if (recipients.length === 0) return setNotice(t('mail.mobile.compose.notice.noRecipient'))
+    if (recipients.some((address) => !isValidAddress(address))) return setNotice(t('mail.mobile.compose.notice.invalidAddress'))
     setSending(true)
     setNotice(null)
     // a conflict or a failed save showed its notice already: Send tries again
@@ -213,23 +231,23 @@ function Composer({ draft, addresses }: { draft: MailDraft; addresses: MailFromA
       if (outbound.status === 'held' && !outbound.scheduled) setPendingSend({ outboundId: outbound.id, releaseAt: new Date(outbound.release_at).getTime() })
       router.back()
     } catch (error) {
-      setNotice(errorMessage(error) || 'The message could not be sent. Try again.')
+      setNotice(errorMessage(error) || t('mail.mobile.compose.notice.sendFailed'))
     } finally {
       setSending(false)
     }
   }
 
-  const title = fields.subject.trim() || (draft.mode === 'new' ? 'New message' : draft.mode.startsWith('forward') ? 'Forward' : 'Reply')
+  const title = fields.subject.trim() || (draft.mode === 'new' ? t('mail.mobile.compose.titles.new') : draft.mode.startsWith('forward') ? t('mail.mobile.compose.titles.forward') : t('mail.mobile.compose.titles.reply'))
   const forwarded = draft.files.filter((file) => file.source_attachment_id)
   return (
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardSpace className="flex-1">
         <PaneHeader className="px-2 gap-2">
-          <IconButton icon="close" label="Close" disabled={sending} onPress={() => void close()} />
+          <IconButton icon="close" label={t('mail.mobile.compose.close')} disabled={sending} onPress={() => void close()} />
           <Text numberOfLines={1} className="flex-1 font-noto-semibold text-[13px]">
             {title}
           </Text>
-          <Button label={warnings.length > 0 ? 'Send anyway' : 'Send'} icon="send" size="sm" loading={sending} onPress={() => void send()} />
+          <Button label={warnings.length > 0 ? t('mail.mobile.compose.sendAnyway') : t('mail.mobile.compose.send')} icon="send" size="sm" loading={sending} onPress={() => void send()} />
         </PaneHeader>
         {notice || warnings.length > 0 ? (
           <View accessibilityRole="alert" accessibilityLiveRegion="polite" className="gap-1 border-b border-border px-3 py-2">
@@ -244,42 +262,42 @@ function Composer({ draft, addresses }: { draft: MailDraft; addresses: MailFromA
         ) : null}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="grow">
           <View className="min-h-11 flex-row items-center gap-2 border-b border-border px-3">
-            <Text className="text-[14px] text-muted-foreground">From</Text>
-            <Button label={from ? `${from.display_name} <${from.address}>` : 'Choose an address'} variant="ghost" size="sm" onPress={() => setPicking(true)} />
+            <Text className="text-[14px] text-muted-foreground">{t('mail.mobile.compose.from')}</Text>
+            <Button label={from ? `${from.display_name} <${from.address}>` : t('mail.mobile.compose.chooseAddress')} variant="ghost" size="sm" onPress={() => setPicking(true)} />
           </View>
           {blocked ? <Text className="border-b border-border px-3 py-1.5 text-[12px] text-destructive">{blocked}</Text> : null}
           <RecipientField
-            label="To"
+            label={t('mail.mobile.compose.to')}
             value={fields.to}
             onChange={(to) => edit({ to })}
             typed={typed.to}
             onTyped={(to) => setTyped((current) => ({ ...current, to }))}
-            accessory={copies ? null : <Button label="Cc Bcc" variant="ghost" size="xs" muted onPress={() => setCopies(true)} />}
+            accessory={copies ? null : <Button label={t('mail.mobile.compose.showCcBcc')} variant="ghost" size="xs" muted onPress={() => setCopies(true)} />}
           />
           {copies ? (
             <>
-              <RecipientField label="Cc" value={fields.cc} onChange={(cc) => edit({ cc })} typed={typed.cc} onTyped={(cc) => setTyped((current) => ({ ...current, cc }))} />
-              <RecipientField label="Bcc" value={fields.bcc} onChange={(bcc) => edit({ bcc })} typed={typed.bcc} onTyped={(bcc) => setTyped((current) => ({ ...current, bcc }))} />
+              <RecipientField label={t('mail.mobile.compose.cc')} value={fields.cc} onChange={(cc) => edit({ cc })} typed={typed.cc} onTyped={(cc) => setTyped((current) => ({ ...current, cc }))} />
+              <RecipientField label={t('mail.mobile.compose.bcc')} value={fields.bcc} onChange={(bcc) => edit({ bcc })} typed={typed.bcc} onTyped={(bcc) => setTyped((current) => ({ ...current, bcc }))} />
             </>
           ) : null}
           <TextInput
             value={fields.subject}
             onChangeText={(subject) => edit({ subject })}
-            placeholder="Subject"
+            placeholder={t('mail.mobile.compose.subject')}
             placeholderTextColor={colors.mutedForeground}
             selectionColor={colors.primary}
             keyboardAppearance={scheme}
-            accessibilityLabel="Subject"
+            accessibilityLabel={t('mail.mobile.compose.subject')}
             className="min-h-11 border-b border-border px-3 font-noto text-foreground"
           />
           <TextInput
             value={fields.body}
             onChangeText={(body) => edit({ body })}
-            placeholder="Write your message"
+            placeholder={t('mail.mobile.compose.bodyPlaceholder')}
             placeholderTextColor={colors.mutedForeground}
             selectionColor={colors.primary}
             keyboardAppearance={scheme}
-            accessibilityLabel="Message"
+            accessibilityLabel={t('mail.mobile.compose.bodyLabel')}
             multiline
             scrollEnabled={false}
             textAlignVertical="top"
@@ -288,19 +306,19 @@ function Composer({ draft, addresses }: { draft: MailDraft; addresses: MailFromA
           />
           {draft.mode !== 'new' ? (
             <Text className="px-3 pb-4 text-[12px] text-muted-foreground">
-              {draft.mode.startsWith('forward') ? 'The forwarded message goes below your text.' : 'The message you answer is quoted below your text.'}
-              {forwarded.length > 0 ? ` Its files go with it: ${forwarded.map((file) => file.filename).join(', ')}.` : ''}
+              {draft.mode.startsWith('forward') ? t('mail.mobile.compose.forwardNote') : t('mail.mobile.compose.replyNote')}
+              {forwarded.length > 0 ? t('mail.mobile.compose.forwardFiles', { files: forwarded.map((file) => file.filename).join(', ') }) : ''}
             </Text>
           ) : null}
         </ScrollView>
       </KeyboardSpace>
       <PickerSheet
         visible={picking}
-        title="Send from"
+        title={t('mail.mobile.compose.sendFrom')}
         options={addresses.map((address) => ({
           key: address.address_id,
           label: `${address.display_name} <${address.address}>`,
-          subtitle: address.ready === 'ready' ? undefined : notReadyText(address.not_ready_reason),
+          subtitle: address.ready === 'ready' ? undefined : notReady(address.not_ready_reason),
           selected: address.address_id === fields.fromId,
         }))}
         onSelect={(key) => {

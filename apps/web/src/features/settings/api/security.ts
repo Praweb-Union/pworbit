@@ -13,6 +13,7 @@ import {
   startPasskeyRegistration,
 } from '@orbit/api/generated/sdk.gen'
 import { createPasskey } from '@/features/auth/passkey'
+import { i18n } from '@/lib/i18n'
 
 /**
  * The current password a security change asks for again. `null` for an account without one: the server then wants a
@@ -30,7 +31,7 @@ export function useTwoFactor() {
     queryKey: queryKeys.twoFactor,
     queryFn: async () => {
       const { data } = await getTwoFactor({ client: apiClient, throwOnError: true })
-      return required(data, 'Two-factor response was empty.')
+      return required(data, i18n.t('settings.webCore.security.twoFactorEmpty'))
     },
   })
 }
@@ -40,7 +41,7 @@ export function useSetupTotp() {
   return useMutation({
     mutationFn: async (password: CurrentPassword) => {
       const { data } = await setupTotp({ client: apiClient, body: { password }, throwOnError: true })
-      return required(data, 'Setup response was empty.')
+      return required(data, i18n.t('settings.webCore.security.setupEmpty'))
     },
   })
 }
@@ -51,7 +52,7 @@ export function useEnableTotp() {
   return useMutation({
     mutationFn: async (code: string) => {
       const { data } = await enableTotp({ client: apiClient, body: { code }, throwOnError: true })
-      return required(data, 'Recovery codes response was empty.').recovery_codes
+      return required(data, i18n.t('settings.webCore.security.recoveryCodesEmpty')).recovery_codes
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.twoFactor }),
   })
@@ -73,7 +74,7 @@ export function useRegenerateRecoveryCodes() {
   return useMutation({
     mutationFn: async (password: CurrentPassword) => {
       const { data } = await regenerateRecoveryCodes({ client: apiClient, body: { password }, throwOnError: true })
-      return required(data, 'Recovery codes response was empty.').recovery_codes
+      return required(data, i18n.t('settings.webCore.security.recoveryCodesEmpty')).recovery_codes
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.twoFactor }),
   })
@@ -84,7 +85,7 @@ export function usePasskeys() {
     queryKey: queryKeys.passkeys,
     queryFn: async () => {
       const { data } = await listPasskeys({ client: apiClient, throwOnError: true })
-      return required(data, 'Passkeys response was empty.')
+      return required(data, i18n.t('settings.webCore.security.passkeysEmpty'))
     },
   })
 }
@@ -100,13 +101,13 @@ export function useAddPasskey() {
     mutationFn: async ({ name, password, beforePrompt }: { name: string; password: CurrentPassword; beforePrompt: () => Promise<void> }) => {
       const { data: challenge } = await startPasskeyRegistration({ client: apiClient, body: { password }, throwOnError: true })
       await beforePrompt()
-      const credential = await createPasskey(required(challenge, 'Passkey challenge was empty.').options)
+      const credential = await createPasskey(required(challenge, i18n.t('settings.webCore.security.passkeyChallengeEmpty')).options)
       const { data } = await finishPasskeyRegistration({
         client: apiClient,
         body: { challenge_token: challenge.challenge_token, name, credential },
         throwOnError: true,
       })
-      return required(data, 'Passkey response was empty.')
+      return required(data, i18n.t('settings.webCore.security.passkeyEmpty'))
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: queryKeys.passkeys }),
   })

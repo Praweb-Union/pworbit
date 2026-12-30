@@ -5,6 +5,7 @@ import { billingCheckout, billingPortal, getAccountTrial, getBilling } from '@or
 import type { AccountTrial } from '@orbit/api/generated/types.gen'
 import { fullDate } from '@/lib/format'
 import { useAuthOptions } from '@/features/auth/api'
+import { i18n } from '@/lib/i18n'
 import { useWorkspace } from './workspaceContext'
 
 /** Orbit Cloud: workspaces need a subscription to be writable. Off on a self-hosted server. */
@@ -21,7 +22,7 @@ export function useWorkspaceBilling() {
     enabled,
     queryFn: async () => {
       const { data } = await getBilling({ client: apiClient, path: { workspace_id: workspace.id }, throwOnError: true })
-      if (!data) throw new Error('Billing response was empty.')
+      if (!data) throw new Error(i18n.t('profile.workspacesWeb.billing.billingEmpty'))
       return data
     },
   })
@@ -35,7 +36,7 @@ export function useAccountTrial() {
     enabled,
     queryFn: async () => {
       const { data } = await getAccountTrial({ client: apiClient, throwOnError: true })
-      if (!data) throw new Error('Trial response was empty.')
+      if (!data) throw new Error(i18n.t('profile.workspacesWeb.billing.trialEmpty'))
       return data
     },
   })
@@ -46,13 +47,13 @@ export function newWorkspaceTrialNote(trial: AccountTrial | undefined, now = Dat
   if (!trial) return null
   if (!trial.ends_at) {
     return trial.days > 0
-      ? `This workspace starts your ${trial.days}-day free trial. Later workspaces share it.`
-      : 'This workspace needs a plan before you can add to it.'
+      ? i18n.t('profile.workspacesWeb.billing.trialStarts', { days: trial.days })
+      : i18n.t('profile.workspacesWeb.billing.needsPlan')
   }
   const date = fullDate(trial.ends_at)
   return Date.parse(trial.ends_at) > now
-    ? `This workspace shares your free trial, which ends on ${date}.`
-    : `Your free trial ended on ${date}. This workspace stays read-only until it has a plan.`
+    ? i18n.t('profile.workspacesWeb.billing.trialShares', { date })
+    : i18n.t('profile.workspacesWeb.billing.trialEnded', { date })
 }
 
 /** The workspace has no subscription that grants access: it can be read but not changed. */
@@ -65,7 +66,7 @@ export function useWorkspaceReadOnly(): boolean {
  * one toast, and the billing state is fetched again, so the editors turn read-only before they reconnect.
  */
 export function announceWorkspaceReadOnly(): void {
-  const detail = 'This workspace became read-only because it has no active subscription. Your editor is now read-only.'
+  const detail = i18n.t('profile.workspacesWeb.billing.becameReadOnly')
   window.dispatchEvent(new CustomEvent(PAYMENT_REQUIRED_EVENT, { detail }))
 }
 
@@ -75,7 +76,7 @@ export function useBillingCheckout() {
   return useMutation({
     mutationFn: async (plan: string) => {
       const { data } = await billingCheckout({ client: apiClient, path: { workspace_id: workspace.id }, body: { plan }, throwOnError: true })
-      if (!data) throw new Error('Checkout response was empty.')
+      if (!data) throw new Error(i18n.t('profile.workspacesWeb.billing.checkoutEmpty'))
       return data.url
     },
     onSuccess: (url) => window.location.assign(url),
@@ -88,7 +89,7 @@ export function useBillingPortal() {
   return useMutation({
     mutationFn: async () => {
       const { data } = await billingPortal({ client: apiClient, path: { workspace_id: workspace.id }, throwOnError: true })
-      if (!data) throw new Error('Billing portal response was empty.')
+      if (!data) throw new Error(i18n.t('profile.workspacesWeb.billing.portalEmpty'))
       return data.url
     },
     onSuccess: (url) => window.location.assign(url),

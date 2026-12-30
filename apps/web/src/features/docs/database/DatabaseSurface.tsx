@@ -29,6 +29,7 @@ import { DatabaseFormView } from './DatabaseForm'
 import { formConfig } from '@orbit/database/form'
 import { ViewToolbar } from './ViewToolbar'
 import { downloadViewCsv } from './csvExport'
+import { useTranslation } from '@/lib/i18n'
 
 const SAVE_DELAY_MS = 500
 /** The search waits for typing to pause before it queries (spec 4.4). */
@@ -77,6 +78,7 @@ function readStoredView(key: string): string | null {
  * rows added since the view last changed and the row peek (`?row=`).
  */
 export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locked, viewKey, page, block, layout }: DatabaseSurfaceProps) {
+  const { t } = useTranslation()
   const { canEditViews, canEditValues, workspaceId, databaseId, linkId } = baseEnv
   const updateView = useUpdateView(workspaceId, databaseId, linkId)
   const createRow = useCreateRow(workspaceId, databaseId)
@@ -276,8 +278,8 @@ export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locke
         <ViewTabs views={views} activeId={view.id} onSelect={selectView} />
         {/* Checked rows replace the toolbar: a bar above the table would be clipped by a block's scroller. */}
         {selectedRows.length > 0 ? (
-          <div role="toolbar" aria-label="Selected rows" className="ml-auto flex h-7 shrink-0 items-center gap-1 text-sm">
-            <span className="px-1 text-primary tabular-nums">{selectedRows.length} selected</span>
+          <div role="toolbar" aria-label={t('docs.db.surface.selectedRows')} className="ml-auto flex h-7 shrink-0 items-center gap-1 text-sm">
+            <span className="px-1 text-primary tabular-nums">{t('docs.db.surface.selectedCount', { count: selectedRows.length })}</span>
             {canEditValues ? (
               <Button
                 type="button"
@@ -290,11 +292,11 @@ export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locke
                   setSelected(new Set())
                 }}
               >
-                Delete
+                {t('docs.db.common.delete')}
               </Button>
             ) : null}
             <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              Clear
+              {t('docs.db.common.clear')}
             </Button>
           </div>
         ) : (
@@ -321,10 +323,10 @@ export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locke
       </div>
       {draft && !canEditViews ? (
         <div role="status" className="flex items-center gap-1.5 py-1.5 text-xs text-muted-foreground">
-          Changes are only visible to you
+          {t('docs.db.surface.viewerOnly')}
           <span aria-hidden="true">·</span>
           <Button type="button" variant="link" size="xs" className="h-auto px-0 text-xs" onClick={() => setDrafts((current) => omit(current, view.id))}>
-            Reset
+            {t('docs.db.surface.reset')}
           </Button>
         </div>
       ) : null}
@@ -347,7 +349,7 @@ export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locke
   const loadMore =
     block && window.hasNext ? (
       <Button type="button" variant="ghost" size="sm" className="mt-1 text-muted-foreground" disabled={rowPages.query.isFetchingNextPage} onClick={() => loadRows('next')}>
-        Load more
+        {t('docs.db.surface.loadMore')}
       </Button>
     ) : null
   const content = view.type === 'gallery' ? (

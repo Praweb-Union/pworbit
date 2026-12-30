@@ -15,6 +15,7 @@ import { swipeStep, useMailSwipes, type SwipeStep } from '@/features/mail/mailSw
 import { SwipeRow } from './SwipeRow'
 import { ThreadRow } from './ThreadRow'
 import { useMailAvatar } from './useMailAvatar'
+import { useTranslation } from '@/lib/i18n'
 
 /** Rows left below the view when the next page loads. */
 const LOAD_AHEAD = 5
@@ -69,12 +70,6 @@ interface ThreadListProps {
   onSwipe: (thread: MailThreadSummary, step: SwipeStep) => void
 }
 
-const mobileViews = (showOutbox: boolean): Array<{ view: MailView; label: string }> => [
-  { view: { kind: 'folder', folder: 'inbox' }, label: 'Inbox' },
-  { view: { kind: 'starred' }, label: 'Starred' },
-  ...railFolders(showOutbox).map(({ folder, label }) => ({ view: { kind: 'folder', folder } as MailView, label })),
-]
-
 /** The middle pane: a virtual list of threads, newest first, that loads the next page near its end. */
 export function ThreadList({
   title,
@@ -110,6 +105,12 @@ export function ThreadList({
   onTrash,
   onSwipe,
 }: ThreadListProps) {
+  const { t } = useTranslation()
+  const mobileViews: Array<{ view: MailView; label: string }> = [
+    { view: { kind: 'folder', folder: 'inbox' }, label: t('mail.web.folders.inbox') },
+    { view: { kind: 'starred' }, label: t('mail.web.folders.starred') },
+    ...railFolders(showOutbox).map(({ folder, label }) => ({ view: { kind: 'folder', folder } as MailView, label })),
+  ]
   const swipes = useMailSwipes()
   const navigate = useNavigate()
   const avatarOf = useMailAvatar()
@@ -149,43 +150,47 @@ export function ThreadList({
       {bulkBar ?? (
         <PaneHeader>
           <PaneTitle className="min-w-0 truncate max-[899px]:hidden">{title}</PaneTitle>
-          <PaneTitle className="hidden max-[899px]:block">Mail</PaneTitle>
-          {unreadCount > 0 ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{unreadCount > 999 ? '999+' : unreadCount} unread</span> : null}
+          <PaneTitle className="hidden max-[899px]:block">{t('mail.web.title')}</PaneTitle>
+          {unreadCount > 0 ? (
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              {t('mail.web.threadList.unread', { count: unreadCount > 999 ? '999+' : unreadCount })}
+            </span>
+          ) : null}
           <span className="flex-1" />
           {unreadOnly ? (
             <ToggleGroup
-              aria-label="Show"
+              aria-label={t('mail.web.threadList.show')}
               variant="outline"
               size="sm"
               spacing={0}
               value={[unreadOnly.value ? 'unread' : 'all']}
               onValueChange={(value: string[]) => { if (value[0]) unreadOnly.onChange(value[0] === 'unread') }}
             >
-              <ToggleGroupItem value="all" className="h-7 px-2 text-xs font-normal text-muted-foreground aria-pressed:text-foreground">All</ToggleGroupItem>
-              <ToggleGroupItem value="unread" className="h-7 px-2 text-xs font-normal text-muted-foreground aria-pressed:text-foreground">Unread</ToggleGroupItem>
+              <ToggleGroupItem value="all" className="h-7 px-2 text-xs font-normal text-muted-foreground aria-pressed:text-foreground">{t('mail.web.threadList.all')}</ToggleGroupItem>
+              <ToggleGroupItem value="unread" className="h-7 px-2 text-xs font-normal text-muted-foreground aria-pressed:text-foreground">{t('mail.web.threadList.unreadFilter')}</ToggleGroupItem>
             </ToggleGroup>
           ) : null}
           {order ? (
             <ToggleGroup
-              aria-label="Order"
+              aria-label={t('mail.web.threadList.order')}
               variant="outline"
               size="sm"
               spacing={0}
               value={[order.relevant ? 'relevant' : 'newest']}
               onValueChange={(value: string[]) => { if (value[0]) order.onChange(value[0] === 'relevant') }}
             >
-              <ToggleGroupItem value="newest" className="h-7 px-2 text-xs font-normal text-muted-foreground aria-pressed:text-foreground">Newest</ToggleGroupItem>
-              <ToggleGroupItem value="relevant" className="h-7 px-2 text-xs font-normal text-muted-foreground aria-pressed:text-foreground">Relevant</ToggleGroupItem>
+              <ToggleGroupItem value="newest" className="h-7 px-2 text-xs font-normal text-muted-foreground aria-pressed:text-foreground">{t('mail.web.threadList.newest')}</ToggleGroupItem>
+              <ToggleGroupItem value="relevant" className="h-7 px-2 text-xs font-normal text-muted-foreground aria-pressed:text-foreground">{t('mail.web.threadList.relevant')}</ToggleGroupItem>
             </ToggleGroup>
           ) : null}
           {onMarkAllRead ? (
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="List actions" />}>
+              <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('mail.web.threadList.listActions')} />}>
                 <More className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-auto min-w-44">
                 <DropdownMenuItem disabled={!threads.some((thread) => thread.unread)} onClick={onMarkAllRead}>
-                  <TickCircle /> Mark all shown as read
+                  <TickCircle /> {t('mail.web.threadList.markAllRead')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -194,7 +199,7 @@ export function ThreadList({
       )}
       {bulkBar ? null : <div className="border-b px-3 py-2 [&_input]:w-full">{search}</div>}
       <div className="hidden min-h-10 items-center gap-1.5 overflow-x-auto border-b px-3 py-1 [scrollbar-width:none] max-[899px]:flex">
-        {mobileViews(showOutbox).map((entry) => (
+        {mobileViews.map((entry) => (
           <Button
             key={entry.label}
             type="button"
@@ -210,7 +215,7 @@ export function ThreadList({
       </div>
       {notice}
       {status === 'pending' ? (
-        <div className="flex flex-col gap-3 p-3" aria-busy="true" aria-label="Loading conversations">
+        <div className="flex flex-col gap-3 p-3" aria-busy="true" aria-label={t('mail.web.threadList.loading')}>
           {[0, 1, 2, 3, 4].map((index) => (
             <Skeleton key={index} className="h-14 w-full" />
           ))}
@@ -219,11 +224,11 @@ export function ThreadList({
         <div className="flex min-h-0 flex-1 flex-col">
           <MailEmptyState
             icon={empty.icon}
-            title="Mail could not be loaded"
-            description="Check your connection and try again."
+            title={t('mail.web.threadList.loadFailed')}
+            description={t('mail.web.threadList.loadFailedDescription')}
             action={
               <Button variant="outline" size="sm" onClick={onRetry}>
-                Try again
+                {t('mail.web.common.tryAgain')}
               </Button>
             }
           />

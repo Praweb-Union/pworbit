@@ -6,9 +6,11 @@ import { useCurrentUser } from '@/features/auth/api'
 import { useLeaveWorkspace, useMembers } from '@/features/workspaces/api'
 import { useBillingEnabled } from '@/features/workspaces/billing'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { useTranslation } from '@/lib/i18n'
 
 /** Any member may leave a workspace; its owner must transfer ownership first (`can_remove` on the caller's own row). */
 export function WorkspaceLeave() {
+  const { t } = useTranslation()
   const { workspace, workspaces } = useWorkspace()
   const userId = useCurrentUser().data?.id
   const members = useMembers(workspace.id)
@@ -20,14 +22,14 @@ export function WorkspaceLeave() {
 
   // The server allows everyone but the owner to leave.
   if (membership && !membership.can.remove) return (
-    <SettingsCard title="Leave workspace">
+    <SettingsCard title={t('settings.webCore.leave.title')}>
       {billing ? (
         <p className="text-[0.8125rem] text-muted-foreground">
-          The owner cannot leave. Ownership transfer is not available on Orbit Cloud yet. To remove the workspace, delete it in <Link to="/settings/danger-zone" className="text-foreground underline underline-offset-4">Danger zone</Link>.
+          {t('settings.webCore.leave.ownerCloudPrefix')}<Link to="/settings/danger-zone" className="text-foreground underline underline-offset-4">{t('settings.webCore.leave.dangerZone')}</Link>{t('settings.webCore.leave.period')}
         </p>
       ) : (
         <p className="text-[0.8125rem] text-muted-foreground">
-          To leave, first transfer ownership to another member in <Link to="/settings/members" className="text-foreground underline underline-offset-4">Members</Link>, or delete the workspace in <Link to="/settings/danger-zone" className="text-foreground underline underline-offset-4">Danger zone</Link>.
+          {t('settings.webCore.leave.ownerPrefix')}<Link to="/settings/members" className="text-foreground underline underline-offset-4">{t('settings.webCore.leave.members')}</Link>{t('settings.webCore.leave.ownerMiddle')}<Link to="/settings/danger-zone" className="text-foreground underline underline-offset-4">{t('settings.webCore.leave.dangerZone')}</Link>{t('settings.webCore.leave.period')}
         </p>
       )}
     </SettingsCard>
@@ -36,9 +38,9 @@ export function WorkspaceLeave() {
   async function leaveConfirmed() {
     if (!membership || leave.isPending) return
     const confirmed = await confirmAction({
-      title: `Leave ${workspace.name}?`,
-      description: 'You lose access to its projects, tasks, docs and chat. To come back, someone must invite you again.',
-      confirmLabel: 'Leave workspace',
+      title: t('settings.webCore.leave.confirmTitle', { name: workspace.name }),
+      description: t('settings.webCore.leave.confirmDescription'),
+      confirmLabel: t('settings.webCore.leave.confirmLabel'),
       danger: true,
     })
     if (!confirmed) return
@@ -53,12 +55,12 @@ export function WorkspaceLeave() {
   }
 
   return (
-    <SettingsCard title="Leave workspace">
+    <SettingsCard title={t('settings.webCore.leave.title')}>
       <div className="flex flex-col items-start gap-2">
         <Button type="button" variant="destructive" disabled={!membership || leave.isPending} onClick={() => void leaveConfirmed()}>
-          {leave.isPending ? 'Leaving…' : 'Leave workspace'}
+          {leave.isPending ? t('settings.webCore.leave.leaving') : t('settings.webCore.leave.title')}
         </Button>
-        {leave.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">You could not leave the workspace. Refresh the page and try again.</p> : null}
+        {leave.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">{t('settings.webCore.leave.failed')}</p> : null}
       </div>
     </SettingsCard>
   )

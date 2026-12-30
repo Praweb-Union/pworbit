@@ -6,6 +6,7 @@ import { useProjects } from '@/features/tasks/api/projects'
 import { useTaskCandidates } from '@/features/tasks/useTaskCandidates'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { TaskStatusIcon } from './TaskStatusIcon'
+import { useTranslation } from '@/lib/i18n'
 
 export interface TaskPickerDialogProps {
   open: boolean
@@ -25,6 +26,7 @@ export interface TaskPickerDialogProps {
  */
 export function TaskPickerDialog({ open, onOpenChange, title, statuses, excludeIds = [], excludeDuplicates = false, onSelect }: TaskPickerDialogProps) {
   const { workspace } = useWorkspace()
+  const { t } = useTranslation()
   const projects = useProjects(workspace.id)
   const [query, setQuery] = useState('')
   const [closing, setClosing] = useState(false)
@@ -43,12 +45,12 @@ export function TaskPickerDialog({ open, onOpenChange, title, statuses, excludeI
         className="top-[12vh] max-h-[min(60vh,28rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[576px]"
       >
         <DialogTitle className="px-3.5 pt-3 pb-1.5 text-[0.8125rem] font-medium text-muted-foreground">{title}</DialogTitle>
-        <DialogDescription className="sr-only">Search tasks by title or identifier.</DialogDescription>
+        <DialogDescription className="sr-only">{t('tasks.task.pickerSearchDescription')}</DialogDescription>
         {/* the list is filtered here (server search + client identifier match); cmdk owns highlight and keys */}
         <Command shouldFilter={false} className="min-h-0 bg-transparent p-0">
-          <CommandInput autoFocus placeholder="Search tasks…" value={query} onValueChange={setQuery} />
+          <CommandInput autoFocus placeholder={t('tasks.task.searchTasksPlaceholder')} value={query} onValueChange={setQuery} />
           <CommandList className="mx-1.5 mt-1 mb-1.5 max-h-none min-h-0 flex-1 rounded-lg bg-background p-1 ring-1 ring-border">
-            <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">{loading ? 'Searching…' : 'No matching tasks'}</CommandEmpty>
+            <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">{loading ? t('tasks.task.searching') : t('tasks.task.noMatchingTasks')}</CommandEmpty>
             <CommandGroup className="p-0">
               {candidates.map((task) => (
                 <CommandItem
@@ -64,7 +66,7 @@ export function TaskPickerDialog({ open, onOpenChange, title, statuses, excludeI
                 >
                   <TaskStatusIcon status={statuses.find((status) => status.id === task.statusId)} />
                   <span className="w-[76px] shrink-0 text-xs text-muted-foreground/70 tabular-nums">{task.identifier}</span>
-                  <span className="min-w-0 flex-1 truncate">{task.title || 'Untitled'}</span>
+                  <span className="min-w-0 flex-1 truncate">{task.title || t('tasks.task.untitled')}</span>
                   <span className="max-w-[140px] shrink-0 truncate text-xs text-muted-foreground/70">{projectName(task.projectId)}</span>
                 </CommandItem>
               ))}

@@ -4,6 +4,7 @@ import { apiClient } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { createWorkspaceExport, listWorkspaceExports } from '@orbit/api/generated/sdk.gen'
 import type { WorkspaceExport } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 
 const POLL_MS = 3000
 
@@ -16,7 +17,7 @@ export function useWorkspaceExports(workspaceId: string, enabled = true, mode: W
     enabled,
     queryFn: async () => {
       const { data } = await listWorkspaceExports({ client: apiClient, query: { mode }, path: { workspace_id: workspaceId }, throwOnError: true })
-      if (!data) throw new Error('Export list response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.exports.listEmpty'))
       return data.items.map(item => checkedExport(item, mode))
     },
     refetchInterval: (query) => (query.state.data?.some(isActiveExport) ? POLL_MS : false),
@@ -28,7 +29,7 @@ export function useStartWorkspaceExport(workspaceId: string, mode: WorkspaceExpo
   return useMutation({
     mutationFn: async () => {
       const { data } = await createWorkspaceExport({ client: apiClient, query: { mode }, path: { workspace_id: workspaceId }, throwOnError: true })
-      if (!data) throw new Error('Export response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.exports.empty'))
       return checkedExport(data, mode)
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.workspaceExports(workspaceId) }),

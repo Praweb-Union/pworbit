@@ -6,8 +6,9 @@ import { cn } from 'cn'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { buildFileTree, type TreeNode } from '@/features/pulls/lib/fileTree'
+import { useTranslation } from '@/lib/i18n'
 
-const REASON: Record<AsideReason, string> = { lockfile: 'Lockfile', generated: 'Generated', snapshot: 'Snapshot' }
+const REASON: Record<AsideReason, string> = { lockfile: 'tasks.pulls.reasonLockfile', generated: 'tasks.pulls.reasonGeneratedShort', snapshot: 'tasks.pulls.reasonSnapshotShort' }
 
 type Handlers = {
   active: string | null
@@ -26,6 +27,7 @@ export function PullFileTree({ review, aside, threads, active, filterRef, onOpen
   onOpen: (path: string) => void
   onViewed: (path: string, viewed: boolean) => void
 }) {
+  const { t } = useTranslation()
   const [filter, setFilter] = useState('')
   const [asideOpen, setAsideOpen] = useState(false)
   const words = filter.trim().toLowerCase()
@@ -42,20 +44,20 @@ export function PullFileTree({ review, aside, threads, active, filterRef, onOpen
         value={filter}
         onChange={(event) => setFilter(event.target.value)}
         onKeyDown={(event) => { if (event.key === 'Escape' && filter) { event.preventDefault(); setFilter('') } }}
-        placeholder="Filter files"
-        aria-label="Filter files"
+        placeholder={t('tasks.pulls.filterFiles')}
+        aria-label={t('tasks.pulls.filterFiles')}
         className="h-7 text-xs"
       />
     </div>
-    <ul role="tree" aria-label="Changed files" className="min-h-0 flex-1 overflow-y-auto px-1 pb-2">
+    <ul role="tree" aria-label={t('tasks.pulls.changedFiles')} className="min-h-0 flex-1 overflow-y-auto px-1 pb-2">
       {shown.map((node) => <Node key={node.kind === 'folder' ? node.path : node.file.path} node={node} depth={0} {...handlers} />)}
-      {shown.length === 0 && asideShown.length === 0 ? <li className="px-2 py-1.5 text-xs text-muted-foreground">No file matches.</li> : null}
+      {shown.length === 0 && asideShown.length === 0 ? <li className="px-2 py-1.5 text-xs text-muted-foreground">{t('tasks.pulls.noFileMatches')}</li> : null}
       {asideShown.length > 0 ? <li role="treeitem" aria-expanded={asideOpen || words !== ''} aria-selected={false} className="mt-2 border-t pt-2">
         <button type="button" onClick={() => setAsideOpen(!asideOpen)} className="flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground hover:bg-muted">
           {asideOpen || words ? <ChevronDown className="size-3 shrink-0" /> : <ChevronRight className="size-3 shrink-0" />}
-          <span>Set aside</span><span className="tabular-nums">{asideShown.length}</span>
+          <span>{t('tasks.pulls.setAside')}</span><span className="tabular-nums">{asideShown.length}</span>
         </button>
-        {asideOpen || words ? <ul role="group">{asideShown.map((file) => <FileRow key={file.path} file={file} name={file.path} depth={1} note={REASON[asideReason(file.path) ?? 'generated']} {...handlers} />)}</ul> : null}
+        {asideOpen || words ? <ul role="group">{asideShown.map((file) => <FileRow key={file.path} file={file} name={file.path} depth={1} note={t(REASON[asideReason(file.path) ?? 'generated'])} {...handlers} />)}</ul> : null}
       </li> : null}
     </ul>
   </div>
@@ -74,12 +76,13 @@ function Node({ node, depth, ...handlers }: Handlers & { node: TreeNode; depth: 
 }
 
 function FileRow({ file, name, depth, note, active, threadCount, onOpen, onViewed }: Handlers & { file: GithubPullFile; name: string; depth: number; note?: string }) {
+  const { t } = useTranslation()
   const open = threadCount(file.path)
   return <li role="treeitem" data-file={file.path} aria-selected={active === file.path} className={cn('flex items-center gap-1.5 rounded-md py-1 pr-2 text-xs hover:bg-muted', active === file.path && 'bg-muted')} style={{ paddingLeft: 6 + depth * 12 }}>
-    <Checkbox checked={file.viewed} onCheckedChange={(checked) => onViewed(file.path, checked === true)} aria-label={`Viewed ${file.path}`} className="size-3.5" />
+    <Checkbox checked={file.viewed} onCheckedChange={(checked) => onViewed(file.path, checked === true)} aria-label={t('tasks.pulls.viewedFile', { path: file.path })} className="size-3.5" />
     <button type="button" className={cn('min-w-0 flex-1 truncate text-left', file.viewed ? 'text-muted-foreground line-through decoration-muted-foreground/40' : 'text-foreground')} title={file.path} onClick={() => onOpen(file.path)}>{name}</button>
     {note ? <span className="shrink-0 text-[11px] text-muted-foreground">{note}</span> : null}
-    {open > 0 ? <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-primary tabular-nums" aria-label={`${open} open ${open === 1 ? 'thread' : 'threads'}`}><MessageText className="size-3" />{open}</span> : null}
+    {open > 0 ? <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-primary tabular-nums" aria-label={open === 1 ? t('tasks.pulls.openThreadOne', { count: open }) : t('tasks.pulls.openThreadsMany', { count: open })}><MessageText className="size-3" />{open}</span> : null}
     <span className="shrink-0 font-mono text-[11px] tabular-nums"><span className="text-emerald-600 dark:text-emerald-400">+{file.additions}</span> <span className="text-red-600 dark:text-red-400">−{file.deletions}</span></span>
   </li>
 }

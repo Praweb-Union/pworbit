@@ -1,6 +1,7 @@
 // @mentions in the page body: who the "@" picker offers and how a chip is labelled. Kept free of BlockNote imports
 // (DocEditor in the main chunk uses it; the editor chunk loads lazily).
 import { createContext } from 'react'
+import { i18n } from '@/lib/i18n'
 
 /** A member the picker can offer (a workspace member as `useMembers` returns them). */
 export interface PageMentionMember {
@@ -25,8 +26,8 @@ export interface PageMentionOptions {
   privatePage: boolean
 }
 
-export const PRIVATE_PAGE_HINT = 'Only you can see this private page'
-export const UNKNOWN_USER = 'Unknown user'
+export const PRIVATE_PAGE_HINT = i18n.t('docs.editor.privatePageHint')
+export const UNKNOWN_USER = i18n.t('docs.editor.unknownUser')
 
 /**
  * The members who can see the page: every active member for a teamspace page, only the owner (the signed-in user)

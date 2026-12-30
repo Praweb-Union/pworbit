@@ -6,6 +6,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { LoadingText } from '@/components/ui/spinner'
 import { Pane, PaneHeader, PaneTitle } from '@/components/common/Pane'
 import { InfoTip } from '@/components/common/InfoTip'
+import { useTranslation } from '@/lib/i18n'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useCustomPages } from './api'
 
@@ -15,6 +16,7 @@ const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-
 
 /** `/pages/{slug}/*`: a custom page, full height, in a sandboxed iframe. */
 export function CustomPageView() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const { slug = '', '*': rest = '' } = useParams()
   const { search } = useLocation()
@@ -34,10 +36,10 @@ export function CustomPageView() {
     return () => document.removeEventListener('securitypolicyviolation', onViolation)
   }, [url])
 
-  if (pages.isPending) return <Pane><div className="p-4"><LoadingText>Loading page…</LoadingText></div></Pane>
+  if (pages.isPending) return <Pane><div className="p-4"><LoadingText>{t('docs.pages.loading')}</LoadingText></div></Pane>
   if (!page || !url) {
     return <Pane><div className="flex flex-1 items-center justify-center p-6 text-center text-muted-foreground" role={pages.isError ? 'alert' : undefined}>
-      {pages.isError ? 'The page could not be loaded.' : 'This page does not exist, or you cannot see it.'}
+      {pages.isError ? t('docs.pages.couldNotLoad') : t('docs.pages.notFound')}
     </div></Pane>
   }
   return (
@@ -47,24 +49,24 @@ export function CustomPageView() {
         <PaneTitle render={<h1 />} className="m-0">{page.name}</PaneTitle>
         {/* The site's host stays visible, so a framed page cannot pass for Orbit itself (for example a fake sign-in). */}
         <span className="truncate text-xs text-muted-foreground" title={url}>{new URL(url).host}</span>
-        {framed ? <InfoTip text="Empty page? The site does not let Orbit frame it. Its frame-ancestors must allow this Orbit, or open it in a new tab." /> : null}
+        {framed ? <InfoTip text={t('docs.pages.emptyFrameTip')} /> : null}
         <a href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'ml-auto' })}>
-          <ArrowUpRightSquare className="size-4" /> Open in new tab
+          <ArrowUpRightSquare className="size-4" /> {t('docs.pages.openNewTab')}
         </a>
       </PaneHeader>
       {framed && blockedUrl === url ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground" role="status">
-          <p className="m-0 font-medium text-foreground">Reload Orbit to show this page.</p>
-          <p className="m-0">The page was added after this tab opened.</p>
-          <Button type="button" variant="outline" onClick={() => window.location.reload()}>Reload</Button>
+          <p className="m-0 font-medium text-foreground">{t('docs.pages.reloadToShow')}</p>
+          <p className="m-0">{t('docs.pages.addedAfterOpen')}</p>
+          <Button type="button" variant="outline" onClick={() => window.location.reload()}>{t('docs.pages.reload')}</Button>
         </div>
       ) : framed ? (
         // keyed by URL: a new address loads afresh instead of keeping the frame's own navigation
         <iframe key={url} title={page.name} src={url} sandbox={SANDBOX} referrerPolicy="no-referrer" allow="fullscreen; clipboard-write" className="min-h-0 w-full flex-1 border-0 bg-background" />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center text-muted-foreground" role="status">
-          <p className="m-0 font-medium text-foreground">Orbit cannot show this page here.</p>
-          <p className="m-0">Its site is not on this Orbit's list of allowed origins (Admin → General). Open it in a new tab.</p>
+          <p className="m-0 font-medium text-foreground">{t('docs.pages.cannotShow')}</p>
+          <p className="m-0">{t('docs.pages.originNotAllowed')}</p>
         </div>
       )}
     </Pane>

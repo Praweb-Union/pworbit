@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 
 import { commitTyped, isValidAddress } from '../../data/mail-compose'
 import { useContacts } from '../../hooks/mail'
+import { useTranslation } from '../../i18n'
 import { useTheme } from '../../theme'
 import { Icon, Text } from '../../ui'
 import { TextInput } from '../../ui/scaled'
@@ -20,6 +21,7 @@ export function RecipientField({ label, value, onChange, typed, onTyped, accesso
   onTyped: (text: string) => void
   accessory?: ReactNode
 }) {
+  const { t } = useTranslation()
   const { colors, scheme } = useTheme()
   const [focused, setFocused] = useState(false)
   const contacts = useContacts(focused ? typed : '')
@@ -38,7 +40,7 @@ export function RecipientField({ label, value, onChange, typed, onTyped, accesso
             <Pressable
               key={address}
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${address}${valid ? '' : ', not a valid address'}`}
+              accessibilityLabel={valid ? t('mail.mobile.recipient.remove', { address }) : t('mail.mobile.recipient.removeInvalid', { address })}
               onPress={() => onChange(value.filter((entry) => entry !== address))}
               className={`h-7 flex-row items-center gap-1 rounded-full border px-2.5 ${valid ? 'border-border bg-muted' : 'border-destructive bg-destructive/10'}`}
             >

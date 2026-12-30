@@ -10,6 +10,7 @@ import { Alert, Linking } from 'react-native'
 
 import * as api from '../../data/database-api'
 import { keys } from '../../data/keys'
+import { useTranslation } from '../../i18n'
 import { type Notify, useDatabaseWrite, useWorkspaceReadOnly } from '../../hooks/database'
 import { useOrbit } from '../../orbit-context'
 import { Button } from '../../ui'
@@ -27,12 +28,13 @@ function PressButton({ property, row, databaseId, linkId, notify }: { property: 
   const { client, workspaceId } = useOrbit()
   const queryClient = useQueryClient()
   const readOnly = useWorkspaceReadOnly()
+  const { t } = useTranslation()
   const press = useDatabaseWrite<string, DatabaseButtonPress>(databaseId, linkId, notify, {
     request: (propertyId) => api.pressButton(client, workspaceId, databaseId, row.id, propertyId, dayOf(new Date())),
     row: { id: () => row.id, reconcile: (_cached, result) => result.row },
     reconcileRows: (data, request, result, _vars, context) => placeRow(data, request, result.row, context),
     refetch: true,
-    error: 'Could not run the button.',
+    error: t('tasks.mobileDb.buttonRunError'),
   })
   const label = buttonLabel(property)
   const run = () =>
@@ -40,7 +42,7 @@ function PressButton({ property, row, databaseId, linkId, notify }: { property: 
       onSuccess: (result) => {
         const others = new Set(result.created_rows.map((created) => created.database_id).filter((id) => id !== databaseId))
         for (const id of others) void queryClient.invalidateQueries({ queryKey: keys.database(workspaceId, id) })
-        if (result.open_url) void Linking.openURL(result.open_url).catch(() => notify('Could not open the link.'))
+        if (result.open_url) void Linking.openURL(result.open_url).catch(() => notify(t('tasks.mobileDb.buttonOpenLinkError')))
       },
     })
   return (
@@ -55,8 +57,8 @@ function PressButton({ property, row, databaseId, linkId, notify }: { property: 
         const question = property.config.confirm
         if (!question) return run()
         Alert.alert(label, question, [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Continue', onPress: run },
+          { text: t('tasks.mobileDb.cancel'), style: 'cancel' },
+          { text: t('tasks.mobileDb.continue'), onPress: run },
         ])
       }}
     />

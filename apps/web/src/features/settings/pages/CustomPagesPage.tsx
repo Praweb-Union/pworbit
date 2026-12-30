@@ -19,8 +19,10 @@ import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { RequiredMark, RowIcon, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { customPageError, useCustomPages, useDeleteCustomPage, useSaveCustomPage } from '@/features/pages/api'
+import { useTranslation } from '@/lib/i18n'
 
 export function CustomPagesPage() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const canManage = useCan('workspace.update')
   const pages = useCustomPages(workspace.id, canManage)
@@ -28,45 +30,45 @@ export function CustomPagesPage() {
   const [editing, setEditing] = useState<CustomPage | 'new'>()
   const policy = pages.data?.policy
 
-  if (!canManage) return <SettingsCard title="Custom pages"><p className="m-0 text-muted-foreground">Only workspace owners and administrators can manage custom pages.</p></SettingsCard>
+  if (!canManage) return <SettingsCard title={t('settings.webWorkspace.customPages.title')}><p className="m-0 text-muted-foreground">{t('settings.webWorkspace.customPages.noAccess')}</p></SettingsCard>
 
   return <>
     <SettingsCard
-      title="Custom pages"
-      description="Show your own dashboards and internal tools in the sidebar. Each page opens in a sandboxed frame. The site must allow Orbit in its frame-ancestors."
-      actions={<Button type="button" disabled={!policy || policy.mode === 'off' || (policy.mode === 'listed' && policy.origins.length === 0)} onClick={() => setEditing('new')}>Add page</Button>}
+      title={t('settings.webWorkspace.customPages.title')}
+      description={t('settings.webWorkspace.customPages.description')}
+      actions={<Button type="button" disabled={!policy || policy.mode === 'off' || (policy.mode === 'listed' && policy.origins.length === 0)} onClick={() => setEditing('new')}>{t('settings.webWorkspace.customPages.addPage')}</Button>}
     >
-      {pages.isPending ? <LoadingText>Loading…</LoadingText> : policy?.mode === 'off' ? (
-        <p className="m-0 text-muted-foreground">Custom pages are off on this Orbit. Its administrator turns them on in Admin → General.</p>
+      {pages.isPending ? <LoadingText>{t('settings.webWorkspace.customPages.loading')}</LoadingText> : policy?.mode === 'off' ? (
+        <p className="m-0 text-muted-foreground">{t('settings.webWorkspace.customPages.off')}</p>
       ) : policy?.mode === 'listed' && policy.origins.length === 0 ? (
-        <p className="m-0 text-muted-foreground">No site is allowed yet. The administrator of this Orbit adds sites in Admin → General → Custom pages, for example <code>https://grafana.example.com</code>.</p>
+        <p className="m-0 text-muted-foreground">{t('settings.webWorkspace.customPages.noSiteBefore')} <code>https://grafana.example.com</code>{t('settings.webWorkspace.customPages.noSiteAfter')}</p>
       ) : policy?.mode === 'listed' ? (
-        <p className="m-0 text-muted-foreground">Allowed origins: {policy.origins.map((origin, index) => <span key={origin}>{index ? ', ' : null}<code>{origin}</code></span>)}</p>
+        <p className="m-0 text-muted-foreground">{t('settings.webWorkspace.customPages.allowedOrigins')} {policy.origins.map((origin, index) => <span key={origin}>{index ? ', ' : null}<code>{origin}</code></span>)}</p>
       ) : (
-        <p className="m-0 text-muted-foreground">Any https site can be a page.</p>
+        <p className="m-0 text-muted-foreground">{t('settings.webWorkspace.customPages.anyHttps')}</p>
       )}
     </SettingsCard>
-    <SettingsCard title="Pages" flush>
+    <SettingsCard title={t('settings.webWorkspace.customPages.pagesTitle')} flush>
       <div className="flex flex-col divide-y">
-        {pages.isError ? <SettingsRow role="alert">Custom pages could not be loaded.</SettingsRow> : null}
-        {pages.data?.items.length === 0 ? <SettingsRow>No custom pages yet.</SettingsRow> : null}
+        {pages.isError ? <SettingsRow role="alert">{t('settings.webWorkspace.customPages.loadFailed')}</SettingsRow> : null}
+        {pages.data?.items.length === 0 ? <SettingsRow>{t('settings.webWorkspace.customPages.empty')}</SettingsRow> : null}
         {pages.data?.items.map((page) => <SettingsRow key={page.id} className="flex-nowrap">
           <RowIcon>{page.icon ? <span aria-hidden="true" className="text-base">{page.icon}</span> : <Global />}</RowIcon>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex items-center gap-2 text-[13px] font-medium text-foreground">
               <Link to={`/pages/${page.slug}`} className="hover:underline">{page.name}</Link>
-              {page.admins_only ? <Badge variant="secondary">Admins only</Badge> : null}
-              {pages.data?.blocked.includes(page.id) ? <Badge variant="destructive">Origin not allowed</Badge> : null}
+              {page.admins_only ? <Badge variant="secondary">{t('settings.webWorkspace.customPages.adminsOnly')}</Badge> : null}
+              {pages.data?.blocked.includes(page.id) ? <Badge variant="destructive">{t('settings.webWorkspace.customPages.originNotAllowed')}</Badge> : null}
             </span>
             <span className="truncate text-xs text-muted-foreground/70">/pages/{page.slug} · {page.url}</span>
           </div>
           <span className="flex gap-1">
-            <Button variant="ghost" type="button" onClick={() => setEditing(page)}>Edit</Button>
+            <Button variant="ghost" type="button" onClick={() => setEditing(page)}>{t('settings.webWorkspace.customPages.edit')}</Button>
             <Button variant="ghost" type="button" disabled={deletePage.isPending} onClick={async () => {
-              if (await confirmAction({ title: `Remove ${page.name}?`, description: 'The page leaves the sidebar for everyone. Links to it stop working.', confirmLabel: 'Remove', danger: true })) {
-                deletePage.mutate(page, { onError: () => toast.error('The page could not be removed.') })
+              if (await confirmAction({ title: t('settings.webWorkspace.customPages.removeTitle', { name: page.name }), description: t('settings.webWorkspace.customPages.removeDescription'), confirmLabel: t('settings.webWorkspace.customPages.remove'), danger: true })) {
+                deletePage.mutate(page, { onError: () => toast.error(t('settings.webWorkspace.customPages.removeFailed')) })
               }
-            }}>Remove</Button>
+            }}>{t('settings.webWorkspace.customPages.remove')}</Button>
           </span>
         </SettingsRow>)}
       </div>
@@ -76,6 +78,7 @@ export function CustomPagesPage() {
 }
 
 function CustomPageDialog({ workspaceId, page, onClose }: { workspaceId: string; page?: CustomPage; onClose: () => void }) {
+  const { t } = useTranslation()
   const save = useSaveCustomPage(workspaceId)
   const [name, setName] = useState(page?.name ?? '')
   const [icon, setIcon] = useState(page?.icon ?? '')
@@ -101,26 +104,26 @@ function CustomPageDialog({ workspaceId, page, onClose }: { workspaceId: string;
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
     <DialogContent className="sm:max-w-lg">
-      <DialogHeader><DialogTitle>{page ? `Edit ${page.name}` : 'Add page'}</DialogTitle></DialogHeader>
+      <DialogHeader><DialogTitle>{page ? t('settings.webWorkspace.customPages.editTitle', { name: page.name }) : t('settings.webWorkspace.customPages.addPage')}</DialogTitle></DialogHeader>
       <form id="custom-page-form" className="grid gap-4" onSubmit={(event) => void submit(event)}>
         <div className="grid grid-cols-[1fr_5rem] gap-3">
-          <Field><FieldLabel htmlFor="custom-page-name">Name <RequiredMark /></FieldLabel><Input id="custom-page-name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="Deploys" /></Field>
-          <Field><FieldLabel htmlFor="custom-page-icon">Icon</FieldLabel><Input id="custom-page-icon" value={icon} maxLength={8} onChange={(event) => setIcon(event.target.value)} placeholder="🚀" /></Field>
+          <Field><FieldLabel htmlFor="custom-page-name">{t('settings.webWorkspace.customPages.nameLabel')} <RequiredMark /></FieldLabel><Input id="custom-page-name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t('settings.webWorkspace.customPages.namePlaceholder')} /></Field>
+          <Field><FieldLabel htmlFor="custom-page-icon">{t('settings.webWorkspace.customPages.iconLabel')}</FieldLabel><Input id="custom-page-icon" value={icon} maxLength={8} onChange={(event) => setIcon(event.target.value)} placeholder={t('settings.webWorkspace.customPages.iconPlaceholder')} /></Field>
         </div>
         <Field>
-          <FieldLabel htmlFor="custom-page-url">URL <RequiredMark /> <InfoTip text="An https URL that this Orbit allows. A path or query after the page's address in Orbit is added to it." /></FieldLabel>
-          <Input id="custom-page-url" type="url" value={url} maxLength={2048} onChange={(event) => setUrl(event.target.value)} placeholder="https://grafana.example.com/d/deploys" />
+          <FieldLabel htmlFor="custom-page-url">{t('settings.webWorkspace.customPages.urlLabel')} <RequiredMark /> <InfoTip text={t('settings.webWorkspace.customPages.urlTip')} /></FieldLabel>
+          <Input id="custom-page-url" type="url" value={url} maxLength={2048} onChange={(event) => setUrl(event.target.value)} placeholder={t('settings.webWorkspace.customPages.urlPlaceholder')} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="custom-page-slug">Address <RequiredMark /> <InfoTip text="The page opens at /pages/<address>. Lowercase letters, digits and hyphens." /></FieldLabel>
-          <Input id="custom-page-slug" value={address} maxLength={48} aria-invalid={address !== '' && !isSlug(address)} onChange={(event) => setSlug(event.target.value.toLowerCase())} placeholder="deploys" />
+          <FieldLabel htmlFor="custom-page-slug">{t('settings.webWorkspace.customPages.addressLabel')} <RequiredMark /> <InfoTip text={t('settings.webWorkspace.customPages.addressTip')} /></FieldLabel>
+          <Input id="custom-page-slug" value={address} maxLength={48} aria-invalid={address !== '' && !isSlug(address)} onChange={(event) => setSlug(event.target.value.toLowerCase())} placeholder={t('settings.webWorkspace.customPages.addressPlaceholder')} />
         </Field>
-        <Label className="flex items-center gap-2"><Switch checked={adminsOnly} onCheckedChange={setAdminsOnly} /> Only owners and admins see it</Label>
+        <Label className="flex items-center gap-2"><Switch checked={adminsOnly} onCheckedChange={setAdminsOnly} /> {t('settings.webWorkspace.customPages.adminsOnlyLabel')}</Label>
         {error ? <p className="m-0 text-destructive" role="alert">{error}</p> : null}
       </form>
       <DialogFooter>
-        <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
-        <Button type="submit" form="custom-page-form" disabled={save.isPending || !ready}>{page ? 'Save' : 'Add page'}</Button>
+        <Button variant="outline" type="button" onClick={onClose}>{t('common.cancel')}</Button>
+        <Button type="submit" form="custom-page-form" disabled={save.isPending || !ready}>{page ? t('common.save') : t('settings.webWorkspace.customPages.addPage')}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

@@ -12,6 +12,7 @@ import { useOrbit } from '../../../orbit-context'
 import { errorMessage } from '../../../session-context'
 import { providerDevice } from '../../../sign-in-provider'
 import { Button, Input, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /**
  * The web's Security page: the authenticator app (set up, new recovery codes, turn off) and the connected Google and
@@ -20,6 +21,7 @@ import { Button, Input, Text } from '../../../ui'
  * WebAuthn prompt, which Expo Go does not offer, so Add passkey stays on the web.
  */
 export default function SecurityScreen() {
+  const { t } = useTranslation()
   const { client, user } = useOrbit()
   const queryClient = useQueryClient()
   const status = useTwoFactor()
@@ -42,7 +44,7 @@ export default function SecurityScreen() {
   const confirmIdentity = useConfirmIdentity()
 
   const confirmed = (title: string, description: string, confirmLabel: string, then: (password?: string) => Promise<unknown>) => {
-    if (user.has_password) return setPrompt({ title, description, label: 'Current password', confirmLabel, secure: true, onSubmit: then })
+    if (user.has_password) return setPrompt({ title, description, label: t('profile.mobile.common.currentPassword'), confirmLabel, secure: true, onSubmit: then })
     setConfirm({
       title,
       description,
@@ -67,10 +69,10 @@ export default function SecurityScreen() {
     const label = providerLabel(provider, options.data?.oidc_name)
     if (user.has_password) {
       return setPrompt({
-        title: `Connect ${label}`,
-        description: `Confirm your password, then sign in with ${label}.`,
-        label: 'Current password',
-        confirmLabel: 'Continue',
+        title: t('profile.mobile.security.connectProvider', { provider: label }),
+        description: t('profile.mobile.security.connectProviderDesc', { provider: label }),
+        label: t('profile.mobile.common.currentPassword'),
+        confirmLabel: t('profile.mobile.common.continue'),
         secure: true,
         onSubmit: (password) =>
           startProviderSignIn(client, provider, 'connect', providerDevice, password).then(connected, (error: unknown) => {
@@ -87,9 +89,9 @@ export default function SecurityScreen() {
 
   const askDisconnect = (provider: Provider) =>
     setConfirm({
-      title: `Disconnect ${providerLabel(provider, options.data?.oidc_name)}?`,
-      description: `You can no longer sign in to Orbit with ${providerLabel(provider, options.data?.oidc_name)}.`,
-      confirmLabel: 'Disconnect',
+      title: t('profile.mobile.security.disconnectProviderTitle', { provider: providerLabel(provider, options.data?.oidc_name) }),
+      description: t('profile.mobile.security.disconnectProviderDesc', { provider: providerLabel(provider, options.data?.oidc_name) }),
+      confirmLabel: t('profile.mobile.common.disconnect'),
       danger: true,
       onConfirm: () => {
         setAccountsError(null)
@@ -100,74 +102,91 @@ export default function SecurityScreen() {
   const passkeysOn = options.data?.passkeys_enabled === true
   const askRemovePasskey = (passkey: PasskeyRecord) =>
     setConfirm({
-      title: `Remove ${passkey.name}?`,
-      description: 'You can no longer sign in with this passkey.',
-      confirmLabel: 'Remove passkey',
+      title: t('profile.mobile.security.removePasskeyTitle', { name: passkey.name }),
+      description: t('profile.mobile.security.removePasskeyDesc'),
+      confirmLabel: t('profile.mobile.security.removePasskeyConfirm'),
       danger: true,
       onConfirm: () => removePasskey.mutate(passkey.id),
     })
 
   const passkeyRows: { key: string; content: ReactNode }[] = [
-    ...(options.data && !passkeysOn ? [{ key: 'domain', content: <View className="flex-1"><Note>Passkeys need Orbit to be opened at a domain name.</Note></View> }] : []),
-    ...(passkeys.isPending ? [{ key: 'loading', content: <View className="flex-1"><Note loading>Loading passkeys…</Note></View> }] : []),
-    ...(passkeys.isError ? [{ key: 'error', content: <><Note error>Passkeys could not be loaded.</Note><Button label="Retry" variant="ghost" onPress={() => void passkeys.refetch()} /></> }] : []),
-    ...(passkeys.isSuccess && passkeys.data.length === 0 && passkeysOn ? [{ key: 'empty', content: <View className="flex-1"><Note>No passkeys yet.</Note></View> }] : []),
+    ...(options.data && !passkeysOn ? [{ key: 'domain', content: <View className="flex-1"><Note>{t('profile.mobile.security.passkeysNeedDomain')}</Note></View> }] : []),
+    ...(passkeys.isPending ? [{ key: 'loading', content: <View className="flex-1"><Note loading>{t('profile.mobile.security.loadingPasskeys')}</Note></View> }] : []),
+    ...(passkeys.isError ? [{ key: 'error', content: <><Note error>{t('profile.mobile.security.passkeysLoadError')}</Note><Button label={t('profile.mobile.common.retry')} variant="ghost" onPress={() => void passkeys.refetch()} /></> }] : []),
+    ...(passkeys.isSuccess && passkeys.data.length === 0 && passkeysOn ? [{ key: 'empty', content: <View className="flex-1"><Note>{t('profile.mobile.security.noPasskeys')}</Note></View> }] : []),
     ...(passkeys.data ?? []).map((passkey) => ({
       key: passkey.id,
       content: (
         <>
           <RowIcon icon="fingerScan" />
-          <RowText title={passkey.name} subtitle={`Added ${passkeyAgo(passkey.created_at)} · ${passkey.last_used_at ? `Last used ${passkeyAgo(passkey.last_used_at)}` : 'Never used'}`} />
-          <Button label="Remove" variant="ghost" disabled={removePasskey.isPending} onPress={() => askRemovePasskey(passkey)} />
+          <RowText
+            title={passkey.name}
+            subtitle={t('profile.mobile.security.passkeySubtitle', {
+              added: t('profile.mobile.security.passkeyAdded', { time: passkeyAgo(passkey.created_at) }),
+              used: passkey.last_used_at
+                ? t('profile.mobile.security.passkeyLastUsed', { time: passkeyAgo(passkey.last_used_at) })
+                : t('profile.mobile.security.neverUsed'),
+            })}
+          />
+          <Button label={t('profile.mobile.common.remove')} variant="ghost" disabled={removePasskey.isPending} onPress={() => askRemovePasskey(passkey)} />
         </>
       ),
     })),
-    ...(removePasskey.isError ? [{ key: 'remove-error', content: <View className="flex-1"><Note error>The passkey could not be removed. {errorMessage(removePasskey.error)}</Note></View> }] : []),
-    ...(passkeysOn ? [{ key: 'hint', content: <View className="flex-1"><Note>Adding a passkey needs a browser's passkey prompt: add one in Orbit on the web.</Note></View> }] : []),
+    ...(removePasskey.isError ? [{ key: 'remove-error', content: <View className="flex-1"><Note error>{t('profile.mobile.security.removePasskeyError', { error: errorMessage(removePasskey.error) })}</Note></View> }] : []),
+    ...(passkeysOn ? [{ key: 'hint', content: <View className="flex-1"><Note>{t('profile.mobile.security.addPasskeyHint')}</Note></View> }] : []),
   ]
 
   return (
     <SettingsShell
-      title="Account settings"
+      title={t('profile.mobile.common.accountSettings')}
       nav={ACCOUNT_NAV}
       onRefresh={() => Promise.all([status.refetch(), accounts.refetch(), passkeys.refetch()])}
     >
       <SettingsCard
-        title="Authenticator app"
-        description="Sign-in asks for a code from an app such as 1Password, Authy or Google Authenticator after your password."
+        title={t('profile.mobile.security.authenticatorApp')}
+        description={t('profile.mobile.security.authenticatorAppDesc')}
         actions={
           status.data ? (
             enabled ? (
               <>
                 <Button
-                  label="New recovery codes"
+                  label={t('profile.mobile.security.newRecoveryCodes')}
                   variant="outline"
                   disabled={pending === 'two_factor'}
                   onPress={() =>
-                    confirmed('New recovery codes', 'Your current recovery codes stop working.', 'Make new codes', async (password) =>
-                      setCodes({ title: 'New recovery codes', codes: await writes.regenerate.mutateAsync(password) }),
+                    confirmed(
+                      t('profile.mobile.security.newRecoveryCodes'),
+                      t('profile.mobile.security.currentCodesStop'),
+                      t('profile.mobile.security.makeNewCodes'),
+                      async (password) => setCodes({ title: t('profile.mobile.security.newRecoveryCodes'), codes: await writes.regenerate.mutateAsync(password) }),
                     )
                   }
                 />
                 <Button
-                  label="Turn off"
+                  label={t('profile.mobile.security.turnOff')}
                   variant="destructive"
                   disabled={pending === 'two_factor'}
                   onPress={() =>
-                    confirmed('Turn off two-factor sign-in?', 'Sign-in asks only for your password again, and your recovery codes stop working.', 'Turn off', (password) =>
-                      writes.disable.mutateAsync(password),
+                    confirmed(
+                      t('profile.mobile.security.turnOffTwoFactorTitle'),
+                      t('profile.mobile.security.turnOffTwoFactorDesc'),
+                      t('profile.mobile.security.turnOff'),
+                      (password) => writes.disable.mutateAsync(password),
                     )
                   }
                 />
               </>
             ) : (
               <Button
-                label="Set up"
+                label={t('profile.mobile.security.setUp')}
                 variant="outline"
                 loading={pending === 'two_factor'}
                 onPress={() =>
-                  confirmed('Set up an authenticator app', user.has_password ? 'Confirm your password to start.' : 'Orbit may ask you to sign in again to start.', 'Continue', async (password) =>
-                    setSetup(await writes.setup.mutateAsync(password)),
+                  confirmed(
+                    t('profile.mobile.security.setUpAuthenticatorTitle'),
+                    user.has_password ? t('profile.mobile.security.setUpPasswordDesc') : t('profile.mobile.security.setUpReauthDesc'),
+                    t('profile.mobile.common.continue'),
+                    async (password) => setSetup(await writes.setup.mutateAsync(password)),
                   )
                 }
               />
@@ -176,40 +195,40 @@ export default function SecurityScreen() {
         }
         flush
       >
-        {status.isPending ? <View className="p-4"><Note loading>Loading…</Note></View> : null}
-        {status.isError ? <View className="p-4"><Note error>Two-factor sign-in could not be loaded.</Note></View> : null}
+        {status.isPending ? <View className="p-4"><Note loading>{t('profile.mobile.common.loading')}</Note></View> : null}
+        {status.isError ? <View className="p-4"><Note error>{t('profile.mobile.security.twoFactorLoadError')}</Note></View> : null}
         {status.data ? (
           <SettingsRow first>
             <RowIcon icon="mobile" />
-            <RowText title="Two-factor sign-in" subtitle={twoFactorSummary(status.data)} badges={<Badge label={enabled ? 'On' : 'Off'} tone={enabled ? 'primary' : 'secondary'} />} />
+            <RowText title={t('profile.mobile.security.twoFactorSignIn')} subtitle={twoFactorSummary(status.data)} badges={<Badge label={enabled ? t('profile.mobile.common.on') : t('profile.mobile.common.off')} tone={enabled ? 'primary' : 'secondary'} />} />
           </SettingsRow>
         ) : null}
         {twoFactorError ? <View className="px-4 pb-4"><Note error>{twoFactorError}</Note></View> : null}
       </SettingsCard>
 
       {rows.length > 0 ? (
-        <SettingsCard title="Connected accounts" description="Sign in to Orbit with these accounts instead of a password." flush>
+        <SettingsCard title={t('profile.mobile.security.connectedAccounts')} description={t('profile.mobile.security.connectedAccountsDesc')} flush>
           {rows.map(({ provider, account }, index) => (
             <SettingsRow key={provider} first={index === 0}>
               <RowIcon icon={provider} />
-              <RowText title={providerLabel(provider, options.data?.oidc_name)} subtitle={account ? (account.email ?? 'Connected') : 'Not connected'} />
+              <RowText title={providerLabel(provider, options.data?.oidc_name)} subtitle={account ? (account.email ?? t('profile.mobile.common.connected')) : t('profile.mobile.common.notConnected')} />
               {account ? (
-                <Button label="Disconnect" variant="outline" size="sm" disabled={disconnect.isPending} onPress={() => askDisconnect(provider)} />
+                <Button label={t('profile.mobile.common.disconnect')} variant="outline" size="sm" disabled={disconnect.isPending} onPress={() => askDisconnect(provider)} />
               ) : (
-                <Button label="Connect" variant="outline" size="sm" loading={pending === provider} disabled={pending !== null} onPress={() => connect(provider)} />
+                <Button label={t('profile.mobile.common.connect')} variant="outline" size="sm" loading={pending === provider} disabled={pending !== null} onPress={() => connect(provider)} />
               )}
             </SettingsRow>
           ))}
-          {accounts.isError ? <View className="px-4 pb-4"><Note error>Connected accounts could not be loaded.</Note></View> : null}
+          {accounts.isError ? <View className="px-4 pb-4"><Note error>{t('profile.mobile.security.connectedAccountsLoadError')}</Note></View> : null}
           {accountsError ? <View className="px-4 pb-4"><Note error>{accountsError}</Note></View> : null}
         </SettingsCard>
       ) : null}
 
       <SettingsCard
-        title="Passkeys"
-        description="Sign in with your fingerprint, face or device screen lock instead of a password."
+        title={t('profile.mobile.security.passkeys')}
+        description={t('profile.mobile.security.passkeysDesc')}
         // the web's Add passkey needs the browser's passkey prompt, which the app does not have: off here, the last row says why
-        actions={passkeysOn ? <Button label="Add passkey" variant="outline" disabled /> : undefined}
+        actions={passkeysOn ? <Button label={t('profile.mobile.security.addPasskey')} variant="outline" disabled /> : undefined}
         flush
       >
         {passkeyRows.map((row, index) => <SettingsRow key={row.key} first={index === 0}>{row.content}</SettingsRow>)}
@@ -221,7 +240,7 @@ export default function SecurityScreen() {
         setup={setup}
         onEnabled={(list) => {
           setSetup(null)
-          setCodes({ title: 'Two-factor sign-in is on', codes: list })
+          setCodes({ title: t('profile.mobile.security.twoFactorOn'), codes: list })
         }}
         onClose={() => setSetup(null)}
       />
@@ -232,6 +251,7 @@ export default function SecurityScreen() {
 
 /** Step two of the setup: the QR code (for another device), the key, the authenticator app link, then the code. */
 function SetupDialog({ setup, onEnabled, onClose }: { setup: TotpSetup | null; onEnabled: (codes: string[]) => void; onClose: () => void }) {
+  const { t } = useTranslation()
   const { enable } = useTwoFactorWrites()
   const [code, setCode] = useState('')
   const submit = () => {
@@ -246,22 +266,22 @@ function SetupDialog({ setup, onEnabled, onClose }: { setup: TotpSetup | null; o
   return (
     <Dialog
       visible={setup !== null}
-      title="Add Orbit to your authenticator app"
-      description="Open the setup link in an authenticator app on this phone, or scan the QR code from another device, or enter the key by hand. Then enter the code the app shows."
+      title={t('profile.mobile.security.setupDialogTitle')}
+      description={t('profile.mobile.security.setupDialogDesc')}
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
-          <Button label={enable.isPending ? 'Turning on…' : 'Turn on'} disabled={enable.isPending || !code.trim()} onPress={submit} />
+          <Button label={t('profile.mobile.common.cancel')} variant="outline" onPress={onClose} />
+          <Button label={enable.isPending ? t('profile.mobile.security.turningOn') : t('profile.mobile.security.turnOn')} disabled={enable.isPending || !code.trim()} onPress={submit} />
         </>
       }
     >
       {setup ? (
         <>
-          <Image accessibilityLabel="QR code for your authenticator app" source={{ uri: setup.qr_code }} className="size-42 self-center rounded-md bg-white" />
-          <Button label="Open in authenticator app" icon="key" variant="outline" onPress={() => void Linking.openURL(setup.otpauth_url).catch(() => undefined)} />
-          <CopyValue label="Setup key" value={setup.secret} />
-          <Input label="Code from the app" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" returnKeyType="done" onSubmitEditing={submit} error={enable.isError ? errorMessage(enable.error) : undefined} />
+          <Image accessibilityLabel={t('profile.mobile.security.qrCodeLabel')} source={{ uri: setup.qr_code }} className="size-42 self-center rounded-md bg-white" />
+          <Button label={t('profile.mobile.security.openInAuthenticator')} icon="key" variant="outline" onPress={() => void Linking.openURL(setup.otpauth_url).catch(() => undefined)} />
+          <CopyValue label={t('profile.mobile.security.setupKey')} value={setup.secret} />
+          <Input label={t('profile.mobile.security.codeFromApp')} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" returnKeyType="done" onSubmitEditing={submit} error={enable.isError ? errorMessage(enable.error) : undefined} />
         </>
       ) : null}
     </Dialog>
@@ -269,22 +289,23 @@ function SetupDialog({ setup, onEnabled, onClose }: { setup: TotpSetup | null; o
 }
 
 function RecoveryCodesDialog({ codes, onClose }: { codes: { title: string; codes: string[] } | null; onClose: () => void }) {
-  const text = codes ? `Orbit recovery codes\nEach code signs in once in place of an authenticator app code.\n\n${codes.codes.join('\n')}\n` : ''
+  const { t } = useTranslation()
+  const text = codes ? t('profile.mobile.security.recoveryCodesText', { codes: codes.codes.join('\n') }) : ''
   return (
     <Dialog
       visible={codes !== null}
       title={codes?.title ?? ''}
-      description="Save these recovery codes somewhere safe. Each one signs you in once if you lose your authenticator app. They are shown only now."
+      description={t('profile.mobile.security.recoveryCodesDesc')}
       onClose={onClose}
       footer={
         <>
-          <Button label="Copy" icon="copy" variant="outline" onPress={() => void Clipboard.setStringAsync(codes?.codes.join('\n') ?? '')} />
-          <Button label="Share" icon="send" variant="outline" onPress={() => void Share.share({ message: text })} />
-          <Button label="Done" onPress={onClose} />
+          <Button label={t('profile.mobile.common.copy')} icon="copy" variant="outline" onPress={() => void Clipboard.setStringAsync(codes?.codes.join('\n') ?? '')} />
+          <Button label={t('profile.mobile.common.share')} icon="send" variant="outline" onPress={() => void Share.share({ message: text })} />
+          <Button label={t('profile.mobile.common.done')} onPress={onClose} />
         </>
       }
     >
-      <View accessibilityLabel="Recovery codes" className="flex-row flex-wrap gap-y-1.5 p-4 rounded-md bg-muted">
+      <View accessibilityLabel={t('profile.mobile.security.recoveryCodesLabel')} className="flex-row flex-wrap gap-y-1.5 p-4 rounded-md bg-muted">
         {codes?.codes.map((code) => (
           <Text key={code} selectable className="w-[50%] font-mono text-[13px] text-foreground leading-[21px]">
             {code}
@@ -297,6 +318,7 @@ function RecoveryCodesDialog({ codes, onClose }: { codes: { title: string; codes
 
 /** A read-only value with the web's copy button. */
 function CopyValue({ label, value }: { label: string; value: string }) {
+  const { t } = useTranslation()
   return (
     <View className="gap-2">
       <Text className="font-noto-medium text-[14px]">{label}</Text>
@@ -304,7 +326,7 @@ function CopyValue({ label, value }: { label: string; value: string }) {
         <Text selectable className="flex-1 font-mono text-[13px] text-foreground p-2 rounded-md border border-input leading-[21px]">
           {value}
         </Text>
-        <Button label="Copy" icon="copy" variant="outline" size="sm" onPress={() => void Clipboard.setStringAsync(value)} />
+        <Button label={t('profile.mobile.common.copy')} icon="copy" variant="outline" size="sm" onPress={() => void Clipboard.setStringAsync(value)} />
       </View>
     </View>
   )

@@ -2,9 +2,11 @@ import { ArrowRight, DocumentText, Grid } from 'reicon-react'
 import { cn } from 'cn'
 import { Emoji } from '@/components/common/Emoji'
 import { pageBlockState, usePageEditorContext } from './pageEditorContext'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 /** Card body of the custom `page` block: links to another page, greyed out when the target is trashed or missing. */
 export function PageBlockCard({ pageId }: { pageId: string }) {
+  const { t } = useTranslation()
   const { resolvePage, onOpenPage } = usePageEditorContext()
   const state = pageBlockState(pageId, resolvePage)
   const disabled = state.kind !== 'ok'
@@ -42,10 +44,10 @@ export function PageBlockCard({ pageId }: { pageId: string }) {
           state.kind === 'missing' && 'no-underline',
         )}
       >
-        {state.kind === 'missing' ? 'Missing page' : state.title}
+        {state.kind === 'missing' ? t('docs.editor.missingPage') : state.title}
       </span>
       {state.kind === 'trashed' ? (
-        <span className="shrink-0 text-xs font-normal text-muted-foreground">Page in trash</span>
+        <span className="shrink-0 text-xs font-normal text-muted-foreground">{t('docs.editor.pageInTrash')}</span>
       ) : null}
       {state.kind === 'ok' ? (
         <ArrowRight className="ml-auto size-[15px] shrink-0 text-muted-foreground/70 opacity-0 group-hover/pagecard:opacity-100 group-focus-visible/pagecard:opacity-100" />
@@ -58,7 +60,7 @@ export function PageBlockCard({ pageId }: { pageId: string }) {
 export function PageBlockExternalHTML({ pageId }: { pageId: string }) {
   const { resolvePage } = usePageEditorContext()
   const state = pageBlockState(pageId, resolvePage)
-  return <p data-page-id={pageId}>{state.kind === 'missing' ? 'Missing page' : state.title}</p>
+  return <p data-page-id={pageId}>{state.kind === 'missing' ? i18n.t('docs.editor.missingPage') : state.title}</p>
 }
 
 type PageBlockViewProps = { block: { props: { pageId: string } } }

@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { relativeTime } from '@/lib/format'
 import { markTerms, personName, sentRecipients, threadSenders } from '@/features/mail/mailLib'
 import type { AvatarOf } from './useMailAvatar'
+import { useTranslation } from '@/lib/i18n'
 
 interface ThreadRowProps {
   thread: MailThreadSummary
@@ -65,6 +66,7 @@ function RowAction({ label, onClick, children }: { label: string; onClick: () =>
  * mailbox when several show. On hover, Archive, Read and Trash take the time's place.
  */
 export function ThreadRow({ thread, labels, active, focused, selected, selecting, draft = false, sentView = false, mailboxName, avatarOf, terms, onOpen, onSelect, onStar, onArchive, onToggleRead, onTrash }: ThreadRowProps) {
+  const { t } = useTranslation()
   const chips = thread.labels.flatMap((id) => labels.get(id) ?? [])
   const time = (sentView && thread.last_sent_at) || thread.last_message_at
   const who = sentView ? sentRecipients(thread) : threadSenders(thread)
@@ -79,7 +81,7 @@ export function ThreadRow({ thread, labels, active, focused, selected, selecting
       data-unread={thread.unread || undefined}
       role="button"
       tabIndex={0}
-      aria-label={`${thread.unread ? 'Unread, ' : ''}${who}: ${thread.subject || '(no subject)'}${draft ? ', draft' : ''}`}
+      aria-label={`${thread.unread ? t('mail.web.threadRow.unreadPrefix') : ''}${who}: ${thread.subject || t('mail.web.common.noSubject')}${draft ? t('mail.web.threadRow.draftSuffix') : ''}`}
       onClick={() => onOpen(thread.id)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' && event.target === event.currentTarget) onOpen(thread.id)
@@ -96,7 +98,7 @@ export function ThreadRow({ thread, labels, active, focused, selected, selecting
           />
         </span>
         <span className="invisible absolute inset-0 flex items-center justify-center group-data-selecting/row:visible hover-fine:group-hover/row:visible">
-          <Checkbox aria-label="Select conversation" checked={selected} onCheckedChange={() => onSelect(thread.id)} />
+          <Checkbox aria-label={t('mail.web.threadRow.selectConversation')} checked={selected} onCheckedChange={() => onSelect(thread.id)} />
         </span>
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -105,14 +107,14 @@ export function ThreadRow({ thread, labels, active, focused, selected, selecting
             {who}
             {thread.message_count > 1 ? <span className="ml-1 text-xs font-normal text-muted-foreground/70">{thread.message_count}</span> : null}
           </span>
-          {draft ? <span className="shrink-0 text-[0.8125rem] font-normal text-destructive">Draft</span> : null}
+          {draft ? <span className="shrink-0 text-[0.8125rem] font-normal text-destructive">{t('mail.web.common.draft')}</span> : null}
           <span className="flex-1" />
           <span className="shrink-0 text-xs text-muted-foreground/70 hover-fine:group-hover/row:invisible" title={new Date(time).toLocaleString()}>
             {relativeTime(time)}
           </span>
         </div>
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate text-[0.8125rem] text-foreground group-data-unread/row:font-semibold">{thread.subject ? <Marked text={thread.subject} terms={terms} /> : '(no subject)'}</span>
+          <span className="min-w-0 truncate text-[0.8125rem] text-foreground group-data-unread/row:font-semibold">{thread.subject ? <Marked text={thread.subject} terms={terms} /> : t('mail.web.common.noSubject')}</span>
           {mailboxName ? <span className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">{mailboxName}</span> : null}
         </div>
         <div className="truncate text-xs text-muted-foreground/70"><Marked text={thread.snippet} terms={terms} /></div>
@@ -133,30 +135,30 @@ export function ThreadRow({ thread, labels, active, focused, selected, selecting
         onClick={(event) => event.stopPropagation()}
       >
         {thread.folder === 'archive' ? (
-          <RowAction label="Move to inbox" onClick={() => onArchive(thread)}><DirectInbox className="size-3.5" /></RowAction>
+          <RowAction label={t('mail.web.actions.moveToInbox')} onClick={() => onArchive(thread)}><DirectInbox className="size-3.5" /></RowAction>
         ) : thread.folder !== 'trash' && thread.folder !== 'spam' ? (
-          <RowAction label="Archive" onClick={() => onArchive(thread)}><Archive className="size-3.5" /></RowAction>
+          <RowAction label={t('mail.web.actions.archive')} onClick={() => onArchive(thread)}><Archive className="size-3.5" /></RowAction>
         ) : null}
-        <RowAction label={thread.unread ? 'Mark as read' : 'Mark as unread'} onClick={() => onToggleRead(thread)}>
+        <RowAction label={thread.unread ? t('mail.web.actions.markAsRead') : t('mail.web.actions.markAsUnread')} onClick={() => onToggleRead(thread)}>
           {thread.unread ? <Mail className="size-3.5" /> : <SmsTracking className="size-3.5" />}
         </RowAction>
-        {thread.folder !== 'trash' ? <RowAction label="Move to trash" onClick={() => onTrash(thread)}><Trash className="size-3.5" /></RowAction> : null}
+        {thread.folder !== 'trash' ? <RowAction label={t('mail.web.actions.moveToTrash')} onClick={() => onTrash(thread)}><Trash className="size-3.5" /></RowAction> : null}
       </div>
       <div className="flex shrink-0 flex-col items-center gap-1 text-muted-foreground/70" onClick={(event) => event.stopPropagation()}>
-        <Tip label={thread.starred ? 'Unstar' : 'Star'}>
+        <Tip label={thread.starred ? t('mail.web.actions.unstar') : t('mail.web.actions.star')}>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
             className="text-muted-foreground/70"
-            aria-label={thread.starred ? 'Unstar' : 'Star'}
+            aria-label={thread.starred ? t('mail.web.actions.unstar') : t('mail.web.actions.star')}
             aria-pressed={thread.starred}
             onClick={() => onStar(thread)}
           >
             <Star className={cn('size-4', thread.starred && 'fill-[#fcd452] text-[#fcd452]')} />
           </Button>
         </Tip>
-        {thread.has_attachments ? <Paperclip className="size-3.5" aria-label="Has attachments" /> : null}
+        {thread.has_attachments ? <Paperclip className="size-3.5" aria-label={t('mail.web.threadRow.hasAttachments')} /> : null}
       </div>
     </div>
   )

@@ -5,17 +5,19 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useLoginSecondFactor } from '@/features/auth/api'
 import { AuthForm } from '@/features/auth/components/AuthForm'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * The code step after a sign-in the account guards with two-factor. `onBack` gets the reason when the challenge
  * expired or was used up, and `null` when the person pressed Back.
  */
 export function TwoFactorStep({ token, onSignedIn, onBack }: { token: string; onSignedIn: () => void; onBack: (error: Error | null) => void }) {
+  const { t } = useTranslation()
   const secondFactor = useLoginSecondFactor()
   const [code, setCode] = useState('')
   const codeId = useId()
   return (
-    <AuthForm title="Two-factor sign-in" error={secondFactor.error} pending={secondFactor.isPending} submitLabel="Verify" onSubmit={async () => {
+    <AuthForm title={t('auth.twoFactor.title')} error={secondFactor.error} pending={secondFactor.isPending} submitLabel={t('auth.twoFactor.verify')} onSubmit={async () => {
       try {
         await secondFactor.mutateAsync({ two_factor_token: token, code: code.trim() })
       } catch (error) {
@@ -23,11 +25,11 @@ export function TwoFactorStep({ token, onSignedIn, onBack }: { token: string; on
         throw error
       }
       onSignedIn()
-    }} footer={<Button type="button" variant="link" className="h-auto p-0" onClick={() => onBack(null)}>Back</Button>}>
+    }} footer={<Button type="button" variant="link" className="h-auto p-0" onClick={() => onBack(null)}>{t('auth.back')}</Button>}>
       <Field className="gap-1.5">
-        <FieldLabel htmlFor={codeId}>Authentication code</FieldLabel>
+        <FieldLabel htmlFor={codeId}>{t('auth.twoFactor.codeLabel')}</FieldLabel>
         <Input id={codeId} required autoFocus autoComplete="one-time-code" spellCheck={false} aria-describedby={`${codeId}-hint`} value={code} onChange={(event) => setCode(event.target.value)} />
-        <FieldDescription id={`${codeId}-hint`}>Enter the 6-digit code from your authenticator app, or a recovery code.</FieldDescription>
+        <FieldDescription id={`${codeId}-hint`}>{t('auth.twoFactor.codeHint')}</FieldDescription>
       </Field>
     </AuthForm>
   )

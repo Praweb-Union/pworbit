@@ -3,6 +3,7 @@ import { apiClient } from '@/api/client'
 import { createChatEmoji, deleteChatEmoji, listChatEmoji } from '@orbit/api/generated/sdk.gen'
 import type { CustomEmojiRecord } from '@orbit/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
+import { i18n } from '@/lib/i18n'
 
 const byName = (emoji: CustomEmojiRecord[]): ReadonlyMap<string, CustomEmojiRecord> => new Map(emoji.map((entry) => [entry.name, entry]))
 
@@ -11,7 +12,7 @@ function customEmojiQuery(workspaceId: string) {
     queryKey: queryKeys.customEmoji(workspaceId),
     queryFn: async () => {
       const { data } = await listChatEmoji({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })
-      if (!data) throw new Error('Custom emoji response was empty.')
+      if (!data) throw new Error(i18n.t('profile.workspacesWeb.customEmoji.listEmpty'))
       return data
     },
     // The chat socket says when the list changed (`emoji.changed`, `applyChatEvent`): no reason to ask again before.
@@ -38,7 +39,7 @@ export function useCreateCustomEmoji(workspaceId: string) {
   return useMutation({
     mutationFn: async ({ name, file }: { name: string; file: File }) => {
       const { data } = await createChatEmoji({ client: apiClient, path: { workspace_id: workspaceId }, query: { name }, body: { file }, throwOnError: true })
-      if (!data) throw new Error('Create emoji response was empty.')
+      if (!data) throw new Error(i18n.t('profile.workspacesWeb.customEmoji.createEmpty'))
       return data
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.customEmoji(workspaceId) }),

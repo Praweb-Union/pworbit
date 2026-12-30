@@ -10,12 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MemberPicker } from '@/features/chat/components/dialogs/MemberPicker'
 import { useCreateMailbox } from '@/features/mail/api/mutations'
 import type { User } from '@/features/workspaces/models'
+import { useTranslation } from '@/lib/i18n'
 import { mailProblem } from './mailSettingsLib'
-
-const KIND_OPTIONS: { value: MailboxKind; label: string }[] = [
-  { value: 'shared', label: 'Shared: the members you choose read it' },
-  { value: 'personal', label: 'Personal: only its owner reads it' },
-]
 
 /** The address field: the local part, `@` and the domain. */
 export function AddressFields({ id, localPart, domainId, domains, onLocalPart, onDomain }: {
@@ -26,13 +22,14 @@ export function AddressFields({ id, localPart, domainId, domains, onLocalPart, o
   onLocalPart: (value: string) => void
   onDomain: (value: string) => void
 }) {
+  const { t } = useTranslation()
   const options = domains.map((domain) => ({ value: domain.id, label: domain.name }))
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       <Input id={id} className="w-44" autoComplete="off" placeholder="team" value={localPart} onChange={(event) => onLocalPart(event.target.value.trim().toLowerCase())} />
       <span aria-hidden className="text-muted-foreground">@</span>
       <Select items={options} value={domainId} onValueChange={(value) => onDomain(value as string)}>
-        <SelectTrigger aria-label="Domain" className="w-48"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={t('mail.webSettings.mailboxForm.domain')} className="w-48"><SelectValue /></SelectTrigger>
         <SelectContent>
           {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
         </SelectContent>
@@ -46,6 +43,11 @@ export function AddressFields({ id, localPart, domainId, domains, onLocalPart, o
  * `owners` are the members without a personal mailbox.
  */
 export function MailboxForm({ domains, members, owners, onDone }: { domains: MailDomain[]; members: User[]; owners: User[]; onDone: () => void }) {
+  const { t } = useTranslation()
+  const kindOptions: { value: MailboxKind; label: string }[] = [
+    { value: 'shared', label: t('mail.webSettings.mailboxForm.kindShared') },
+    { value: 'personal', label: t('mail.webSettings.mailboxForm.kindPersonal') },
+  ]
   const create = useCreateMailbox()
   const ids = useId()
   const [kind, setKind] = useState<MailboxKind>('shared')
@@ -70,24 +72,24 @@ export function MailboxForm({ domains, members, owners, onDone }: { domains: Mai
       owner_membership_id: kind === 'personal' ? ownerId : null,
       member_ids: kind === 'shared' ? memberIds : [],
     }, {
-      onSuccess: (mailbox) => { toast(`${mailbox.addresses[0]?.address ?? mailbox.name} created`); onDone() },
+      onSuccess: (mailbox) => { toast(t('mail.webSettings.mailboxForm.created', { name: mailbox.addresses[0]?.address ?? mailbox.name })); onDone() },
     })
   }
 
   return (
     <form className="grid gap-4" onSubmit={submit}>
       <Field>
-        <FieldLabel htmlFor={`${ids}-kind`}>Kind</FieldLabel>
-        <Select items={KIND_OPTIONS} value={kind} onValueChange={(value) => setKind(value as MailboxKind)}>
+        <FieldLabel htmlFor={`${ids}-kind`}>{t('mail.webSettings.mailboxForm.kind')}</FieldLabel>
+        <Select items={kindOptions} value={kind} onValueChange={(value) => setKind(value as MailboxKind)}>
           <SelectTrigger id={`${ids}-kind`}><SelectValue /></SelectTrigger>
           <SelectContent>
-            {KIND_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+            {kindOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
           </SelectContent>
         </Select>
       </Field>
       {kind === 'personal' ? (
         <Field>
-          <FieldLabel htmlFor={`${ids}-owner`}>Owner</FieldLabel>
+          <FieldLabel htmlFor={`${ids}-owner`}>{t('mail.webSettings.mailboxForm.owner')}</FieldLabel>
           <Select
             items={ownerOptions}
             value={ownerId || null}
@@ -97,34 +99,34 @@ export function MailboxForm({ domains, members, owners, onDone }: { domains: Mai
               if (owner && !name.trim()) setName(owner.name)
             }}
           >
-            <SelectTrigger id={`${ids}-owner`}><SelectValue placeholder={owners.length ? 'Choose a member' : 'Every member has a personal mailbox'} /></SelectTrigger>
+            <SelectTrigger id={`${ids}-owner`}><SelectValue placeholder={owners.length ? t('mail.webSettings.mailboxForm.chooseMember') : t('mail.webSettings.mailboxForm.everyMemberHasMailbox')} /></SelectTrigger>
             <SelectContent>
               {ownerOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
             </SelectContent>
           </Select>
-          <FieldDescription>A member has one personal mailbox. Add more addresses to it as aliases.</FieldDescription>
+          <FieldDescription>{t('mail.webSettings.mailboxForm.ownerDescription')}</FieldDescription>
         </Field>
       ) : null}
       <Field>
-        <FieldLabel htmlFor={`${ids}-name`}>Sender name <InfoTip text="The name recipients see next to the address on mail from this mailbox." /></FieldLabel>
-        <Input id={`${ids}-name`} maxLength={80} placeholder={kind === 'shared' ? 'Support' : 'Ann Lee'} value={name} onChange={(event) => setName(event.target.value)} />
+        <FieldLabel htmlFor={`${ids}-name`}>{t('mail.webSettings.mailboxForm.senderName')} <InfoTip text={t('mail.webSettings.mailboxForm.senderNameTip')} /></FieldLabel>
+        <Input id={`${ids}-name`} maxLength={80} placeholder={kind === 'shared' ? t('mail.webSettings.mailboxForm.senderPlaceholderShared') : t('mail.webSettings.mailboxForm.senderPlaceholderPersonal')} value={name} onChange={(event) => setName(event.target.value)} />
       </Field>
       <Field>
-        <FieldLabel htmlFor={`${ids}-local`}>Address</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-local`}>{t('mail.webSettings.mailboxForm.address')}</FieldLabel>
         <AddressFields id={`${ids}-local`} localPart={localPart} domainId={domainId} domains={domains} onLocalPart={setLocalPart} onDomain={setDomainId} />
-        <FieldDescription>Mail to {localPart || 'name'}+anything@ arrives here too.</FieldDescription>
+        <FieldDescription>{t('mail.webSettings.mailboxForm.addressCatchAll', { localPart: localPart || t('mail.webSettings.mailboxForm.namePlaceholder') })}</FieldDescription>
       </Field>
       {kind === 'shared' ? (
         <Field>
-          <FieldLabel>Members</FieldLabel>
-          <MemberPicker label="Members" people={members} selectedIds={readerIds} onChange={setReaderIds} />
-          <FieldDescription>They read its mail. Owners and admins manage the mailbox; they read it only as members.</FieldDescription>
+          <FieldLabel>{t('mail.webSettings.mailboxForm.members')}</FieldLabel>
+          <MemberPicker label={t('mail.webSettings.mailboxForm.members')} people={members} selectedIds={readerIds} onChange={setReaderIds} />
+          <FieldDescription>{t('mail.webSettings.mailboxForm.membersDescription')}</FieldDescription>
         </Field>
       ) : null}
-      {create.isError ? <p role="alert" className="text-sm text-destructive">{mailProblem(create.error, 'The mailbox was not created.')}</p> : null}
+      {create.isError ? <p role="alert" className="text-sm text-destructive">{mailProblem(create.error, t('mail.webSettings.mailboxForm.createError'))}</p> : null}
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-        <Button type="submit" disabled={!ready || create.isPending}>{create.isPending ? 'Creating…' : 'Create mailbox'}</Button>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('mail.webSettings.common.cancel')}</DialogClose>
+        <Button type="submit" disabled={!ready || create.isPending}>{create.isPending ? t('mail.webSettings.common.creating') : t('mail.webSettings.mailboxForm.create')}</Button>
       </DialogFooter>
     </form>
   )

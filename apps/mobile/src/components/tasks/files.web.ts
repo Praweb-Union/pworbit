@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker'
 
 import type { PickedFile } from '../../data/tasks'
 import { uploadPart } from '../../upload-part'
+import { i18n } from '../../i18n'
 
 export type FileSource = 'photos' | 'files'
 
@@ -25,6 +26,6 @@ export async function pickFiles(source: FileSource): Promise<PickedFile[]> {
 /** Fetches the file with the session headers and opens it in a new tab. */
 export async function openFile(url: string, _name: string, headers: Record<string, string>): Promise<void> {
   const response = await fetch(url, { headers })
-  if (!response.ok) throw new Error(`Download failed (${response.status})`)
+  if (!response.ok) throw new Error(i18n.t('tasks.mobile.downloadFailed', { status: response.status }))
   window.open(URL.createObjectURL(await response.blob()), '_blank')
 }

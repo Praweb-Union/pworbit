@@ -21,6 +21,7 @@ import { CellView } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { usePagedVirtualizer } from './pagedList'
 import { PROPERTY_TYPES } from './propertyMeta'
+import { useTranslation } from '@/lib/i18n'
 
 interface DatabaseGalleryProps {
   database: Database
@@ -48,6 +49,7 @@ const GAP = 12
  * drags to another place.
  */
 export function DatabaseGallery({ database, config, window, loading, onLoad, scrollElement, onAddRow, onOpenRow, filtered, onClearFilters }: DatabaseGalleryProps) {
+  const { t } = useTranslation()
   const { workspaceId, databaseId, canEditValues } = useDatabaseEnv()
   const moveRow = useMoveRow(workspaceId, databaseId)
   const [dragging, setDragging] = useState<string | null>(null)
@@ -118,7 +120,7 @@ export function DatabaseGallery({ database, config, window, loading, onLoad, scr
       onClick={onAddRow}
     >
       <Add className="size-4" aria-hidden="true" />
-      New
+      {t('docs.db.newRow.new')}
     </button>
   )
 
@@ -128,18 +130,18 @@ export function DatabaseGallery({ database, config, window, loading, onLoad, scr
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           {filtered && database.database.row_count > 0 ? (
             <>
-              No results
+              {t('docs.view.noResults')}
               <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-                Clear filters
+                {t('docs.view.clearFilters')}
               </Button>
             </>
           ) : (
-            'No rows yet'
+            t('docs.view.noRowsYet')
           )}
         </div>
       ) : null}
       {virtualize ? (
-        <div ref={gridRef} role="list" aria-label="Cards" aria-busy={moveRow.isPending} className="relative" style={{ height: virtualizer.getTotalSize() }}>
+        <div ref={gridRef} role="list" aria-label={t('docs.gallery.cards')} aria-busy={moveRow.isPending} className="relative" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map((line) => (
             <div
               key={line.key}
@@ -158,7 +160,7 @@ export function DatabaseGallery({ database, config, window, loading, onLoad, scr
           ))}
         </div>
       ) : (
-        <div ref={gridRef} role="list" aria-label="Cards" aria-busy={moveRow.isPending} className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(${width}px, 100%), 1fr))` }}>
+        <div ref={gridRef} role="list" aria-label={t('docs.gallery.cards')} aria-busy={moveRow.isPending} className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(${width}px, 100%), 1fr))` }}>
           {rows.map((row, index) => card(row, index))}
           {canEditValues ? newCard : null}
         </div>
@@ -255,23 +257,24 @@ function CardPreviewBox({ face, fitImage }: { face: CardFace; fitImage: boolean 
   )
 }
 
-const PREVIEW_LABELS = { none: 'None', cover: 'Page cover', content: 'Page content' } as const
-const SIZE_LABELS: Record<CardSize, string> = { small: 'Small', medium: 'Medium', large: 'Large' }
+const PREVIEW_LABELS = { none: 'docs.gallery.none', cover: 'docs.gallery.cover', content: 'docs.gallery.content' } as const
+const SIZE_LABELS: Record<CardSize, string> = { small: 'docs.gallery.small', medium: 'docs.gallery.medium', large: 'docs.gallery.large' }
 
 /** The gallery entries of the view options menu: card preview, card size and "Fit image". */
 export function GalleryMenus({ properties, config, onConfig }: { properties: Property[]; config: ViewConfig; onConfig: (config: ViewConfig) => void }) {
+  const { t } = useTranslation()
   const gallery = galleryOf(config)
   const files = properties.filter((property) => property.type === 'files')
   const previewKey = (preview: CardPreview) => (typeof preview === 'object' ? `files:${preview.files}` : preview)
   const current = previewKey(gallery.preview)
   const preview = gallery.preview
-  const currentLabel = typeof preview === 'object' ? (files.find((property) => property.id === preview.files)?.name ?? '') : PREVIEW_LABELS[preview]
+  const currentLabel = typeof preview === 'object' ? (files.find((property) => property.id === preview.files)?.name ?? '') : t(PREVIEW_LABELS[preview])
   return (
     <>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger className="whitespace-nowrap">
           <Image />
-          Card preview
+          {t('docs.gallery.cardPreview')}
           <span className="ml-auto max-w-20 min-w-0 truncate text-xs text-muted-foreground">{currentLabel}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="w-48">
@@ -284,7 +287,7 @@ export function GalleryMenus({ properties, config, onConfig }: { properties: Pro
           >
             {(['none', 'cover', 'content'] as const).map((preview) => (
               <DropdownMenuRadioItem key={preview} value={preview}>
-                {PREVIEW_LABELS[preview]}
+                {t(PREVIEW_LABELS[preview])}
               </DropdownMenuRadioItem>
             ))}
             {files.map((property) => {
@@ -302,14 +305,14 @@ export function GalleryMenus({ properties, config, onConfig }: { properties: Pro
       <DropdownMenuSub>
         <DropdownMenuSubTrigger className="whitespace-nowrap">
           <GalleryIcon />
-          Card size
-          <span className="ml-auto text-xs text-muted-foreground">{SIZE_LABELS[gallery.size]}</span>
+          {t('docs.gallery.cardSize')}
+          <span className="ml-auto text-xs text-muted-foreground">{t(SIZE_LABELS[gallery.size])}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="w-40">
           <DropdownMenuRadioGroup value={gallery.size} onValueChange={(size: string) => onConfig({ ...config, card_size: size as CardSize })}>
             {CARD_SIZES.map((size) => (
               <DropdownMenuRadioItem key={size} value={size}>
-                {SIZE_LABELS[size]}
+                {t(SIZE_LABELS[size])}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -317,7 +320,7 @@ export function GalleryMenus({ properties, config, onConfig }: { properties: Pro
       </DropdownMenuSub>
       <DropdownMenuCheckboxItem checked={gallery.fitImage} disabled={gallery.preview === 'none'} onCheckedChange={(checked) => onConfig({ ...config, fit_image: checked })}>
         <Image />
-        Fit image
+        {t('docs.gallery.fitImage')}
       </DropdownMenuCheckboxItem>
     </>
   )

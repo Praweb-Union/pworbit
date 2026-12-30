@@ -21,6 +21,7 @@ import { FileLinks } from './FileLinks'
 import { MailHtmlFrame } from './MailHtmlFrame'
 import { SafetyBanner } from './SafetyBanner'
 import type { AvatarOf } from './useMailAvatar'
+import { useTranslation } from '@/lib/i18n'
 
 interface MessageItemProps {
   threadId: string
@@ -45,17 +46,18 @@ function download(url: string) {
 
 /** **Show original**: the message as received, headers and all. */
 function OriginalMessage({ messageId, onClose }: { messageId: string; onClose: () => void }) {
+  const { t } = useTranslation()
   const raw = useRawMessage(messageId)
   return (
-    <Modal title="Original message" description="The message as Orbit received it." onClose={onClose} className="sm:max-w-4xl">
+    <Modal title={t('mail.web.message.originalTitle')} description={t('mail.web.message.originalDescription')} onClose={onClose} className="sm:max-w-4xl">
       {raw.data ? (
         <>
           <pre className="max-h-[60vh] overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap break-all">{raw.data.text}</pre>
-          {raw.data.truncated ? <p className="text-xs text-muted-foreground">Only the start is shown. Download the .eml file for the whole message.</p> : null}
+          {raw.data.truncated ? <p className="text-xs text-muted-foreground">{t('mail.web.message.originalTruncated')}</p> : null}
         </>
       ) : raw.isError ? (
         <p role="alert" className="text-sm text-muted-foreground">
-          {problemText(raw.error, 'The original message could not be loaded.')}
+          {problemText(raw.error, t('mail.web.message.originalLoadFailed'))}
         </p>
       ) : (
         <Skeleton className="h-40 w-full" />
@@ -66,6 +68,7 @@ function OriginalMessage({ messageId, onClose }: { messageId: string; onClose: (
 
 /** One message of a thread: a header that expands it, then the warnings, the body and the attachments. */
 export function MessageItem({ threadId, message, expanded, avatarOf, onToggle, onPrint }: MessageItemProps) {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const [imagesLoaded, setImagesLoaded] = useState(false)
   const [originalOpen, setOriginalOpen] = useState(false)
@@ -110,7 +113,7 @@ export function MessageItem({ threadId, message, expanded, avatarOf, onToggle, o
             <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground/70">
               <span className="truncate">{address}</span>
               {message.auth.aligned_domain ? (
-                <span className="inline-flex shrink-0 items-center gap-0.5 text-muted-foreground" title="DMARC confirmed that the message comes from this domain.">
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-muted-foreground" title={t('mail.web.message.dmarcTitle')}>
                   <ShieldTick className="size-3.5" />
                   {message.auth.aligned_domain}
                 </span>
@@ -121,9 +124,9 @@ export function MessageItem({ threadId, message, expanded, avatarOf, onToggle, o
           </div>
         </div>
         <DropdownMenu>
-          <Tip label="Message actions">
+          <Tip label={t('mail.web.message.actions')}>
             <DropdownMenuTrigger
-              render={<Button variant="ghost" size="icon-sm" className="-mt-1 shrink-0 text-muted-foreground/70" aria-label="Message actions" data-print-hide="" />}
+              render={<Button variant="ghost" size="icon-sm" className="-mt-1 shrink-0 text-muted-foreground/70" aria-label={t('mail.web.message.actions')} data-print-hide="" />}
             >
               <More className="size-4" />
             </DropdownMenuTrigger>
@@ -131,15 +134,15 @@ export function MessageItem({ threadId, message, expanded, avatarOf, onToggle, o
           <DropdownMenuContent align="end" className="w-auto min-w-40">
             <DropdownMenuItem onClick={() => setOriginalOpen(true)}>
               <Code />
-              Show original
+              {t('mail.web.message.showOriginal')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => download(rawMessageUrl(workspace.id, message.id))}>
               <DocumentDownload />
-              Download .eml
+              {t('mail.web.message.downloadEml')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={onPrint}>
               <Printer />
-              Print
+              {t('mail.web.message.print')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -149,14 +152,14 @@ export function MessageItem({ threadId, message, expanded, avatarOf, onToggle, o
           <div className="mt-2 flex flex-col gap-0.5 pl-[42px] text-xs text-muted-foreground">
             {message.to.length > 0 || (message.delivery && !deliveryProblem) ? (
               <span className="flex min-w-0 items-center gap-1">
-                {message.to.length > 0 ? <span className="truncate">To: {people(message.to)}</span> : null}
+                {message.to.length > 0 ? <span className="truncate">{t('mail.web.message.to', { people: people(message.to) })}</span> : null}
                 {message.delivery && !deliveryProblem ? (
-                  <Tip label={details ? 'Hide details' : 'Show details'}>
+                  <Tip label={details ? t('mail.web.message.hideDetails') : t('mail.web.message.showDetails')}>
                     <button
                       type="button"
                       className="inline-flex size-5 shrink-0 items-center justify-center rounded outline-none hover:bg-muted/45 focus-visible:ring-2 focus-visible:ring-ring/50"
                       aria-expanded={details}
-                      aria-label={details ? 'Hide details' : 'Show details'}
+                      aria-label={details ? t('mail.web.message.hideDetails') : t('mail.web.message.showDetails')}
                       data-print-hide=""
                       onClick={() => setDetails(!details)}
                     >
@@ -166,17 +169,17 @@ export function MessageItem({ threadId, message, expanded, avatarOf, onToggle, o
                 ) : null}
               </span>
             ) : null}
-            {message.cc.length > 0 ? <span className="truncate">Cc: {people(message.cc)}</span> : null}
-            {message.sender ? <span className="truncate">Sent by {message.sender}</span> : null}
+            {message.cc.length > 0 ? <span className="truncate">{t('mail.web.message.cc', { people: people(message.cc) })}</span> : null}
+            {message.sender ? <span className="truncate">{t('mail.web.message.sentBy', { sender: message.sender })}</span> : null}
           </div>
           {message.delivery && (details || deliveryProblem) ? <DeliveryStatus outboundId={message.delivery.outbound_id} recipients={message.delivery.recipients} /> : null}
           <SafetyBanner message={message} />
           {offerImages ? (
             <div data-print-hide="" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[0.8125rem] text-muted-foreground">
               <Gallery className="size-4 shrink-0" />
-              <span className="min-w-0 flex-1">Remote images are hidden.</span>
+              <span className="min-w-0 flex-1">{t('mail.web.message.remoteImagesHidden')}</span>
               <Button variant="outline" size="sm" onClick={() => setImagesLoaded(true)}>
-                Load images
+                {t('mail.web.message.loadImages')}
               </Button>
               {message.auth.dmarc === 'pass' && address ? (
                 <Button
@@ -189,21 +192,21 @@ export function MessageItem({ threadId, message, expanded, avatarOf, onToggle, o
                       {
                         onSuccess: () => {
                           setImagesLoaded(true)
-                          toast(`Images from ${address} now load at once.`)
+                          toast(t('mail.web.message.imagesFromNow', { address }))
                         },
-                        onError: (error) => toast.error(problemText(error, 'The setting could not be saved.')),
+                        onError: (error) => toast.error(problemText(error, t('mail.web.message.settingSaveFailed'))),
                       },
                     )
                   }
                 >
-                  Always for this sender
+                  {t('mail.web.message.alwaysForSender')}
                 </Button>
               ) : null}
             </div>
           ) : null}
           <div className="mt-3">
             {message.has_html ? (
-              <MailHtmlFrame messageId={message.id} loadImages={loadImages} title={message.subject || 'Message'} onBlockedImages={setBlocked} />
+              <MailHtmlFrame messageId={message.id} loadImages={loadImages} title={message.subject || t('mail.web.message.defaultTitle')} onBlockedImages={setBlocked} />
             ) : (
               <PlainBody text={message.body_text} />
             )}
@@ -219,6 +222,7 @@ export function MessageItem({ threadId, message, expanded, avatarOf, onToggle, o
 
 /** A plain-text body; its trailing quote folds behind "•••", as in the HTML view. */
 function PlainBody({ text }: { text: string }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const { body, quote } = splitTextQuote(text)
   return (
@@ -226,11 +230,11 @@ function PlainBody({ text }: { text: string }) {
       <div>{body}</div>
       {quote ? (
         <>
-          <Tip label={open ? 'Hide quoted text' : 'Show quoted text'}>
+          <Tip label={open ? t('mail.web.message.hideQuote') : t('mail.web.message.showQuote')}>
             <button
               type="button"
               aria-expanded={open}
-              aria-label={open ? 'Hide quoted text' : 'Show quoted text'}
+              aria-label={open ? t('mail.web.message.hideQuote') : t('mail.web.message.showQuote')}
               data-print-hide=""
               className="h-[22px] rounded-full border bg-muted/50 px-2.5 text-xs leading-none tracking-widest text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               onClick={() => setOpen((value) => !value)}

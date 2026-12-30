@@ -7,6 +7,7 @@ import type { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import { inkOn } from './cursor'
 import { initials } from './presence'
+import { i18n } from '@/lib/i18n'
 
 interface BlockUser {
   id: string
@@ -43,7 +44,7 @@ function presenceDecorations(state: EditorState, awareness: Awareness, self: str
     const block = blockAt(state, Math.min(head, state.doc.content.size))
     if (block === null) return
     const users = blocks.get(block) ?? []
-    if (!users.some((other) => other.id === user.id)) users.push({ id: user.id, name: user.name || 'Someone', color: user.color || '#737373' })
+    if (!users.some((other) => other.id === user.id)) users.push({ id: user.id, name: user.name || i18n.t('docs.common.someone'), color: user.color || '#737373' })
     blocks.set(block, users)
   })
   const decorations = [...blocks].map(([pos, users]) =>

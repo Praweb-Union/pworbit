@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Tip } from '@/components/common/Tip'
 import { useDeleteView, type SavedView } from '../api/views'
 import { confirmDeleteView, copyViewLink } from '../viewActions'
+import { useTranslation } from '@/lib/i18n'
 
 export interface ViewActionsMenuProps {
   workspaceId: string
@@ -24,6 +25,7 @@ export interface ViewActionsMenuProps {
 
 /** Edit, Duplicate, Copy link, and Delete view for a saved view (view header, Views page rows). */
 export function ViewActionsMenu({ workspaceId, view, onEdit, onDuplicate, onDeleted, named = false, align = 'start', className }: ViewActionsMenuProps) {
+  const { t } = useTranslation()
   const deleteView = useDeleteView(workspaceId)
   const [open, setOpen] = useState(false)
 
@@ -33,20 +35,20 @@ export function ViewActionsMenu({ workspaceId, view, onEdit, onDuplicate, onDele
       await deleteView.mutateAsync(view.id)
       onDeleted?.()
     } catch (error) {
-      toast.error(error instanceof ApiProblem ? error.detail : "Orbit couldn't delete the view.")
+      toast.error(error instanceof ApiProblem ? error.detail : t('tasks.views.actions.deleteFailed'))
     }
   }
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
-      <Tip label="View options">
+      <Tip label={t('tasks.views.actions.viewOptions')}>
         <DropdownMenuTrigger
           render={
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label={named ? `${view.name} options` : 'View options'}
+              aria-label={named ? t('tasks.views.actions.viewOptionsNamed', { name: view.name }) : t('tasks.views.actions.viewOptions')}
               className={cn('text-muted-foreground', className)}
             >
               <MoreH />
@@ -55,13 +57,13 @@ export function ViewActionsMenu({ workspaceId, view, onEdit, onDuplicate, onDele
         />
       </Tip>
       <DropdownMenuContent align={align} className="w-auto min-w-44">
-        {view.can_edit ? <DropdownMenuItem onClick={onEdit}><Edit />Edit view</DropdownMenuItem> : null}
-        <DropdownMenuItem onClick={onDuplicate}><Copy />Duplicate</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void copyViewLink(workspaceId, view.id)}><Link2 />Copy link</DropdownMenuItem>
+        {view.can_edit ? <DropdownMenuItem onClick={onEdit}><Edit />{t('tasks.views.actions.editView')}</DropdownMenuItem> : null}
+        <DropdownMenuItem onClick={onDuplicate}><Copy />{t('tasks.views.actions.duplicate')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void copyViewLink(workspaceId, view.id)}><Link2 />{t('tasks.views.actions.copyLink')}</DropdownMenuItem>
         {view.can_edit ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => void remove()}><Trash />Delete view</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={() => void remove()}><Trash />{t('tasks.views.actions.deleteView')}</DropdownMenuItem>
           </>
         ) : null}
       </DropdownMenuContent>

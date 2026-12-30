@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/common/Tip'
 import { useSetFavorite, type SavedView } from '../api/views'
+import { useTranslation } from '@/lib/i18n'
 
 export interface FavoriteStarProps {
   workspaceId: string
@@ -14,13 +15,14 @@ export interface FavoriteStarProps {
 
 /** Favorite toggle for a saved view (view header, Views page rows); solid pink while on. */
 export function FavoriteStar({ workspaceId, view, named = false, className }: FavoriteStarProps) {
+  const { t } = useTranslation()
   const setFavorite = useSetFavorite(workspaceId)
   const on = view.is_favorite
   const label = on
-    ? named ? `Remove ${view.name} from favorites` : 'Remove from favorites'
-    : named ? `Add ${view.name} to favorites` : 'Add to favorites'
+    ? named ? t('tasks.views.favorite.removeNamed', { name: view.name }) : t('tasks.views.favorite.remove')
+    : named ? t('tasks.views.favorite.addNamed', { name: view.name }) : t('tasks.views.favorite.add')
   return (
-    <Tip label={on ? 'Remove from favorites' : 'Add to favorites'}>
+    <Tip label={on ? t('tasks.views.favorite.remove') : t('tasks.views.favorite.add')}>
       <Button
         type="button"
         variant="ghost"

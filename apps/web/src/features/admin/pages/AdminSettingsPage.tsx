@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { SetByEnvironment } from '@/features/admin/components/SetByEnvironment'
 import { SettingsRow } from '@/features/settings/components/SettingsParts'
 import { LoadingText } from '@/components/ui/spinner'
+import { useTranslation } from '@/lib/i18n'
 
 function problemText(error: unknown, fallback: string) {
   return error instanceof ApiProblem ? error.detail : fallback
@@ -21,24 +22,25 @@ function problemText(error: unknown, fallback: string) {
 
 /** Instance settings: who can create an account, and which sites workspaces may show as custom pages. */
 export function AdminSettingsPage() {
+  const { t } = useTranslation()
   const settings = useInstanceSettings()
-  if (settings.isPending) return <SettingsCard title="General"><p><LoadingText>Loading settings…</LoadingText></p></SettingsCard>
-  if (settings.isError) return <SettingsCard title="General"><p role="alert">Settings could not be loaded. <Button variant="ghost" onClick={() => void settings.refetch()}>Retry</Button></p></SettingsCard>
+  if (settings.isPending) return <SettingsCard title={t('admin.web.settings.title')}><p><LoadingText>{t('admin.web.settings.loading')}</LoadingText></p></SettingsCard>
+  if (settings.isError) return <SettingsCard title={t('admin.web.settings.title')}><p role="alert">{t('admin.web.settings.loadError')} <Button variant="ghost" onClick={() => void settings.refetch()}>{t('admin.web.settings.retry')}</Button></p></SettingsCard>
   return <>
     <RegistrationCard open={settings.data.registration_open} ready={settings.data.registration_ready} locked={settings.data.environment.registration_open} />
     <CustomPagesCard policy={settings.data.custom_pages} locked={settings.data.environment.frame_origins} />
   </>
 }
 
-const MODES: { value: CustomPageMode; label: string; help: string }[] = [
-  { value: 'any', label: 'Any https site', help: 'Workspace owners and admins can add pages from any https site. Each user\'s browser allows only the sites of the pages that this user sees.' },
-  { value: 'listed', label: 'Only these sites', help: 'Pages must be on one of the origins below. A page whose origin you remove stays, but Orbit does not show it.' },
-  { value: 'off', label: 'Off', help: 'No custom pages show, and none can be added. The pages stay for later.' },
-]
-
 function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked: boolean }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const setPolicy = useSetCustomPagePolicy()
+  const modes: { value: CustomPageMode; label: string; help: string }[] = [
+    { value: 'any', label: t('admin.web.settings.modes.any.label'), help: t('admin.web.settings.modes.any.help') },
+    { value: 'listed', label: t('admin.web.settings.modes.listed.label'), help: t('admin.web.settings.modes.listed.help') },
+    { value: 'off', label: t('admin.web.settings.modes.off.label'), help: t('admin.web.settings.modes.off.help') },
+  ]
   const saved = policy.origins.join('\n')
   const [mode, setMode] = useState(policy.mode)
   const [text, setText] = useState(saved)
@@ -56,17 +58,17 @@ function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked:
         }
         // the custom page lists carry the policy too
         void queryClient.invalidateQueries({ predicate: (query) => query.queryKey.includes('custom-pages') })
-        toast('Custom page settings saved')
+        toast(t('admin.web.settings.saved'))
       },
-      onError: (error) => toast.error(problemText(error, 'The settings could not be saved.')),
+      onError: (error) => toast.error(problemText(error, t('admin.web.settings.saveError'))),
     })
   }
 
   return (
-    <SettingsCard title="Custom pages" description="Workspace owners and admins can show web pages in their sidebar (Settings → Custom pages). Orbit frames them in a sandbox. Each site must allow Orbit in its frame-ancestors.">
+    <SettingsCard title={t('admin.web.settings.customPages.title')} description={t('admin.web.settings.customPages.description')}>
       <form className="grid gap-3" onSubmit={submit}>
-        <RadioGroup aria-label="Which sites" value={mode} disabled={busy} onValueChange={(value) => setMode(value as CustomPageMode)}>
-          {MODES.map((item) => (
+        <RadioGroup aria-label={t('admin.web.settings.customPages.whichSites')} value={mode} disabled={busy} onValueChange={(value) => setMode(value as CustomPageMode)}>
+          {modes.map((item) => (
             <div key={item.value} className="flex items-center gap-2">
               <Label className="flex items-center gap-2 font-normal"><RadioGroupItem value={item.value} /> {item.label}</Label>
               <InfoTip text={item.help} />
@@ -75,7 +77,7 @@ function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked:
         </RadioGroup>
         {mode === 'listed' ? (
           <Textarea
-            aria-label="Allowed origins"
+            aria-label={t('admin.web.settings.customPages.allowedOrigins')}
             value={text}
             rows={Math.min(8, Math.max(3, entries.length + 1))}
             disabled={busy}
@@ -86,8 +88,8 @@ function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked:
         ) : null}
         {locked ? <SetByEnvironment variable="ORBIT_FRAME_ORIGINS" /> : (
           <div className="flex items-center gap-3">
-            <span className="flex-1 text-xs text-muted-foreground">{mode === 'listed' ? 'One https origin per line, without a path.' : null}</span>
-            <Button type="submit" disabled={!changed || setPolicy.isPending}>Save</Button>
+            <span className="flex-1 text-xs text-muted-foreground">{mode === 'listed' ? t('admin.web.settings.customPages.originsHelp') : null}</span>
+            <Button type="submit" disabled={!changed || setPolicy.isPending}>{t('admin.web.settings.save')}</Button>
           </div>
         )}
       </form>
@@ -96,24 +98,25 @@ function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked:
 }
 
 function RegistrationCard({ open, ready, locked }: { open: boolean; ready: boolean; locked: boolean }) {
+  const { t } = useTranslation()
   const setRegistration = useSetRegistration()
   return (
-    <SettingsCard title="Registration" description="Who can create an account on this Orbit." flush>
+    <SettingsCard title={t('admin.web.settings.registration.title')} description={t('admin.web.settings.registration.description')} flush>
       <SettingsRow className="flex-nowrap">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[0.8125rem]">
           {ready
-            ? <span className="inline-flex items-center gap-1.5 font-medium text-foreground">Open registration <InfoTip text="On: anyone can create an account, with a link sent to their email or with a sign-in provider. Off: people join only by invitation." /></span>
-            : <span className="font-medium text-foreground">Open registration</span>}
-          {ready ? null : <span className="text-xs text-muted-foreground">Set up a mail server in Email or a sign-in provider first: it confirms the email of a new account.</span>}
+            ? <span className="inline-flex items-center gap-1.5 font-medium text-foreground">{t('admin.web.settings.registration.openLabel')} <InfoTip text={t('admin.web.settings.registration.openTip')} /></span>
+            : <span className="font-medium text-foreground">{t('admin.web.settings.registration.openLabel')}</span>}
+          {ready ? null : <span className="text-xs text-muted-foreground">{t('admin.web.settings.registration.notReady')}</span>}
           {locked ? <SetByEnvironment variable="ORBIT_OPEN_REGISTRATION" /> : null}
         </div>
         <Switch
-          aria-label="Open registration"
+          aria-label={t('admin.web.settings.registration.openLabel')}
           checked={open}
           disabled={locked || (!ready && !open) || setRegistration.isPending}
           onCheckedChange={(checked: boolean) => setRegistration.mutate(checked, {
-            onSuccess: () => toast(checked ? 'Registration is open' : 'Registration is closed'),
-            onError: (error) => toast.error(problemText(error, 'Registration could not be changed.')),
+            onSuccess: () => toast(checked ? t('admin.web.settings.registration.opened') : t('admin.web.settings.registration.closed')),
+            onError: (error) => toast.error(problemText(error, t('admin.web.settings.registration.changeError'))),
           })}
         />
       </SettingsRow>

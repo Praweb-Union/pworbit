@@ -6,6 +6,7 @@ import { relativeTime } from '../../data/format'
 import { markTerms, personName, senderColor, sentRecipients, threadSenders } from '../../data/mail'
 import type { MailThreadSummary } from '../../data/mail-api'
 import { swipeStep, type SwipeSettings, type SwipeStep } from '../../data/mail-swipe'
+import { useTranslation } from '../../i18n'
 import { alpha, starColor, useTheme } from '../../theme'
 import { Avatar, Icon, Text } from '../../ui'
 import { SwipeRow } from './SwipeRow'
@@ -53,20 +54,23 @@ export const ThreadRow = memo(function ThreadRow({
   swipes: SwipeSettings
   onSwipe: (thread: MailThreadSummary, step: SwipeStep) => void
 }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const muted = alpha(colors.mutedForeground, 0.7)
   const chips = thread.labels.flatMap((id) => labels.get(id) ?? [])
   const time = (sentView && thread.last_sent_at) || thread.last_message_at
   const who = sentView ? sentRecipients(thread) : threadSenders(thread)
   const avatar = sentView && thread.sent_to[0] ? { address: thread.sent_to[0], name: thread.sent_to[0] } : { address: thread.from[0]?.address ?? '', name: personName(thread.from[0]) }
-  const subject = thread.subject || '(no subject)'
+  const subject = thread.subject || t('mail.mobile.noSubject')
   const weight = thread.unread ? 'font-noto-semibold' : ''
+  const a11yKey = thread.unread ? (draft ? 'unreadDraft' : 'unread') : draft ? 'draft' : 'plain'
+  const a11yLabel = t(`mail.mobile.threadRow.a11y.${a11yKey}`, { who, subject })
   return (
     <SwipeRow left={swipeStep(swipes.left, thread)} right={swipeStep(swipes.right, thread)} onSwipe={(step) => onSwipe(thread, step)} resetKey={thread}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${thread.unread ? 'Unread, ' : ''}${who}: ${subject}${draft ? ', draft' : ''}`}
-        accessibilityHint="Long press for actions"
+        accessibilityLabel={a11yLabel}
+        accessibilityHint={t('mail.mobile.threadRow.a11yHint')}
         onPress={() => onOpen(thread)}
         onLongPress={() => onLongPress(thread)}
         className="min-h-16 flex-row items-start gap-2 px-3 py-2.5 border-b border-border active:bg-muted"
@@ -80,7 +84,7 @@ export const ThreadRow = memo(function ThreadRow({
               {who}
               {thread.message_count > 1 ? <Text className="text-[12px] text-muted-foreground/70"> {thread.message_count}</Text> : null}
             </Text>
-            {draft ? <Text className="text-[13px] leading-[18px] text-destructive">Draft</Text> : null}
+            {draft ? <Text className="text-[13px] leading-[18px] text-destructive">{t('mail.mobile.draft.label')}</Text> : null}
             <View className="flex-1" />
             <Text className="text-[12px] leading-[16px] text-muted-foreground/70">{relativeTime(time)}</Text>
           </View>
@@ -112,7 +116,7 @@ export const ThreadRow = memo(function ThreadRow({
           ) : null}
         </View>
         <View className="items-center gap-1">
-          <Pressable accessibilityRole="button" accessibilityLabel={thread.starred ? 'Unstar' : 'Star'} accessibilityState={{ selected: thread.starred }} hitSlop={8} onPress={() => onStar(thread)} className="size-6 items-center justify-center rounded-md active:bg-muted">
+          <Pressable accessibilityRole="button" accessibilityLabel={thread.starred ? t('mail.mobile.actions.unstar') : t('mail.mobile.actions.star')} accessibilityState={{ selected: thread.starred }} hitSlop={8} onPress={() => onStar(thread)} className="size-6 items-center justify-center rounded-md active:bg-muted">
             {/* the web's star: the outline turns yellow */}
             <Icon name="star" size={16} color={thread.starred ? starColor : muted} />
           </Pressable>

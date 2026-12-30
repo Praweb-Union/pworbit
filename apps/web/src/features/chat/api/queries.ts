@@ -1,6 +1,7 @@
 import { type InfiniteData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useAuthOptions } from '@/features/auth/api'
 import { type ChatBadges, chatBadges, type UnreadGroup, unreadGroups } from '../lib/sidebar'
+import { i18n } from '@/lib/i18n'
 import { useChatContext } from './chatContext'
 import type { ChatClient, MessageCursor, SearchInput } from './client'
 import { chatKeys } from './keys'
@@ -15,7 +16,7 @@ const LIVE = { staleTime: liveStaleTime } as const
 
 /** Queries are disabled until the client exists; this guards the direct calls. */
 export function requireClient(client: ChatClient | null): ChatClient {
-  if (!client) throw new ChatError('offline', 'Chat is still loading.')
+  if (!client) throw new ChatError('offline', i18n.t('chat.api.stillLoading'))
   return client
 }
 

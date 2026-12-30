@@ -15,6 +15,7 @@ import { useCategories, useConversation } from '@/features/chat/api/queries'
 import { ChatError, type Conversation } from '@/features/chat/api/types'
 import { ChannelWebhooks } from './ChannelWebhooks'
 import { CHANNEL_NAME_MAX, channelNameFinal, channelNameInput, chatErrorMessage } from './channelLib'
+import { useTranslation } from '@/lib/i18n'
 
 const NO_CATEGORY = 'none'
 
@@ -26,21 +27,22 @@ interface EditChannelDialogProps {
 
 /** Name, topic, category and visibility of a channel, and its incoming webhooks. The form is mounted only while the dialog is open, so it starts from the saved values each time. */
 export function EditChannelDialog({ conversationId, open, onOpenChange }: EditChannelDialogProps) {
+  const { t } = useTranslation()
   const conversation = useConversation(conversationId).data
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit channel</DialogTitle>
+          <DialogTitle>{t('chat.dialogs.editChannel.title')}</DialogTitle>
         </DialogHeader>
         {conversation && conversation.kind !== 'dm' ? (
           <Tabs defaultValue="settings" className="gap-4">
             <TabsList variant="line" className="w-full justify-start gap-1.5 border-b">
               <TabsTrigger value="settings" className="flex-none px-2.5">
-                Settings
+                {t('chat.dialogs.editChannel.settingsTab')}
               </TabsTrigger>
               <TabsTrigger value="integrations" className="flex-none px-2.5">
-                Integrations
+                {t('chat.dialogs.editChannel.integrationsTab')}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="settings">
@@ -51,7 +53,7 @@ export function EditChannelDialog({ conversationId, open, onOpenChange }: EditCh
             </TabsContent>
           </Tabs>
         ) : (
-          <p className="text-sm text-muted-foreground">This channel is not available.</p>
+          <p className="text-sm text-muted-foreground">{t('chat.dialogs.editChannel.notAvailable')}</p>
         )}
       </DialogContent>
     </Dialog>
@@ -59,6 +61,7 @@ export function EditChannelDialog({ conversationId, open, onOpenChange }: EditCh
 }
 
 function EditChannelForm({ conversation, onDone }: { conversation: Conversation; onDone: () => void }) {
+  const { t } = useTranslation()
   const categories = useCategories().data ?? []
   const updateChannel = useUpdateChannel()
   const [name, setName] = useState(conversation.name)
@@ -72,7 +75,7 @@ function EditChannelForm({ conversation, onDone }: { conversation: Conversation;
 
   const finalName = channelNameFinal(name)
   const nameTaken = updateChannel.error instanceof ChatError && updateChannel.error.code === 'conflict'
-  const categoryOptions = [{ value: NO_CATEGORY, label: 'No category' }, ...categories.map((item) => ({ value: item.id, label: item.name }))]
+  const categoryOptions = [{ value: NO_CATEGORY, label: t('chat.dialogs.common.noCategory') }, ...categories.map((item) => ({ value: item.id, label: item.name }))]
   const categoryValue = categoryOptions.some((option) => option.value === category) ? category : NO_CATEGORY
 
   const submit = async () => {
@@ -103,7 +106,7 @@ function EditChannelForm({ conversation, onDone }: { conversation: Conversation;
       }}
     >
       <Field data-invalid={nameTaken || undefined}>
-        <FieldLabel htmlFor={nameId}>Name</FieldLabel>
+        <FieldLabel htmlFor={nameId}>{t('chat.dialogs.editChannel.nameLabel')}</FieldLabel>
         <InputGroup>
           <InputGroupAddon>
             <Hashtag aria-hidden />
@@ -124,16 +127,16 @@ function EditChannelForm({ conversation, onDone }: { conversation: Conversation;
             }}
           />
         </InputGroup>
-        {nameTaken ? <FieldError>A channel with this name already exists.</FieldError> : null}
+        {nameTaken ? <FieldError>{t('chat.dialogs.editChannel.nameTaken')}</FieldError> : null}
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={topicId}>Topic</FieldLabel>
-        <Input id={topicId} value={topic} maxLength={250} placeholder="What this channel is about" onChange={(event) => setTopic(event.target.value)} />
+        <FieldLabel htmlFor={topicId}>{t('chat.dialogs.editChannel.topicLabel')}</FieldLabel>
+        <Input id={topicId} value={topic} maxLength={250} placeholder={t('chat.dialogs.editChannel.topicPlaceholder')} onChange={(event) => setTopic(event.target.value)} />
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={categoryId}>Category</FieldLabel>
+        <FieldLabel htmlFor={categoryId}>{t('chat.dialogs.editChannel.categoryLabel')}</FieldLabel>
         <Select items={categoryOptions} value={categoryValue} onValueChange={(value) => setCategory(value as string)}>
           <SelectTrigger id={categoryId}>
             <SelectValue />
@@ -151,29 +154,29 @@ function EditChannelForm({ conversation, onDone }: { conversation: Conversation;
       <Field orientation="horizontal" data-disabled={conversation.isDefault || undefined}>
         <FieldContent>
           <span className="inline-flex items-center gap-1.5">
-            <FieldLabel htmlFor={privateId}>Private channel</FieldLabel>
+            <FieldLabel htmlFor={privateId}>{t('chat.dialogs.editChannel.privateLabel')}</FieldLabel>
             {conversation.isDefault ? null : (
-              <InfoTip text={isPrivate ? 'Only the people in it can see it. New people must be added.' : 'Everyone in the workspace is in it.'} />
+              <InfoTip text={isPrivate ? t('chat.dialogs.editChannel.privateTip') : t('chat.dialogs.editChannel.notPrivateTip')} />
             )}
           </span>
-          {conversation.isDefault ? <FieldDescription>{`#${conversation.name} is the default channel. Everybody is in it, so it cannot be private.`}</FieldDescription> : null}
+          {conversation.isDefault ? <FieldDescription>{t('chat.dialogs.editChannel.defaultChannelDesc', { name: conversation.name })}</FieldDescription> : null}
         </FieldContent>
         <Switch id={privateId} checked={isPrivate} disabled={conversation.isDefault} onCheckedChange={setIsPrivate} />
       </Field>
 
       {updateChannel.isError && !nameTaken ? (
         <p role="alert" className="text-sm text-destructive">
-          {chatErrorMessage(updateChannel.error, 'The changes were not saved. Try again.', {
-            forbidden: 'Only the channel creator and workspace owners and admins can edit this channel.',
-            not_found: 'This channel or its category no longer exists.',
+          {chatErrorMessage(updateChannel.error, t('chat.dialogs.editChannel.saveFailed'), {
+            forbidden: t('chat.dialogs.editChannel.forbidden'),
+            not_found: t('chat.dialogs.editChannel.notFound'),
           })}
         </p>
       ) : null}
 
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('chat.dialogs.common.cancel')}</DialogClose>
         <Button type="submit" disabled={!finalName || updateChannel.isPending}>
-          {updateChannel.isPending ? 'Saving…' : 'Save changes'}
+          {updateChannel.isPending ? t('chat.dialogs.common.saving') : t('chat.dialogs.editChannel.saveChanges')}
         </Button>
       </DialogFooter>
     </form>

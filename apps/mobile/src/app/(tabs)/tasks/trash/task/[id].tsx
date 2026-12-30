@@ -12,10 +12,12 @@ import { useTaskTrash, useTaskTrashWrites, useTrashedTask } from '../../../../..
 import { useOrbit } from '../../../../../orbit-context'
 import { usePeople, useProjects } from '../../../../../queries'
 import { errorMessage } from '../../../../../session-context'
+import { useTranslation } from '../../../../../i18n'
 import { Avatar, Button, PriorityIcon, StatusIcon, Text } from '../../../../../ui'
 
 /** The web's `/tasks-trash/task/:taskId`: a trashed task, read-only, with Restore and Delete forever. */
 export default function TrashedTaskScreen() {
+  const { t } = useTranslation()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { workspace } = useOrbit()
   const task = useTrashedTask(id)
@@ -39,21 +41,21 @@ export default function TrashedTaskScreen() {
   const priority = priorityOf(record)
   const assignees = record.assignee_ids.flatMap((userId) => people.filter((person) => person.id === userId))
   const banner = trashedProject ? (
-    <TrashBanner text={`This task’s project “${trashedProject.name}” is in the Trash. Restore the project to get the task back.`}>
-      <Button label="Open project" size="sm" variant="outline" onPress={() => router.push(`/tasks/trash/project/${trashedProject.id}`)} />
+    <TrashBanner text={t('tasks.mobile.projectInTrash', { name: trashedProject.name })}>
+      <Button label={t('tasks.mobile.openProject')} size="sm" variant="outline" onPress={() => router.push(`/tasks/trash/project/${trashedProject.id}`)} />
     </TrashBanner>
   ) : (
     <TrashBanner text={trashedNotice('task', nameOf(record.deleted_by), record.deleted_at ?? record.updated_at)}>
-      <Button label="Restore task" icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => writes.restoreTask.mutate(record, { onSuccess: (restored) => router.replace(`/tasks/${restored.id}`) })} />
+      <Button label={t('tasks.mobile.restoreTask')} icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => writes.restoreTask.mutate(record, { onSuccess: (restored) => router.replace(`/tasks/${restored.id}`) })} />
       {canPurge ? (
         <Button
-          label="Delete forever"
+          label={t('tasks.mobile.deleteForever')}
           icon="trash"
           size="sm"
           variant="destructive"
           disabled={busy}
           onPress={() =>
-            confirmDeleteForever(record.title || 'Untitled task', 'The task and the sub-issues trashed with it are deleted permanently. They can’t be restored.', () =>
+            confirmDeleteForever(record.title || t('tasks.mobile.untitledTask'), t('tasks.mobile.deleteTaskTrashedDesc'), () =>
               writes.purgeTask.mutate(record.id, { onSuccess: () => router.navigate('/tasks/trash') }),
             )
           }
@@ -62,23 +64,23 @@ export default function TrashedTaskScreen() {
     </TrashBanner>
   )
   return (
-    <TrashPreview title={subject ?? 'Task'} banner={banner} error={failure ? errorMessage(failure) : null}>
+    <TrashPreview title={subject ?? t('tasks.mobile.task')} banner={banner} error={failure ? errorMessage(failure) : null}>
       <Text selectable className="font-noto-semibold text-[20px] leading-[26px]">
-        {record.title || 'Untitled task'}
+        {record.title || t('tasks.mobile.untitledTask')}
       </Text>
       <View className="mt-4 gap-1">
-        <Property name="Project">
-          <Text className="text-[13px]">{project?.name ?? 'Unknown project'}</Text>
+        <Property name={t('tasks.mobile.project')}>
+          <Text className="text-[13px]">{project?.name ?? t('tasks.mobile.unknownProject')}</Text>
         </Property>
-        <Property name="Status">
+        <Property name={t('tasks.mobile.status')}>
           <StatusIcon status={record.status} size={14} />
           <Text className="text-[13px]">{record.status.name}</Text>
         </Property>
-        <Property name="Priority">
+        <Property name={t('tasks.mobile.priority')}>
           <PriorityIcon priority={priority} />
           <Text className="text-[13px]">{PRIORITY_LABEL[priority]}</Text>
         </Property>
-        <Property name="Assignees">
+        <Property name={t('tasks.mobile.assignees')}>
           {assignees.length > 0 ? (
             assignees.map((person) => (
               <View key={person.id} className="flex-row items-center gap-1.5 mr-2">
@@ -87,14 +89,14 @@ export default function TrashedTaskScreen() {
               </View>
             ))
           ) : (
-            <Text className="text-[13px] text-muted-foreground">No assignee</Text>
+            <Text className="text-[13px] text-muted-foreground">{t('tasks.mobile.noAssignee')}</Text>
           )}
         </Property>
-        <Property name="Labels">
-          {record.labels.length > 0 ? record.labels.map((label) => <LabelPill key={label.id} label={label} />) : <Text className="text-[13px] text-muted-foreground">No labels</Text>}
+        <Property name={t('tasks.mobile.labels')}>
+          {record.labels.length > 0 ? record.labels.map((label) => <LabelPill key={label.id} label={label} />) : <Text className="text-[13px] text-muted-foreground">{t('tasks.mobile.noLabels')}</Text>}
         </Property>
-        <Property name="Due">
-          {record.due_at ? <Text className="text-[13px]">{dueDateLabel(record.due_at, record.due_start_at)}</Text> : <Text className="text-[13px] text-muted-foreground">No due date</Text>}
+        <Property name={t('tasks.mobile.due')}>
+          {record.due_at ? <Text className="text-[13px]">{dueDateLabel(record.due_at, record.due_start_at)}</Text> : <Text className="text-[13px] text-muted-foreground">{t('tasks.mobile.noDueDate')}</Text>}
         </Property>
       </View>
       {descriptionText ? (

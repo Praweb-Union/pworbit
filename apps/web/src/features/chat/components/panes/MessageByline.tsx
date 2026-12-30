@@ -6,6 +6,7 @@ import { fullTimestamp, relativeAgo } from '@/features/chat/lib/time'
 import type { User } from '@/features/workspaces/models'
 import { ProfileTrigger } from '@/components/common/ProfileTrigger'
 import { GuestBadge } from '@/components/common/GuestBadge'
+import { useTranslation } from '@/lib/i18n'
 
 interface MessageBylineProps {
   message: Pick<Message, 'authorId' | 'createdAt' | 'bot'>
@@ -21,6 +22,7 @@ interface MessageBylineProps {
  * sit inside a button.
  */
 export function MessageByline({ message, members, children, profile = false }: MessageBylineProps) {
+  const { t } = useTranslation()
   const author = members.find((member) => member.id === message.authorId)
   const bot = message.bot ?? null
   return (
@@ -35,11 +37,11 @@ export function MessageByline({ message, members, children, profile = false }: M
         </>
       ) : (
         <>
-          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? 'Unknown'} kind="avatar" tabIndex={-1} className="flex shrink-0">
+          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? t('chat.panes.common.unknown')} kind="avatar" tabIndex={-1} className="flex shrink-0">
             <UserAvatar user={author} name="?" size={20} />
           </ProfileTrigger>
-          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? 'Unknown'} className="truncate font-medium text-foreground">
-            {author?.name ?? 'Unknown'}
+          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? t('chat.panes.common.unknown')} className="truncate font-medium text-foreground">
+            {author?.name ?? t('chat.panes.common.unknown')}
           </ProfileTrigger>
           {author?.role === 'Guest' ? <GuestBadge /> : null}
         </>

@@ -18,18 +18,20 @@ import { mailProblem } from '@/features/settings/pages/mail/mailSettingsLib'
 import { GetCertificateButton, MailCertificateCard } from '@/features/admin/components/MailCertificateCard'
 import { MailTestCard } from '@/features/admin/components/MailTestCard'
 import { MailConnections } from '@/features/settings/pages/mail/MailProvidersPage'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * Admin → Mail → Server: the switches, the steps to receive mail on this server, the certificate and a test message. The
  * providers are on Admin → Mail → Providers, the send limits on the Limits page.
  */
 export function AdminMailPage() {
+  const { t } = useTranslation()
   const admin = useAdminMail()
   const providers = useMailProviders('instance')
   const hasProviders = (providers.data?.providers.length ?? 0) > 0
-  if (admin.isPending) return <SettingsCard title="Mail"><p role="status">Loading mail settings…</p></SettingsCard>
+  if (admin.isPending) return <SettingsCard title={t('admin.web.mail.title')}><p role="status">{t('admin.web.mail.loading')}</p></SettingsCard>
   if (admin.isError) {
-    return <SettingsCard title="Mail"><p role="alert">{mailProblem(admin.error, 'Mail settings could not be loaded.')} <Button variant="ghost" onClick={() => void admin.refetch()}>Retry</Button></p></SettingsCard>
+    return <SettingsCard title={t('admin.web.mail.title')}><p role="alert">{mailProblem(admin.error, t('admin.web.mail.loadError'))} <Button variant="ghost" onClick={() => void admin.refetch()}>{t('admin.web.mail.retry')}</Button></p></SettingsCard>
   }
   return (
     <>
@@ -49,6 +51,7 @@ export function AdminMailProvidersPage() {
 }
 
 function DomainsCard({ admin }: { admin: MailAdmin }) {
+  const { t } = useTranslation()
   const save = useSetAdminMail()
   const enabled = admin.mail_enabled
   const toggle = (
@@ -59,59 +62,59 @@ function DomainsCard({ admin }: { admin: MailAdmin }) {
       onClick={async () => {
         const confirmed = await confirmAction(enabled
           ? {
-              title: 'Disable Mail?',
-              description: 'Mail is hidden for everyone and the workspace mail API refuses. Mail for domains added before still arrives and shows again when you enable it.',
-              confirmLabel: 'Disable',
+              title: t('admin.web.mail.disableConfirmTitle'),
+              description: t('admin.web.mail.disableConfirmDescription'),
+              confirmLabel: t('admin.web.mail.disableConfirmLabel'),
               danger: true,
             }
           : {
-              title: 'Enable Mail?',
-              description: 'Every workspace gets the Mail app and its settings.',
-              confirmLabel: 'Enable',
+              title: t('admin.web.mail.enableConfirmTitle'),
+              description: t('admin.web.mail.enableConfirmDescription'),
+              confirmLabel: t('admin.web.mail.enableConfirmLabel'),
             })
         if (!confirmed) return
         save.mutate({ mail_enabled: !enabled }, {
-          onSuccess: () => toast(enabled ? 'Mail is off' : 'Mail is on'),
-          onError: (error) => toast.error(mailProblem(error, 'The setting could not be saved.')),
+          onSuccess: () => toast(enabled ? t('admin.web.mail.mailOff') : t('admin.web.mail.mailOn')),
+          onError: (error) => toast.error(mailProblem(error, t('admin.web.mail.settingSaveError'))),
         })
       }}
     >
-      {enabled ? 'Disable' : 'Enable'}
+      {enabled ? t('admin.web.mail.disable') : t('admin.web.mail.enable')}
     </Button>
   )
   return (
     <SettingsCard
-      title="Mail"
-      description="Orbit receives and sends mail for the verified domains of each workspace, through its own SMTP listener or through a mail provider. Enabled: every workspace gets the Mail app and its settings. Disabled: Mail is hidden for everyone and the workspace mail API refuses. Mail for domains added before still arrives and shows again when you enable it."
+      title={t('admin.web.mail.title')}
+      description={t('admin.web.mail.description')}
       actions={toggle}
       flush
     >
       <div className="flex flex-col divide-y">
         <SettingsRow className="flex-nowrap">
           <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">
-            Workspaces can add their own providers
-            <InfoTip text="Owners and admins connect their own PostShiba, Cloudflare, Postmark, Mailgun, Resend or SES account, and their own send routes. Off: no new ones; existing ones keep working." />
+            {t('admin.web.mail.workspaceProvidersLabel')}
+            <InfoTip text={t('admin.web.mail.workspaceProvidersTip')} />
           </span>
           <Switch
-            aria-label="Workspaces can add their own providers"
+            aria-label={t('admin.web.mail.workspaceProvidersLabel')}
             checked={admin.workspace_providers_enabled}
             disabled={save.isPending}
             onCheckedChange={(checked: boolean) => save.mutate({ workspace_providers_enabled: checked }, {
-              onSuccess: () => toast(checked ? 'Workspaces can add their own providers' : 'Workspaces cannot add their own providers'),
-              onError: (error) => toast.error(mailProblem(error, 'The setting could not be saved.')),
+              onSuccess: () => toast(checked ? t('admin.web.mail.workspaceProvidersOn') : t('admin.web.mail.workspaceProvidersOff')),
+              onError: (error) => toast.error(mailProblem(error, t('admin.web.mail.settingSaveError'))),
             })}
           />
         </SettingsRow>
         <SettingsRow>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[0.8125rem]">
-            <span className="font-medium text-foreground">Mode</span>
+            <span className="font-medium text-foreground">{t('admin.web.mail.mode')}</span>
             <span className="text-xs text-muted-foreground">
               {admin.mode === 'relay'
-                ? 'Relay: a trusted mail service receives the mail and sends it to Orbit, which uses its authentication results.'
-                : 'Direct: the MX record points to Orbit, which checks SPF, DKIM and DMARC itself.'}
+                ? t('admin.web.mail.modeRelay')
+                : t('admin.web.mail.modeDirect')}
             </span>
           </div>
-          <Badge variant="outline">{admin.mode === 'relay' ? 'Relay' : 'Direct'}</Badge>
+          <Badge variant="outline">{admin.mode === 'relay' ? t('admin.web.mail.modeRelayBadge') : t('admin.web.mail.modeDirectBadge')}</Badge>
         </SettingsRow>
       </div>
     </SettingsCard>
@@ -123,6 +126,7 @@ function DomainsCard({ admin }: { admin: MailAdmin }) {
  * each step says what to do and, where Orbit can do it, has the button.
  */
 function ReceiveSetupCard({ admin, hasProviders, refreshing, onRefresh }: { admin: MailAdmin; hasProviders: boolean; refreshing: boolean; onRefresh: () => void }) {
+  const { t } = useTranslation()
   const steps = serverSteps(admin, hasProviders)
   const firstOpen = firstOpenServerStep(steps)
   const [toggled, setToggled] = useState<Partial<Record<ServerStepKey, boolean>>>({})
@@ -132,16 +136,16 @@ function ReceiveSetupCard({ admin, hasProviders, refreshing, onRefresh }: { admi
     mail: <EnableMailButton />,
     hostname: <HostnameForm admin={admin} />,
     certificate: admin.hostname ? <div><GetCertificateButton /></div> : null,
-    domain: <div><Button variant="outline" size="sm" render={<Link to="/settings/mail/domains" />}>Open Mail domains</Button></div>,
+    domain: <div><Button variant="outline" size="sm" render={<Link to="/settings/mail/domains" />}>{t('admin.web.mail.openMailDomains')}</Button></div>,
   }
   return (
     <SettingsCard
-      title="Receive mail on this server"
-      description="The steps to make this server the MX of your domains. With an incoming provider (Admin → Mail → Providers) instead, only the domain step matters. With several servers, each one reports its own listener, certificate and client address."
+      title={t('admin.web.mail.receiveTitle')}
+      description={t('admin.web.mail.receiveDescription')}
       actions={(
         <>
-          <span className="text-xs text-muted-foreground tabular-nums">{done} of {steps.length} done</span>
-          <Button type="button" variant="outline" disabled={refreshing} onClick={onRefresh}>{refreshing ? 'Checking…' : 'Check again'}</Button>
+          <span className="text-xs text-muted-foreground tabular-nums">{t('admin.web.mail.stepsDone', { done, total: steps.length })}</span>
+          <Button type="button" variant="outline" disabled={refreshing} onClick={onRefresh}>{refreshing ? t('admin.web.mail.checking') : t('admin.web.mail.checkAgain')}</Button>
         </>
       )}
       flush
@@ -170,6 +174,7 @@ function ReceiveSetupCard({ admin, hasProviders, refreshing, onRefresh }: { admi
 }
 
 function EnableMailButton() {
+  const { t } = useTranslation()
   const save = useSetAdminMail()
   return (
     <div>
@@ -178,19 +183,18 @@ function EnableMailButton() {
         size="sm"
         disabled={save.isPending}
         onClick={() => save.mutate({ mail_enabled: true }, {
-          onSuccess: () => toast('Mail is on'),
-          onError: (error) => toast.error(mailProblem(error, 'The setting could not be saved.')),
+          onSuccess: () => toast(t('admin.web.mail.mailOn')),
+          onError: (error) => toast.error(mailProblem(error, t('admin.web.mail.settingSaveError'))),
         })}
       >
-        Enable Mail
+        {t('admin.web.mail.enableMail')}
       </Button>
     </div>
   )
 }
 
-const HOSTNAME_HELP = 'The SMTP greeting, the MX target of every domain, the name the certificate must cover and, for direct sending, the name of the sending address. Without it, Orbit cannot send directly.'
-
 function HostnameForm({ admin }: { admin: MailAdmin }) {
+  const { t } = useTranslation()
   const save = useSetMailHostname()
   const [draft, setDraft] = useState(admin.hostname ?? '')
   // a name saved elsewhere (another admin, the other app) replaces a draft that was not edited
@@ -205,9 +209,9 @@ function HostnameForm({ admin }: { admin: MailAdmin }) {
   const submit = async () => {
     if (admin.hostname) {
       const confirmed = await confirmAction({
-        title: value ? `Change the mail hostname to ${value}?` : 'Remove the mail hostname?',
-        description: 'The MX record and the SPF record of every domain must point to the new name, and the certificate must cover it. Get a new certificate after the change. Other servers take the new name within a minute.',
-        confirmLabel: value ? 'Change' : 'Remove',
+        title: value ? t('admin.web.mail.hostname.changeConfirmTitle', { hostname: value }) : t('admin.web.mail.hostname.removeConfirmTitle'),
+        description: t('admin.web.mail.hostname.changeConfirmDescription'),
+        confirmLabel: value ? t('admin.web.mail.hostname.changeConfirmLabel') : t('admin.web.mail.hostname.removeConfirmLabel'),
         danger: true,
       })
       if (!confirmed) return
@@ -215,15 +219,15 @@ function HostnameForm({ admin }: { admin: MailAdmin }) {
     save.mutate(value || null, {
       onSuccess: (certificate) => {
         setDraft(certificate.hostname ?? '')
-        toast(certificate.hostname ? `The mail hostname is ${certificate.hostname}` : 'The mail hostname is removed')
+        toast(certificate.hostname ? t('admin.web.mail.hostname.saved', { hostname: certificate.hostname }) : t('admin.web.mail.hostname.removed'))
       },
-      onError: (error) => toast.error(mailProblem(error, 'The mail hostname could not be saved.')),
+      onError: (error) => toast.error(mailProblem(error, t('admin.web.mail.hostname.saveError'))),
     })
   }
   return (
     <div className="flex items-center gap-1.5 text-[0.8125rem]">
       {fromEnvironment
-        ? <><code className="font-mono">{admin.hostname}</code><InfoTip text={`Set by ORBIT_MAIL_HOSTNAME. ${HOSTNAME_HELP}`} /></>
+        ? <><code className="font-mono">{admin.hostname}</code><InfoTip text={t('admin.web.mail.hostname.envTip', { help: t('admin.web.mail.hostname.help') })} /></>
         : (
             <form
               className="flex items-center gap-2"
@@ -233,14 +237,14 @@ function HostnameForm({ admin }: { admin: MailAdmin }) {
               }}
             >
               <Input
-                aria-label="Mail hostname"
+                aria-label={t('admin.web.mail.hostname.label')}
                 className="h-8 w-56 font-mono text-[0.8125rem]"
                 placeholder="mx.example.com"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 disabled={save.isPending}
               />
-              <Button type="submit" size="sm" variant="outline" disabled={!changed || save.isPending}>Save</Button>
+              <Button type="submit" size="sm" variant="outline" disabled={!changed || save.isPending}>{t('admin.web.mail.hostname.save')}</Button>
             </form>
           )}
     </div>

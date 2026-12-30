@@ -11,8 +11,10 @@ import { SettingsCard } from '@/components/common/SettingsCard'
 import { FieldGrid } from '@/features/settings/components/SettingsParts'
 import { WorkspaceLeave } from '@/features/settings/components/WorkspaceLeave'
 import { useSlowPending } from '@/lib/useDebouncedValue'
+import { useTranslation } from '@/lib/i18n'
 
 export function GeneralPage() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const renameWorkspace = useRenameWorkspace(workspace.id)
   const renameSlow = useSlowPending(renameWorkspace.isPending)
@@ -33,18 +35,18 @@ export function GeneralPage() {
 
   return (
     <>
-      {canRename ? <SettingsCard title="Workspace">
+      {canRename ? <SettingsCard title={t('settings.webCore.general.title')}>
         <form ref={formRef} onSubmit={(event) => { event.preventDefault(); saveWorkspace() }}>
           <FieldGrid>
-            <Field><FieldLabel htmlFor="workspace-name">Name</FieldLabel><Input id="workspace-name" required disabled={renameSlow} value={name} onChange={(event) => setNameDraft({ workspaceId: workspace.id, value: event.target.value })} /></Field>
+            <Field><FieldLabel htmlFor="workspace-name">{t('settings.webCore.general.name')}</FieldLabel><Input id="workspace-name" required disabled={renameSlow} value={name} onChange={(event) => setNameDraft({ workspaceId: workspace.id, value: event.target.value })} /></Field>
           </FieldGrid>
         </form>
-        {renameWorkspace.isError ? <p role="alert" className="text-destructive">Workspace rename failed. <Button variant="ghost" onClick={saveWorkspace}>Retry</Button></p> : null}
-        {renameSlow ? <p role="status">Saving workspace…</p> : null}
+        {renameWorkspace.isError ? <p role="alert" className="text-destructive">{t('settings.webCore.general.renameFailed')} <Button variant="ghost" onClick={saveWorkspace}>{t('common.retry')}</Button></p> : null}
+        {renameSlow ? <p role="status">{t('settings.webCore.general.saving')}</p> : null}
       </SettingsCard> : null}
 
       <WorkspaceLeave key={workspace.id} />
-      {version ? <p className="text-center text-xs text-muted-foreground tabular-nums">Orbit v{version}</p> : null}
+      {version ? <p className="text-center text-xs text-muted-foreground tabular-nums">{t('settings.webCore.general.version', { version })}</p> : null}
       {dirty ? (
         <UnsavedBar
           onReset={() => { if (renameWorkspace.isPending) return; setNameDraft(null); renameWorkspace.reset() }}

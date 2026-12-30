@@ -17,6 +17,7 @@ import { loadFailed } from '@/lib/connection'
 import { useSlowPending } from '@/lib/useDebouncedValue'
 import { Shortcut } from '@/shortcuts/Shortcut'
 import { useShortcutTitle } from '@/shortcuts/shortcutText'
+import { useTranslation } from '@/lib/i18n'
 
 /** How many notifications the popover shows; "View all activity" opens the rest. */
 const LATEST = 10
@@ -41,6 +42,7 @@ function useActivityPath(tab: PanelTab = 'all') {
  * unread. In the sidebar it opens a popover with the newest notifications; on a phone's top bar it opens the page.
  */
 export function ActivityBell({ unread = false, topbar = false }: { unread?: boolean; /** The phone top bar's look: page colours instead of the sidebar's. */ topbar?: boolean }) {
+  const { t } = useTranslation()
   const { pathname, key } = useLocation()
   const to = useActivityPath()
   // the popover belongs to the page it opened on: any navigation (a row, a shortcut, Back) closes it
@@ -48,8 +50,8 @@ export function ActivityBell({ unread = false, topbar = false }: { unread?: bool
   const open = openOn === key
   const setOpen = (next: boolean) => setOpenOn(next ? key : null)
   const onPage = pathname === '/activity' || pathname.startsWith('/activity/')
-  const name = unread ? 'Activity, unread' : 'Activity'
-  const tip = useShortcutTitle('nav.inbox', 'Activity')
+  const name = unread ? t('ui.activityUnread') : t('ui.activity')
+  const tip = useShortcutTitle('nav.inbox', t('ui.activity'))
   const className = cn(
     'relative flex shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:outline-1 focus-visible:outline-primary',
     topbar
@@ -66,7 +68,7 @@ export function ActivityBell({ unread = false, topbar = false }: { unread?: bool
   // a phone has room for the whole page, and no room for a popover beside it
   if (topbar) {
     return (
-      <Tip label="Activity" side="bottom">
+      <Tip label={t('ui.activity')} side="bottom">
         <Link data-slot="activity-bell" data-active={onPage} aria-current={onPage ? 'page' : undefined} aria-label={name} to={to} className={className}>
           {content}
         </Link>
@@ -96,6 +98,7 @@ export function ActivityBell({ unread = false, topbar = false }: { unread?: bool
 
 /** The popover: the newest notifications or the unread ones, "Mark all read", and the way to the whole page. */
 function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const [tab, setTab] = useState<PanelTab>('all')
   const latest = useLatestNotifications(workspace.id, { limit: LATEST })
@@ -114,25 +117,25 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
   return (
     <>
       <div className="flex h-11 shrink-0 items-center gap-2 pr-2 pl-3">
-        <PopoverTitle className="text-sm">Activity</PopoverTitle>
+        <PopoverTitle className="text-sm">{t('ui.activity')}</PopoverTitle>
         {unreadCount > 0 ? <Badge className="h-4 min-w-4 px-1 text-[0.625rem] tabular-nums">{countLabel}</Badge> : null}
         <span className="flex-1" />
         <Button variant="ghost" size="xs" type="button" disabled={unreadCount === 0 || markAll.isPending} onClick={() => markAll.mutate()}>
-          {marking ? 'Marking…' : 'Mark all read'}
+          {marking ? t('ui.marking') : t('ui.markAllRead')}
         </Button>
       </div>
       <Tabs className="shrink-0 gap-0" value={tab} onValueChange={(value) => setTab(value as PanelTab)}>
         <TabsList variant="line" className="min-h-9 w-full justify-start gap-1 border-b px-2 group-data-horizontal/tabs:h-auto">
-          <TabsTrigger value="all" className="h-7 flex-none px-2 text-[0.8125rem]">All</TabsTrigger>
+          <TabsTrigger value="all" className="h-7 flex-none px-2 text-[0.8125rem]">{t('ui.all')}</TabsTrigger>
           <TabsTrigger value="unread" className="h-7 flex-none gap-1.5 px-2 text-[0.8125rem]">
-            Unread
+            {t('ui.unread')}
             {unreadCount > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{countLabel}</span> : null}
           </TabsTrigger>
         </TabsList>
       </Tabs>
       <div data-slot="activity-panel-list" className="max-h-[min(560px,calc(100dvh-180px))] min-h-0 overflow-y-auto overscroll-contain">
         {query.isPending ? (
-          <div role="status" aria-label="Loading activity" className="flex flex-col">
+          <div role="status" aria-label={t('ui.loadingActivity')} className="flex flex-col">
             {[0, 1, 2].map((index) => (
               <div key={index} className="flex h-14 items-center gap-2.5 border-b px-3 last:border-b-0">
                 <span className="w-2 shrink-0" />
@@ -148,14 +151,14 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
           <EmptyState
             size="sm"
             icon={BellOutline}
-            title="Activity unavailable"
-            description="Notifications could not be loaded."
-            action={<Button variant="outline" size="sm" type="button" onClick={() => void query.refetch()}>Retry</Button>}
+            title={t('ui.activityUnavailable')}
+            description={t('ui.notificationsLoadFailed')}
+            action={<Button variant="outline" size="sm" type="button" onClick={() => void query.refetch()}>{t('ui.retry')}</Button>}
           />
         ) : items.length === 0 ? (
           tab === 'unread'
-            ? <EmptyState size="sm" icon={BellOutline} title="No unread notifications" description="You're all caught up." />
-            : <EmptyState size="sm" icon={BellOutline} title="You're all caught up" description="Assignments and mentions appear here." />
+            ? <EmptyState size="sm" icon={BellOutline} title={t('ui.noUnreadNotifications')} description={t('ui.caughtUp')} />
+            : <EmptyState size="sm" icon={BellOutline} title={t('ui.caughtUpTitle')} description={t('ui.caughtUpDesc')} />
         ) : (
           // the last row's border would double the footer's
           <div className="[&>[data-slot=notification-row]:last-child_button]:border-b-0">
@@ -168,7 +171,7 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
         onClick={onNavigate}
         className="group/all flex h-10 shrink-0 items-center gap-1.5 border-t px-3 text-[0.8125rem] text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground"
       >
-        View all activity
+        {t('ui.viewAllActivity')}
         <ArrowRight className="size-3.5 transition-transform duration-150 ease-out group-hover/all:translate-x-0.5 motion-reduce:transition-none" />
         <span className="flex-1" />
         <Shortcut id="nav.inbox" />

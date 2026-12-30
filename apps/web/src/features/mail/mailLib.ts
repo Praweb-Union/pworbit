@@ -4,6 +4,7 @@ import type { MailAttachmentView, MailFolder, MailPerson, MailThreadSummary } fr
 import { ApiProblem } from '@orbit/api/problem'
 import type { Attachment } from '@/lib/attachmentLib'
 import type { ThreadFilter } from './api/keys'
+import { i18n } from '@/lib/i18n'
 
 /** The folders that are not thread lists: they read the drafts or the outbound queue. */
 export type SendFolder = 'drafts' | 'sent' | 'scheduled' | 'outbox'
@@ -11,14 +12,14 @@ export type SendFolder = 'drafts' | 'sent' | 'scheduled' | 'outbox'
 export type ListFolder = MailFolder | SendFolder
 
 export const FOLDERS: ReadonlyArray<{ folder: ListFolder; label: string; icon: IconComponent }> = [
-  { folder: 'inbox', label: 'Inbox', icon: DirectInbox },
-  { folder: 'drafts', label: 'Drafts', icon: Edit },
-  { folder: 'sent', label: 'Sent', icon: Send },
-  { folder: 'scheduled', label: 'Scheduled', icon: Clock },
-  { folder: 'outbox', label: 'Outbox', icon: DirectboxSend },
-  { folder: 'archive', label: 'Archive', icon: Archive },
-  { folder: 'spam', label: 'Spam', icon: ShieldCross },
-  { folder: 'trash', label: 'Trash', icon: Trash },
+  { folder: 'inbox', get label() { return i18n.t('mail.web.folders.inbox', { defaultValue: 'Inbox' }) }, icon: DirectInbox },
+  { folder: 'drafts', get label() { return i18n.t('mail.web.folders.drafts', { defaultValue: 'Drafts' }) }, icon: Edit },
+  { folder: 'sent', get label() { return i18n.t('mail.web.folders.sent', { defaultValue: 'Sent' }) }, icon: Send },
+  { folder: 'scheduled', get label() { return i18n.t('mail.web.folders.scheduled', { defaultValue: 'Scheduled' }) }, icon: Clock },
+  { folder: 'outbox', get label() { return i18n.t('mail.web.folders.outbox', { defaultValue: 'Outbox' }) }, icon: DirectboxSend },
+  { folder: 'archive', get label() { return i18n.t('mail.web.folders.archive', { defaultValue: 'Archive' }) }, icon: Archive },
+  { folder: 'spam', get label() { return i18n.t('mail.web.folders.spam', { defaultValue: 'Spam' }) }, icon: ShieldCross },
+  { folder: 'trash', get label() { return i18n.t('mail.web.folders.trash', { defaultValue: 'Trash' }) }, icon: Trash },
 ]
 
 /** The folders of the rail after the inbox: the Outbox only while something waits in it or failed (§9.1 U11). */
@@ -183,18 +184,20 @@ const OPERATOR_VALUES: Partial<Record<(typeof OPERATORS)[number], readonly strin
 }
 const MAX_SUGGESTIONS = 8
 /** The operators an empty box offers, with what each finds. */
-const OPERATOR_HELP: readonly (readonly [string, string])[] = [
-  ['from:', 'Sent by a person or address'],
-  ['to:', 'Sent to a person or address'],
-  ['subject:', 'Words in the subject'],
-  ['has:attachment', 'With a file attached'],
-  ['is:unread', 'Not read yet'],
-  ['is:starred', 'Starred'],
-  ['label:', 'With a label'],
-  ['in:', 'In a folder, such as in:archive'],
-  ['after:', 'After a day, as 2026-11-30'],
-  ['before:', 'Before a day, as 2026-11-30'],
-]
+function operatorHelp(): readonly (readonly [string, string])[] {
+  return [
+    ['from:', i18n.t('mail.web.search.hintFrom', { defaultValue: 'Sent by a person or address' })],
+    ['to:', i18n.t('mail.web.search.hintTo', { defaultValue: 'Sent to a person or address' })],
+    ['subject:', i18n.t('mail.web.search.hintSubject', { defaultValue: 'Words in the subject' })],
+    ['has:attachment', i18n.t('mail.web.search.hintAttachment', { defaultValue: 'With a file attached' })],
+    ['is:unread', i18n.t('mail.web.search.hintUnread', { defaultValue: 'Not read yet' })],
+    ['is:starred', i18n.t('mail.web.search.hintStarred', { defaultValue: 'Starred' })],
+    ['label:', i18n.t('mail.web.search.hintLabel', { defaultValue: 'With a label' })],
+    ['in:', i18n.t('mail.web.search.hintIn', { defaultValue: 'In a folder, such as in:archive' })],
+    ['after:', i18n.t('mail.web.search.hintAfter', { defaultValue: 'After a day, as 2026-11-30' })],
+    ['before:', i18n.t('mail.web.search.hintBefore', { defaultValue: 'Before a day, as 2026-11-30' })],
+  ]
+}
 
 const quoted = (value: string) => (/\s/.test(value) ? `"${value}"` : value)
 
@@ -214,7 +217,7 @@ export function searchSuggestions(query: string, known: { labels: readonly strin
   const head = query.slice(0, start)
   const word = query.slice(start)
   // an empty box: what the operators find, so they need not be learned elsewhere
-  if (!query.trim()) return OPERATOR_HELP.map(([label, hint]) => ({ label, hint, query: label.endsWith(':') ? label : `${label} ` }))
+  if (!query.trim()) return operatorHelp().map(([label, hint]) => ({ label, hint, query: label.endsWith(':') ? label : `${label} ` }))
   if (!word) return []
   const colon = word.indexOf(':')
   if (colon < 0) {
@@ -233,7 +236,8 @@ export function searchSuggestions(query: string, known: { labels: readonly strin
 }
 
 /** A person's display name, else their address. */
-export const personName = (person: MailPerson | null | undefined) => person?.name?.trim() || person?.address || 'Unknown sender'
+export const personName = (person: MailPerson | null | undefined) =>
+  person?.name?.trim() || person?.address || i18n.t('mail.web.lib.unknownSender', { defaultValue: 'Unknown sender' })
 
 /** The senders of a list row: first names when there are several. */
 export function threadSenders(thread: Pick<MailThreadSummary, 'from'>): string {
@@ -244,7 +248,15 @@ export function threadSenders(thread: Pick<MailThreadSummary, 'from'>): string {
 /** The Sent list's row: the recipients of the newest message sent ("To: ana@x.test, bob@x.test +3"), else the senders. */
 export function sentRecipients(thread: Pick<MailThreadSummary, 'sent_to' | 'sent_to_more' | 'from'>): string {
   if (thread.sent_to.length === 0) return threadSenders(thread)
-  return `To: ${thread.sent_to.join(', ')}${thread.sent_to_more > 0 ? ` +${thread.sent_to_more}` : ''}`
+  const recipients = thread.sent_to.join(', ')
+  if (thread.sent_to_more > 0) {
+    return i18n.t('mail.web.lib.sentToMore', {
+      recipients,
+      more: thread.sent_to_more,
+      defaultValue: `To: ${recipients} +${thread.sent_to_more}`,
+    })
+  }
+  return i18n.t('mail.web.lib.sentTo', { recipients, defaultValue: `To: ${recipients}` })
 }
 
 /** The first line of text, for a collapsed message. */
@@ -259,7 +271,7 @@ export function mailAttachment(workspaceId: string, attachment: MailAttachmentVi
   const image = INLINE_IMAGES.has(attachment.content_type)
   return {
     id: attachment.id,
-    fileName: attachment.filename?.trim() || 'attachment',
+    fileName: attachment.filename?.trim() || i18n.t('mail.web.lib.attachmentFallback', { defaultValue: 'attachment' }),
     // a type the route will not show inline must not reach an <img>; a PDF opens in the viewer (pdf.js, no scripts)
     mimeType: image || attachment.content_type === 'application/pdf' ? attachment.content_type : 'application/octet-stream',
     fileSize: attachment.size,
@@ -327,11 +339,12 @@ export function dateGroup(iso: string, now: Date = new Date()): string {
   const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
   const date = new Date(iso)
   const days = Math.round((day(now) - day(date)) / 86_400_000)
-  if (days <= 0) return 'Today'
-  if (days === 1) return 'Yesterday'
-  if (days < 7) return 'This week'
+  if (days <= 0) return i18n.t('mail.web.lib.today', { defaultValue: 'Today' })
+  if (days === 1) return i18n.t('mail.web.lib.yesterday', { defaultValue: 'Yesterday' })
+  if (days < 7) return i18n.t('mail.web.lib.thisWeek', { defaultValue: 'This week' })
   const sameYear = date.getFullYear() === now.getFullYear()
-  return date.toLocaleDateString(undefined, sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' })
+  const locale = i18n.language?.startsWith('ru') ? 'ru-RU' : undefined
+  return date.toLocaleDateString(locale, sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' })
 }
 
 /** The thread list with a header row before each new date group (`sentView`: by the time sent). */

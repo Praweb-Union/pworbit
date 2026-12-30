@@ -14,11 +14,13 @@ import { useProjectTaskFields, useSetTaskFieldValue, useTaskFieldValues } from '
 import { useTaskTimeEntries } from '@/features/tasks/api/timeEntries'
 import { fieldValueText, parseFieldInput, selectedOptions } from '@/features/tasks/fieldsLib'
 import { PropertyButton, PropertyGroup } from './TaskPropertyParts'
+import { useTranslation } from '@/lib/i18n'
 
 type Save = (value: unknown) => void
 
 /** One property block per custom field of the task's project, in the project's order. */
 export function TaskFieldProperties({ workspaceId, taskId, projectId, readOnly, onLogTime }: { workspaceId: string; taskId: string; projectId: string; readOnly: boolean; onLogTime: () => void }) {
+  const { t } = useTranslation()
   const fields = useProjectTaskFields(workspaceId, projectId).data ?? []
   const values = useTaskFieldValues(workspaceId, taskId).data ?? []
   const setValue = useSetTaskFieldValue(workspaceId, taskId)
@@ -41,41 +43,43 @@ export function TaskFieldProperties({ workspaceId, taskId, projectId, readOnly, 
           </PropertyGroup>
         )
       })}
-      {setValue.isError ? <p className="-mt-4 mb-6 text-xs text-destructive" role="alert">The field could not be saved.</p> : null}
+      {setValue.isError ? <p className="-mt-4 mb-6 text-xs text-destructive" role="alert">{t('tasks.task.fieldSaveFailed')}</p> : null}
     </>
   )
 }
 
 /** The time logged on the task and its sub-issues, and Log time. */
 function TimeProperty({ workspaceId, taskId, readOnly, onLogTime }: { workspaceId: string; taskId: string; readOnly: boolean; onLogTime: () => void }) {
+  const { t } = useTranslation()
   const time = useTaskTimeEntries(workspaceId, taskId).data
   return (
     <>
       {time && (time.total_minutes > 0 || time.sub_issues_minutes > 0) ? (
-        <p className="flex items-center gap-1.5 text-[0.8125rem] tabular-nums" aria-label="Time logged">
+        <p className="flex items-center gap-1.5 text-[0.8125rem] tabular-nums" aria-label={t('tasks.task.timeLogged')}>
           <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {formatDuration(time.total_minutes)}
-          {time.sub_issues_minutes > 0 ? <span className="text-xs text-muted-foreground">+{formatDuration(time.sub_issues_minutes)} sub-issues</span> : null}
+          {time.sub_issues_minutes > 0 ? <span className="text-xs text-muted-foreground">{t('tasks.task.subIssuesTime', { duration: formatDuration(time.sub_issues_minutes) })}</span> : null}
         </p>
       ) : null}
       <PropertyButton type="button" className="text-muted-foreground" disabled={readOnly} onClick={onLogTime}>
         <Plus className="size-3.5" aria-hidden="true" />
-        Log time
+        {t('tasks.task.logTime')}
       </PropertyButton>
     </>
   )
 }
 
 function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; value: unknown; readOnly: boolean; onSave: Save }) {
+  const { t } = useTranslation()
   const text = fieldValueText(field, value)
   const empty = !text
-  const label = `${field.name}: ${text || 'none'}`
+  const label = t('tasks.task.fieldValueAria', { name: field.name, value: text || t('tasks.task.noneWord') })
   switch (field.kind) {
     case 'checkbox':
       return (
         <label className="flex h-8 items-center gap-2 text-[0.8125rem]">
           <Checkbox aria-label={field.name} checked={value === true} disabled={readOnly} onCheckedChange={(checked) => onSave(checked === true)} />
-          {value === true ? 'Yes' : <span className="text-muted-foreground">No</span>}
+          {value === true ? t('tasks.task.yes') : <span className="text-muted-foreground">{t('tasks.task.no')}</span>}
         </label>
       )
     case 'select':
@@ -91,14 +95,14 @@ function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; val
         <DropdownMenu>
           <DropdownMenuTrigger disabled={readOnly} render={
             <PropertyButton className={cn('h-auto min-h-8 max-w-full flex-wrap py-1', empty && 'text-muted-foreground')} aria-label={label}>
-              {chosen.length === 0 ? `Set ${field.name}` : chosen.map((option) => (
+              {chosen.length === 0 ? t('tasks.task.setField', { field: field.name }) : chosen.map((option) => (
                 <span key={option.id} className="inline-flex items-center gap-1"><ColorDot color={option.color} />{option.name}</span>
               ))}
             </PropertyButton>
           } />
           <DropdownMenuContent align="start" className="w-auto min-w-45">
             <DropdownMenuGroup>
-              {field.options.length === 0 ? <DropdownMenuItem disabled>No options yet</DropdownMenuItem> : null}
+              {field.options.length === 0 ? <DropdownMenuItem disabled>{t('tasks.task.noOptionsYet')}</DropdownMenuItem> : null}
               {field.options.map((option) => (
                 <DropdownMenuCheckboxItem key={option.id} checked={chosen.some((item) => item.id === option.id)} closeOnClick={!multi} onCheckedChange={() => toggle(option.id)}>
                   <ColorDot color={option.color} />
@@ -109,7 +113,7 @@ function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; val
             {chosen.length > 0 ? (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onSave(null)}>Clear</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onSave(null)}>{t('tasks.task.clear')}</DropdownMenuItem>
               </>
             ) : null}
           </DropdownMenuContent>
@@ -125,6 +129,7 @@ function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; val
 
 /** A text, number or URL value: a popover with one input; Enter saves, an empty input clears. */
 function TextEditor({ field, value, text, label, readOnly, onSave }: { field: TaskField; value: unknown; text: string; label: string; readOnly: boolean; onSave: Save }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [invalid, setInvalid] = useState(false)
@@ -145,7 +150,7 @@ function TextEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
     }}>
       <PopoverTrigger disabled={readOnly} render={
         <PropertyButton className={cn('max-w-full', !text && 'text-muted-foreground')} aria-label={label}>
-          <span className="truncate">{text || `Set ${field.name}`}</span>
+          <span className="truncate">{text || t('tasks.task.setField', { field: field.name })}</span>
         </PropertyButton>
       } />
       <PopoverContent align="start" className="w-72 p-2">
@@ -161,13 +166,13 @@ function TextEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
             value={draft}
             onChange={(event) => { setDraft(event.target.value); setInvalid(false) }}
           />
-          {invalid ? <p className="m-0 text-xs text-destructive" role="alert">{field.kind === 'number' ? 'Enter a number.' : 'Enter an http or https link.'}</p> : null}
+          {invalid ? <p className="m-0 text-xs text-destructive" role="alert">{field.kind === 'number' ? t('tasks.task.enterNumber') : t('tasks.task.enterLink')}</p> : null}
           <div className="flex justify-end gap-2">
             {field.kind === 'url' && typeof value === 'string' ? (
-              <a className="mr-auto self-center text-xs text-muted-foreground underline" href={value} target="_blank" rel="noopener noreferrer">Open link</a>
+              <a className="mr-auto self-center text-xs text-muted-foreground underline" href={value} target="_blank" rel="noopener noreferrer">{t('tasks.task.openLink')}</a>
             ) : null}
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" size="sm">Save</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{t('tasks.task.cancel')}</Button>
+            <Button type="submit" size="sm">{t('tasks.task.save')}</Button>
           </div>
         </form>
       </PopoverContent>
@@ -185,12 +190,13 @@ function dayValue(date: Date): string {
 }
 
 function DateEditor({ field, value, text, label, readOnly, onSave }: { field: TaskField; value: string | null; text: string; label: string; readOnly: boolean; onSave: Save }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger disabled={readOnly} render={
         <PropertyButton className={cn(!text && 'text-muted-foreground')} aria-label={label}>
-          {text || `Set ${field.name}`}
+          {text || t('tasks.task.setField', { field: field.name })}
         </PropertyButton>
       } />
       <PopoverContent align="start" className="w-auto gap-0 p-0">
@@ -205,7 +211,7 @@ function DateEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
         />
         {value ? (
           <div className="border-t p-2">
-            <Button variant="ghost" size="sm" className="w-full" onClick={() => { onSave(null); setOpen(false) }}>Clear</Button>
+            <Button variant="ghost" size="sm" className="w-full" onClick={() => { onSave(null); setOpen(false) }}>{t('tasks.task.clear')}</Button>
           </div>
         ) : null}
       </PopoverContent>

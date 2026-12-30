@@ -20,6 +20,7 @@ import { useMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { relativeTime } from '@/lib/format'
 import { taskPath } from '@/lib/taskLinks'
+import { useTranslation } from '@/lib/i18n'
 
 /** The page a link names: `null` while the page tree loads and when the page is not in the reader's tree. */
 function useLinkedPage(pageId: string) {
@@ -92,6 +93,7 @@ function useLinkedView(viewId: string) {
 
 /** The card under a message for a link to a workspace view: icon, name, description or owner, and the reader's favorite star. */
 function ViewLinkCard({ viewId }: { viewId: string }) {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const view = useLinkedView(viewId)
   if (!view) return null
@@ -102,7 +104,7 @@ function ViewLinkCard({ viewId }: { viewId: string }) {
       <Link to={viewPath(view.id)} className="min-w-0 shrink-0 truncate font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring/50 max-[480px]:shrink">
         {view.name}
       </Link>
-      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{view.description || `View by ${view.owner.display_name}`}</span>
+      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{view.description || t('chat.link.viewBy', { name: view.owner.display_name })}</span>
       <FavoriteStar workspaceId={workspace.id} view={view} className="relative z-10" />
     </div>
   )

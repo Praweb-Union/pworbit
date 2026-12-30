@@ -19,18 +19,24 @@ import { fieldKindLabel } from '@/features/tasks/fieldsLib'
 import { useSetHiddenTaskProperties } from '@/features/workspaces/api'
 import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 function projectsText(count: number): string {
-  return count === 0 ? 'Not in a project' : count === 1 ? 'In 1 project' : `In ${count} projects`
+  return count === 0
+    ? i18n.t('settings.webWorkspace.taskFields.projects.none')
+    : count === 1
+      ? i18n.t('settings.webWorkspace.taskFields.projects.one', { count })
+      : i18n.t('settings.webWorkspace.taskFields.projects.other', { count })
 }
 
 /** Milestone, cycle and estimate: owners and admins turn them off for the whole workspace. */
 function BuiltInPropertiesCard() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const canChange = useCan('workspace.update')
   const save = useSetHiddenTaskProperties(workspace.id)
   return (
-    <SettingsCard title="Built-in properties" description="Turn off a property the workspace does not use: tasks, filters and display options stop showing it. Tasks keep their values, and they show again when you turn it back on. Owners and admins change this.">
+    <SettingsCard title={t('settings.webWorkspace.taskFields.builtIn.title')} description={t('settings.webWorkspace.taskFields.builtIn.description')}>
       <div className="flex flex-col divide-y divide-border">
         {OPTIONAL_TASK_PROPERTIES.map(({ property, label, help }) => (
           <div key={property} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -40,7 +46,7 @@ function BuiltInPropertiesCard() {
               checked={showsTaskProperty(workspace, property)}
               disabled={!canChange || save.isPending}
               onCheckedChange={(shown: boolean) =>
-                save.mutate(withTaskProperty(workspace, property, shown), { onError: () => toast.error('Could not save your choice. Try again.') })
+                save.mutate(withTaskProperty(workspace, property, shown), { onError: () => toast.error(t('settings.webWorkspace.taskFields.builtIn.saveFailed')) })
               }
             />
           </div>
@@ -52,6 +58,7 @@ function BuiltInPropertiesCard() {
 
 /** The workspace's field gallery: every member creates fields; the creator, owners and admins change them. */
 export function TaskFieldsPage() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const fields = useTaskFields(workspace.id)
   const createField = useCreateTaskField(workspace.id)
@@ -63,7 +70,7 @@ export function TaskFieldsPage() {
   const editing = list.find((field) => field.id === editingId)
 
   const remove = async (field: TaskField) => {
-    if (!await confirmAction({ title: `Delete ${field.name}?`, description: `${projectsText(field.project_count)}. Every task loses its value of this field. You cannot undo this.`, confirmLabel: 'Delete', danger: true })) return
+    if (!await confirmAction({ title: t('settings.webWorkspace.taskFields.deleteTitle', { name: field.name }), description: t('settings.webWorkspace.taskFields.deleteDescription', { projects: projectsText(field.project_count) }), confirmLabel: t('settings.webWorkspace.taskFields.delete'), danger: true })) return
     deleteField.mutate(field)
   }
 
@@ -71,15 +78,15 @@ export function TaskFieldsPage() {
     <>
       <BuiltInPropertiesCard />
       <SettingsCard
-        title="Task fields"
-        description="Custom fields that any project of the workspace can add to its tasks, for example a customer, a customer group or a budget. Add a field to a project in its settings, under Fields."
-        actions={<Button type="button" onClick={() => { createField.reset(); setCreating(true) }}><Plus className="size-3.5" />New field</Button>}
+        title={t('settings.webWorkspace.taskFields.title')}
+        description={t('settings.webWorkspace.taskFields.description')}
+        actions={<Button type="button" onClick={() => { createField.reset(); setCreating(true) }}><Plus className="size-3.5" />{t('settings.webWorkspace.taskFields.newField')}</Button>}
         flush
       >
         <div className="flex flex-col divide-y">
-          {fields.isPending ? <SettingsRow><LoadingText>Loading fields…</LoadingText></SettingsRow> : null}
-          {fields.isError ? <SettingsRow role="alert">Fields could not be loaded.</SettingsRow> : null}
-          {fields.isSuccess && list.length === 0 ? <SettingsRow>No fields yet.</SettingsRow> : null}
+          {fields.isPending ? <SettingsRow><LoadingText>{t('settings.webWorkspace.taskFields.loading')}</LoadingText></SettingsRow> : null}
+          {fields.isError ? <SettingsRow role="alert">{t('settings.webWorkspace.taskFields.loadFailed')}</SettingsRow> : null}
+          {fields.isSuccess && list.length === 0 ? <SettingsRow>{t('settings.webWorkspace.taskFields.empty')}</SettingsRow> : null}
           {list.map((field) => (
               <SettingsRow key={field.id} className="group/row flex-nowrap">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -96,10 +103,10 @@ export function TaskFieldsPage() {
                 <span className="shrink-0 text-xs text-muted-foreground">{projectsText(field.project_count)}</span>
                 {field.can_manage ? (
                   <DropdownMenu>
-                    <Tip label="Actions">
+                    <Tip label={t('settings.webWorkspace.taskFields.actions')}>
                       <DropdownMenuTrigger
                         render={
-                          <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={`${field.name} actions`}>
+                          <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={t('settings.webWorkspace.taskFields.fieldActions', { name: field.name })}>
                             <MoreHorizontal className="size-4" />
                           </Button>
                         }
@@ -108,28 +115,28 @@ export function TaskFieldsPage() {
                     <DropdownMenuContent align="end" className="w-auto min-w-45">
                       <DropdownMenuItem onClick={() => { updateField.reset(); setEditingId(field.id) }}>
                         <Pencil className="size-3.5" />
-                        Edit
+                        {t('settings.webWorkspace.taskFields.edit')}
                       </DropdownMenuItem>
                       {/* data-danger (not variant="destructive"): the menu popup forces destructive items to the accent colour */}
                       <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive *:[svg]:text-destructive" data-danger="true" disabled={deleteField.isPending} onClick={() => void remove(field)}>
                         <Trash2 className="size-3.5" />
-                        Delete
+                        {t('settings.webWorkspace.taskFields.delete')}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : null}
               </SettingsRow>
           ))}
-          {deleteField.isError ? <SettingsRow className="text-xs text-destructive" role="alert">The field could not be deleted.</SettingsRow> : null}
+          {deleteField.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{t('settings.webWorkspace.taskFields.deleteFailed')}</SettingsRow> : null}
         </div>
       </SettingsCard>
       {creating ? (
         <TaskFieldDialog
-          title="New field"
+          title={t('settings.webWorkspace.taskFields.newField')}
           gallery={list}
-          submitLabel="Create field"
+          submitLabel={t('settings.webWorkspace.taskFields.createField')}
           pending={createField.isPending}
-          error={createField.isError ? 'The field could not be created. Its name may already be in use.' : undefined}
+          error={createField.isError ? t('settings.webWorkspace.taskFields.createFailed') : undefined}
           onClose={() => setCreating(false)}
           onSubmit={async (body) => {
             await createField.mutateAsync(body)
@@ -139,11 +146,11 @@ export function TaskFieldsPage() {
       ) : null}
       {editing ? (
         <TaskFieldDialog
-          title={`Edit ${editing.name}`}
+          title={t('settings.webWorkspace.taskFields.editTitle', { name: editing.name })}
           initial={editing}
-          submitLabel="Save"
+          submitLabel={t('common.save')}
           pending={updateField.isPending}
-          error={updateField.isError ? 'The field could not be saved. Its name may be in use, or someone else changed it; try again.' : undefined}
+          error={updateField.isError ? t('settings.webWorkspace.taskFields.saveFailed') : undefined}
           onClose={() => setEditingId(undefined)}
           onSubmit={async ({ name, options }) => {
             await updateField.mutateAsync({ fieldId: editing.id, body: { name, options, expected_version: editing.version } })

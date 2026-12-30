@@ -35,10 +35,10 @@ import type { ProjectRecord } from '../../../../data/orbit'
 import { errorMessage } from '../../../../session-context'
 import { useCycles, useMilestones, useProjects } from '../../../../queries'
 import { alpha, useTheme } from '../../../../theme'
+import { useTranslation } from '../../../../i18n'
 import { Button, Icon, IconButton, Input, KeyboardSpace, PaneHeader, PullRefresh, SafeAreaView, Text } from '../../../../ui'
 import { ProjectMark } from '../../../../ui/ProjectMark'
 
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 const longDate = (date: Date) => date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
 type Menu = { kind: 'milestone'; milestone: TaskMilestone } | { kind: 'cycle'; cycle: TaskCycle }
@@ -51,6 +51,7 @@ type Form = { kind: 'milestone'; milestone: TaskMilestone | null } | { kind: 'cy
  * Statuses and labels stay on the web. Milestones and cycles go when the workspace hides them (Settings, Task fields).
  */
 export default function ProjectSettingsScreen() {
+  const { t } = useTranslation()
   const { projectId } = useLocalSearchParams<{ projectId: string }>()
   const { colors } = useTheme()
   const { workspace, workspaceId } = useOrbit()
@@ -76,20 +77,27 @@ export default function ProjectSettingsScreen() {
     const to = from + step
     if (from < 0 || to < 0 || to >= list.length) return
     ;[list[from], list[to]] = [list[to]!, list[from]!]
-    milestoneWrites.reorder.mutate(list, { onError: (error) => Alert.alert('Could not reorder the milestones', milestoneErrorMessage(error, 'Try again.')) })
+    milestoneWrites.reorder.mutate(list, { onError: (error) => Alert.alert(t('tasks.mobile.couldNotReorderMilestones'), milestoneErrorMessage(error, t('tasks.mobile.tryAgain'))) })
   }
 
   const moveUnfinished = (cycle: TaskCycle) =>
     cycleWrites.moveUnfinished.mutate(cycle, {
       onSuccess: ({ moved, to_cycle }) =>
-        Alert.alert('Tasks moved', moved === 0 ? `${cycleLabel(cycle)} has no unfinished tasks.` : `Moved ${plural(moved, 'unfinished task')} to ${cycleLabel(to_cycle)}.`),
+        Alert.alert(
+          t('tasks.mobile.tasksMoved'),
+          moved === 0
+            ? t('tasks.mobile.noUnfinishedTasks', { cycle: cycleLabel(cycle) })
+            : moved === 1
+              ? t('tasks.mobile.movedUnfinishedOne', { count: moved, cycle: cycleLabel(to_cycle) })
+              : t('tasks.mobile.movedUnfinishedMany', { count: moved, cycle: cycleLabel(to_cycle) }),
+        ),
       onError: (error) =>
         isNoNextCycle(error)
-          ? Alert.alert('No next cycle', `${cycleLabel(cycle)} is the last cycle of this project. Create the next cycle first, then move the unfinished tasks.`, [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Create cycle', onPress: () => setForm({ kind: 'cycle', cycle: null }) },
+          ? Alert.alert(t('tasks.mobile.noNextCycleTitle'), t('tasks.mobile.lastCycleDesc', { cycle: cycleLabel(cycle) }), [
+              { text: t('tasks.mobile.cancel'), style: 'cancel' },
+              { text: t('tasks.mobile.createCycle'), onPress: () => setForm({ kind: 'cycle', cycle: null }) },
             ])
-          : Alert.alert('Could not move the tasks', cycleErrorMessage(error, 'Try again.')),
+          : Alert.alert(t('tasks.mobile.couldNotMoveTasks'), cycleErrorMessage(error, t('tasks.mobile.tryAgain'))),
     })
 
   const menuActions = (): SheetAction[] => {
@@ -98,20 +106,25 @@ export default function ProjectSettingsScreen() {
       const { milestone } = menu
       const index = orderedMilestones.findIndex((item) => item.id === milestone.id)
       return [
-        { label: 'Edit', icon: 'edit', onPress: () => setForm({ kind: 'milestone', milestone }) },
-        { label: 'Move up', icon: 'arrowUp', disabled: index <= 0, onPress: () => move(milestone, -1) },
-        { label: 'Move down', icon: 'arrowDown', disabled: index < 0 || index >= orderedMilestones.length - 1, onPress: () => move(milestone, 1) },
+        { label: t('tasks.mobile.edit'), icon: 'edit', onPress: () => setForm({ kind: 'milestone', milestone }) },
+        { label: t('tasks.mobile.moveUp'), icon: 'arrowUp', disabled: index <= 0, onPress: () => move(milestone, -1) },
+        { label: t('tasks.mobile.moveDown'), icon: 'arrowDown', disabled: index < 0 || index >= orderedMilestones.length - 1, onPress: () => move(milestone, 1) },
         {
-          label: 'Delete',
+          label: t('tasks.mobile.delete'),
           icon: 'trash',
           destructive: true,
           onPress: () =>
             setConfirm({
-              title: `Delete “${milestone.name}”?`,
-              description: milestone.task_count > 0 ? `Its ${plural(milestone.task_count, 'task')} stay and lose the milestone.` : 'No task is in this milestone.',
-              confirmLabel: 'Delete',
+              title: t('tasks.mobile.deleteMilestoneTitle', { name: milestone.name }),
+              description:
+                milestone.task_count > 0
+                  ? milestone.task_count === 1
+                    ? t('tasks.mobile.milestoneDeleteDescOne', { count: milestone.task_count })
+                    : t('tasks.mobile.milestoneDeleteDescMany', { count: milestone.task_count })
+                  : t('tasks.mobile.noTaskInMilestone'),
+              confirmLabel: t('tasks.mobile.delete'),
               danger: true,
-              onConfirm: () => milestoneWrites.remove.mutate(milestone, { onError: (error) => Alert.alert('Could not delete the milestone', milestoneErrorMessage(error, 'Try again.')) }),
+              onConfirm: () => milestoneWrites.remove.mutate(milestone, { onError: (error) => Alert.alert(t('tasks.mobile.couldNotDeleteMilestone'), milestoneErrorMessage(error, t('tasks.mobile.tryAgain'))) }),
             }),
         },
       ]
@@ -119,25 +132,30 @@ export default function ProjectSettingsScreen() {
     const { cycle } = menu
     const unfinished = cycle.task_count - cycle.completed_count
     return [
-      { label: 'Edit', icon: 'edit', onPress: () => setForm({ kind: 'cycle', cycle }) },
+      { label: t('tasks.mobile.edit'), icon: 'edit', onPress: () => setForm({ kind: 'cycle', cycle }) },
       {
-        label: 'Move unfinished tasks to next cycle',
+        label: t('tasks.mobile.moveUnfinished'),
         icon: 'forward',
         disabled: unfinished === 0 || cycleWrites.moveUnfinished.isPending,
-        detail: unfinished === 0 ? 'Every task of this cycle is done.' : `${plural(unfinished, 'task')} not done yet`,
+        detail: unfinished === 0 ? t('tasks.mobile.cycleDone') : unfinished === 1 ? t('tasks.mobile.unfinishedTasksOne', { count: unfinished }) : t('tasks.mobile.unfinishedTasksMany', { count: unfinished }),
         onPress: () => moveUnfinished(cycle),
       },
       {
-        label: 'Delete',
+        label: t('tasks.mobile.delete'),
         icon: 'trash',
         destructive: true,
         onPress: () =>
           setConfirm({
-            title: `Delete ${cycleLabel(cycle)}?`,
-            description: cycle.task_count > 0 ? `Its ${plural(cycle.task_count, 'task')} stay and leave the cycle.` : 'No task is in this cycle.',
-            confirmLabel: 'Delete',
+            title: t('tasks.mobile.deleteCycleTitle', { cycle: cycleLabel(cycle) }),
+            description:
+              cycle.task_count > 0
+                ? cycle.task_count === 1
+                  ? t('tasks.mobile.cycleDeleteDescOne', { count: cycle.task_count })
+                  : t('tasks.mobile.cycleDeleteDescMany', { count: cycle.task_count })
+                : t('tasks.mobile.noTaskInCycle'),
+            confirmLabel: t('tasks.mobile.delete'),
             danger: true,
-            onConfirm: () => cycleWrites.remove.mutate(cycle, { onError: (error) => Alert.alert('Could not delete the cycle', cycleErrorMessage(error, 'Try again.')) }),
+            onConfirm: () => cycleWrites.remove.mutate(cycle, { onError: (error) => Alert.alert(t('tasks.mobile.couldNotDeleteCycle'), cycleErrorMessage(error, t('tasks.mobile.tryAgain'))) }),
           }),
       },
     ]
@@ -146,15 +164,15 @@ export default function ProjectSettingsScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back to tasks" color={alpha(colors.mutedForeground, 0.7)} onPress={back} />
+        <IconButton icon="back" label={t('tasks.mobile.backToTasks')} color={alpha(colors.mutedForeground, 0.7)} onPress={back} />
         <View className="flex-1 flex-row items-center gap-1.5 min-w-0">
           {project ? <ProjectMark project={project} className="size-1.5 rounded-full" iconSize={14} /> : null}
           <Text numberOfLines={1} className="font-noto-medium text-[13px] shrink text-muted-foreground">
-            {project?.name ?? 'Project'}
+            {project?.name ?? t('tasks.mobile.project')}
           </Text>
           <Text className="text-[13px] text-muted-foreground">/</Text>
           <Text accessibilityRole="header" className="font-noto-semibold text-[13px]">
-            Settings
+            {t('tasks.mobile.settings')}
           </Text>
         </View>
       </PaneHeader>
@@ -178,21 +196,21 @@ export default function ProjectSettingsScreen() {
           {project ? <ProjectIconCard project={project} /> : null}
           {showsTaskProperty(workspace, 'milestone') ? (
             <SettingsCard
-              title="Milestones"
-              description="Steps toward the project's goal, in order. Progress counts the done tasks of each."
+              title={t('tasks.mobile.milestones')}
+              description={t('tasks.mobile.milestonesDesc')}
               flush={orderedMilestones.length > 0}
-              actions={<SmallOutlineButton label="New milestone" icon="plus" onPress={() => setForm({ kind: 'milestone', milestone: null })} />}
+              actions={<SmallOutlineButton label={t('tasks.mobile.newMilestone')} icon="plus" onPress={() => setForm({ kind: 'milestone', milestone: null })} />}
             >
-              {milestones.isPending ? <Note loading>Loading milestones…</Note> : null}
-              {milestones.isError ? <Note error>Could not load the milestones. Pull to retry.</Note> : null}
-              {milestones.isSuccess && orderedMilestones.length === 0 ? <Note>No milestones yet.</Note> : null}
+              {milestones.isPending ? <Note loading>{t('tasks.mobile.loadingMilestones')}</Note> : null}
+              {milestones.isError ? <Note error>{t('tasks.mobile.loadMilestonesFailed')}</Note> : null}
+              {milestones.isSuccess && orderedMilestones.length === 0 ? <Note>{t('tasks.mobile.noMilestones')}</Note> : null}
               {orderedMilestones.map((milestone, index) => (
-                <SettingsRow key={milestone.id} first={index === 0} label={`${milestone.name}, ${progressLabel(milestone)} done${isMilestoneLate(milestone, now) ? ', late' : ''}`} onPress={() => setMenu({ kind: 'milestone', milestone })}>
+                <SettingsRow key={milestone.id} first={index === 0} label={t('tasks.mobile.milestoneRowLabel', { name: milestone.name, progress: progressLabel(milestone), late: isMilestoneLate(milestone, now) ? t('tasks.mobile.lateSuffix') : '' })} onPress={() => setMenu({ kind: 'milestone', milestone })}>
                   <Icon name="target" size={16} color={colors.mutedForeground} />
                   <RowText
                     title={milestone.name}
-                    badges={isMilestoneLate(milestone, now) ? <Text className="text-[12px] text-destructive">Late</Text> : null}
-                    subtitle={[milestone.target_at ? `Target ${longDate(targetDay(milestone.target_at))}` : null, milestone.description].filter(Boolean).join(' · ') || undefined}
+                    badges={isMilestoneLate(milestone, now) ? <Text className="text-[12px] text-destructive">{t('tasks.mobile.late')}</Text> : null}
+                    subtitle={[milestone.target_at ? t('tasks.mobile.targetDate', { date: longDate(targetDay(milestone.target_at)) }) : null, milestone.description].filter(Boolean).join(' · ') || undefined}
                   />
                   <Text className="font-noto-medium text-[12px] text-muted-foreground">{progressLabel(milestone)}</Text>
                 </SettingsRow>
@@ -202,23 +220,23 @@ export default function ProjectSettingsScreen() {
 
           {showsTaskProperty(workspace, 'cycle') ? (
             <SettingsCard
-              title="Cycles"
-              description="Time boxes for the project's work. Tasks that are not done can move on to the next cycle."
+              title={t('tasks.mobile.cycles')}
+              description={t('tasks.mobile.cyclesDesc')}
               flush={orderedCycles.length > 0}
-              actions={<SmallOutlineButton label="New cycle" icon="plus" onPress={() => setForm({ kind: 'cycle', cycle: null })} />}
+              actions={<SmallOutlineButton label={t('tasks.mobile.newCycle')} icon="plus" onPress={() => setForm({ kind: 'cycle', cycle: null })} />}
             >
-              {cycles.isPending ? <Note loading>Loading cycles…</Note> : null}
-              {cycles.isError ? <Note error>Could not load the cycles. Pull to retry.</Note> : null}
-              {cycles.isSuccess && orderedCycles.length === 0 ? <Note>No cycles yet.</Note> : null}
+              {cycles.isPending ? <Note loading>{t('tasks.mobile.loadingCycles')}</Note> : null}
+              {cycles.isError ? <Note error>{t('tasks.mobile.loadCyclesFailed')}</Note> : null}
+              {cycles.isSuccess && orderedCycles.length === 0 ? <Note>{t('tasks.mobile.noCycles')}</Note> : null}
               {orderedCycles.map((cycle, index) => {
                 const timing = cycleTiming(cycle, now)
                 return (
-                  <SettingsRow key={cycle.id} first={index === 0} label={`${cycleLabel(cycle)}, ${cycleDates(cycle)}${timing === 'current' ? ', current' : ''}`} onPress={() => setMenu({ kind: 'cycle', cycle })}>
+                  <SettingsRow key={cycle.id} first={index === 0} label={t('tasks.mobile.cycleRowLabel', { cycle: cycleLabel(cycle), dates: cycleDates(cycle), current: timing === 'current' ? t('tasks.mobile.currentSuffix') : '' })} onPress={() => setMenu({ kind: 'cycle', cycle })}>
                     <Icon name="refresh" size={16} color={timing === 'current' ? colors.primary : colors.mutedForeground} />
                     <RowText
                       title={cycleLabel(cycle)}
                       subtitle={cycleDates(cycle)}
-                      badges={timing === 'current' ? <Badge label="Current" /> : timing === 'past' ? <Badge label="Ended" tone="outline" /> : null}
+                      badges={timing === 'current' ? <Badge label={t('tasks.mobile.current')} /> : timing === 'past' ? <Badge label={t('tasks.mobile.ended')} tone="outline" /> : null}
                     />
                     <Text className="font-noto-medium text-[12px] text-muted-foreground">{progressLabel(cycle)}</Text>
                   </SettingsRow>
@@ -267,6 +285,7 @@ export default function ProjectSettingsScreen() {
 /** Shows a write's error under the form and keeps it open; closes it once the write is done. */
 /** The web's project Icon field: shown in place of the colour, cropped to a square, saved at once (like the profile picture). */
 function ProjectIconCard({ project }: { project: ProjectRecord }) {
+  const { t } = useTranslation()
   const setIcon = useSetProjectIcon(project.id)
   const [pickError, setPickError] = useState<string | null>(null)
   const choose = () => {
@@ -279,13 +298,13 @@ function ProjectIconCard({ project }: { project: ProjectRecord }) {
   }
   const error = pickError ?? (setIcon.isError ? errorMessage(setIcon.error) : null)
   return (
-    <SettingsCard title="Icon" description="Shown in place of the color in the sidebar and on tasks. Cropped to a square.">
+    <SettingsCard title={t('tasks.mobile.icon')} description={t('tasks.mobile.iconDesc')}>
       <View className="flex-row flex-wrap items-center gap-3">
         <View className="size-9 items-center justify-center rounded-md border border-border">
           <ProjectMark project={project} className="size-3 rounded-[3px]" iconSize={34} />
         </View>
-        <Button label={setIcon.isPending ? 'Saving…' : project.icon_url ? 'Change icon' : 'Upload icon'} variant="outline" disabled={setIcon.isPending} onPress={choose} />
-        {project.icon_url ? <Button label="Remove" variant="ghost" disabled={setIcon.isPending} onPress={() => setIcon.mutate(null)} /> : null}
+        <Button label={setIcon.isPending ? t('tasks.mobile.saving') : project.icon_url ? t('tasks.mobile.changeIcon') : t('tasks.mobile.uploadIcon')} variant="outline" disabled={setIcon.isPending} onPress={choose} />
+        {project.icon_url ? <Button label={t('tasks.mobile.remove')} variant="ghost" disabled={setIcon.isPending} onPress={() => setIcon.mutate(null)} /> : null}
       </View>
       {error ? <Text className="mt-2 text-[12px] leading-[16px] text-destructive">{error}</Text> : null}
     </SettingsCard>
@@ -317,29 +336,30 @@ function MilestoneForm({
   onSave: (values: { name: string; description: string | null; target_at: string | null }) => Promise<unknown>
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const [name, setName] = useState(milestone?.name ?? '')
   const [description, setDescription] = useState(milestone?.description ?? '')
   const [target, setTarget] = useState<Date | null>(milestone?.target_at ? targetDay(milestone.target_at) : null)
   const { busy, error, submit } = useSubmit(
     () => onSave({ name: name.trim(), description: description.trim() || null, target_at: targetValue(target) }),
     onClose,
-    (reason) => milestoneErrorMessage(reason, 'The milestone could not be saved. Try again.'),
+    (reason) => milestoneErrorMessage(reason, t('tasks.mobile.milestoneSaveFailed')),
   )
   return (
     <Dialog
       visible
-      title={milestone ? 'Edit milestone' : 'New milestone'}
+      title={milestone ? t('tasks.mobile.editMilestone') : t('tasks.mobile.newMilestone')}
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
-          <Button label={milestone ? 'Save' : 'Create milestone'} loading={busy} disabled={!name.trim()} onPress={submit} />
+          <Button label={t('tasks.mobile.cancel')} variant="outline" onPress={onClose} />
+          <Button label={milestone ? t('tasks.mobile.save') : t('tasks.mobile.createMilestone')} loading={busy} disabled={!name.trim()} onPress={submit} />
         </>
       }
     >
-      <Input label="Name" value={name} onChangeText={setName} placeholder="Beta release" autoFocus={!milestone} returnKeyType="next" />
-      <Input label="Description" value={description} onChangeText={setDescription} placeholder="What this milestone delivers" multiline />
-      <DateField label="Target date" value={target} onChange={setTarget} clearLabel="No target date" />
+      <Input label={t('tasks.mobile.name')} value={name} onChangeText={setName} placeholder={t('tasks.mobile.milestoneNamePlaceholder')} autoFocus={!milestone} returnKeyType="next" />
+      <Input label={t('tasks.mobile.description')} value={description} onChangeText={setDescription} placeholder={t('tasks.mobile.milestoneDescriptionPlaceholder')} multiline />
+      <DateField label={t('tasks.mobile.targetDateLabel')} value={target} onChange={setTarget} clearLabel={t('tasks.mobile.noTargetDate')} />
       {error ? <Text className="text-[13px] leading-[19px] text-destructive">{error}</Text> : null}
     </Dialog>
   )
@@ -363,6 +383,7 @@ function CycleForm({
   onSave: (values: { name: string | null; starts_at?: string; ends_at?: string }, span: Pick<TaskCycle, 'starts_at' | 'ends_at'>) => Promise<unknown>
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const [span] = useState(() => cycle ?? nextCycleSpan(others, new Date()))
   const [name, setName] = useState(cycle?.name ?? '')
   const [first, setFirst] = useState<Date>(() => new Date(span.starts_at))
@@ -371,24 +392,24 @@ function CycleForm({
   const { busy, error, submit } = useSubmit(
     () => onSave({ name: name.trim() || null, ...changedCycleSpan(span, first, last) }, span),
     onClose,
-    (reason) => cycleErrorMessage(reason, 'The cycle could not be saved. Try again.'),
+    (reason) => cycleErrorMessage(reason, t('tasks.mobile.cycleSaveFailed')),
   )
   return (
     <Dialog
       visible
-      title={cycle ? `Edit ${cycleLabel(cycle)}` : 'New cycle'}
+      title={cycle ? t('tasks.mobile.editCycle', { cycle: cycleLabel(cycle) }) : t('tasks.mobile.newCycle')}
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
-          <Button label={cycle ? 'Save' : 'Create cycle'} loading={busy} disabled={backwards} onPress={submit} />
+          <Button label={t('tasks.mobile.cancel')} variant="outline" onPress={onClose} />
+          <Button label={cycle ? t('tasks.mobile.save') : t('tasks.mobile.createCycle')} loading={busy} disabled={backwards} onPress={submit} />
         </>
       }
     >
-      <Input label="Name" value={name} onChangeText={setName} placeholder={`Cycle ${cycle?.number ?? nextNumber}`} description="Optional. Without a name, the cycle shows its number." />
-      <DateField label="First day" value={first} onChange={(day) => day && setFirst(day)} />
-      <DateField label="Last day" value={last} onChange={(day) => day && setLast(day)} />
-      {backwards ? <Text className="text-[13px] leading-[19px] text-destructive">The last day can’t be before the first day.</Text> : null}
+      <Input label={t('tasks.mobile.name')} value={name} onChangeText={setName} placeholder={t('tasks.mobile.cycleNamePlaceholder', { number: cycle?.number ?? nextNumber })} description={t('tasks.mobile.cycleNameDesc')} />
+      <DateField label={t('tasks.mobile.firstDay')} value={first} onChange={(day) => day && setFirst(day)} />
+      <DateField label={t('tasks.mobile.lastDay')} value={last} onChange={(day) => day && setLast(day)} />
+      {backwards ? <Text className="text-[13px] leading-[19px] text-destructive">{t('tasks.mobile.lastDayBeforeFirst')}</Text> : null}
       {error ? <Text className="text-[13px] leading-[19px] text-destructive">{error}</Text> : null}
     </Dialog>
   )
@@ -396,6 +417,7 @@ function CycleForm({
 
 /** A day under a label: tap for the system calendar; `clearLabel` adds a way back to no date. */
 function DateField({ label, value, onChange, clearLabel }: { label: string; value: Date | null; onChange: (day: Date | null) => void; clearLabel?: string }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const [picking, setPicking] = useState(false)
   // a picked day closes the calendar
@@ -406,14 +428,14 @@ function DateField({ label, value, onChange, clearLabel }: { label: string; valu
       <View className="flex-row items-center gap-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${label}: ${value ? longDate(value) : clearLabel ?? 'none'}`}
+          accessibilityLabel={t('tasks.mobile.labelWithValue', { label, value: value ? longDate(value) : clearLabel ?? t('tasks.mobile.none') })}
           onPress={() => setPicking((open) => !open)}
           className="h-8 flex-1 flex-row items-center gap-2 rounded-lg border border-input px-2.5 dark:bg-input/30 active:bg-input/50"
         >
           <Icon name="calendar" size={14} color={colors.mutedForeground} />
           <Text className={`text-[14px] ${value ? 'text-foreground' : 'text-muted-foreground'}`}>{value ? longDate(value) : clearLabel}</Text>
         </Pressable>
-        {clearLabel && value ? <IconButton icon="close" label={`Clear ${label.toLowerCase()}`} color={colors.mutedForeground} onPress={() => onChange(null)} /> : null}
+        {clearLabel && value ? <IconButton icon="close" label={t('tasks.mobile.clearField', { label: label.toLowerCase() })} color={colors.mutedForeground} onPress={() => onChange(null)} /> : null}
       </View>
       {picking ? <DayPicker value={value ?? new Date()} onPick={onChange} onCancel={() => setPicking(false)} /> : null}
     </View>

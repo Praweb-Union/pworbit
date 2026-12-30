@@ -5,7 +5,8 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { InfoTip } from '@/components/common/InfoTip'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DEFAULT_HOME_LAYOUT, HOME_SECTION_LABELS, START_PAGE_LABELS, moveSection, type HomeLayout, type HomeSection, type HomeSectionId, type StartPage } from '../homeLayout'
+import { useTranslation } from '@/lib/i18n'
+import { DEFAULT_HOME_LAYOUT, homeSectionLabel, moveSection, startPageLabel, type HomeLayout, type HomeSection, type HomeSectionId, type StartPage } from '../homeLayout'
 
 /** Sets the page Orbit opens on (for the user, or for this device only), shows, hides and orders the Home sections,
  *  and sets one or two columns. Each change saves at once. */
@@ -29,33 +30,34 @@ export function CustomizeHomeDialog({ layout, loaded, failed, onRetry, sections,
   deviceStart: string | null
   onDeviceStartChange: (page: string | null) => void
 }) {
+  const { t } = useTranslation()
   const deviceOnly = deviceStart !== null
   const setStart = (page: StartPage) => (deviceOnly ? onDeviceStartChange(page) : onChange({ ...layout, start_page: page }))
-  const startItems = startChoices.map((page) => ({ value: page, label: START_PAGE_LABELS[page] }))
+  const startItems = startChoices.map((page) => ({ value: page, label: startPageLabel(page) }))
   const rows = sections.filter((section): section is HomeSection & { id: HomeSectionId } => listed(section.id))
   const setSections = (next: HomeSection[]) => onChange({ ...layout, sections: next })
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="ghost" aria-label="Customize Home" />}>
+      <DialogTrigger render={<Button variant="ghost" aria-label={t('tasks.home.customize.open')} />}>
         <Setting4 />
-        <span className="max-[599px]:hidden">Customize</span>
+        <span className="max-[599px]:hidden">{t('tasks.home.customize.button')}</span>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Customize Home</DialogTitle>
+          <DialogTitle>{t('tasks.home.customize.title')}</DialogTitle>
         </DialogHeader>
         {loaded ? null : (
           <div className="flex items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground">
-            {failed ? 'Could not load your Home settings.' : 'Loading your Home settings…'}
-            {failed ? <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button> : null}
+            {failed ? t('tasks.home.customize.loadFailed') : t('tasks.home.customize.loading')}
+            {failed ? <Button variant="outline" size="sm" onClick={onRetry}>{t('tasks.home.customize.retry')}</Button> : null}
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-[0.8125rem] font-medium">
-            Open Orbit on <InfoTip text="The page Orbit shows when you open it. A link to another page still opens that page." />
+            {t('tasks.home.customize.openOrbitOn')} <InfoTip text={t('tasks.home.customize.openOrbitOnTip')} />
           </span>
           <Select items={startItems} value={start} disabled={!deviceOnly && !loaded} onValueChange={(value) => setStart(value as StartPage)}>
-            <SelectTrigger size="sm" aria-label="Open Orbit on" className="w-32">
+            <SelectTrigger size="sm" aria-label={t('tasks.home.customize.openOrbitOn')} className="w-32">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -65,10 +67,10 @@ export function CustomizeHomeDialog({ layout, loaded, failed, onRetry, sections,
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-[0.8125rem] font-medium">
-            Only on this device <InfoTip text="Off: every browser and the mobile app open on the same page. On: this browser keeps its own choice." />
+            {t('tasks.home.customize.onlyThisDevice')} <InfoTip text={t('tasks.home.customize.onlyThisDeviceTip')} />
           </span>
           <Switch
-            aria-label="Only on this device"
+            aria-label={t('tasks.home.customize.onlyThisDevice')}
             checked={deviceOnly}
             // turning it off saves the user's start page
             disabled={deviceOnly && !loaded}
@@ -84,10 +86,10 @@ export function CustomizeHomeDialog({ layout, loaded, failed, onRetry, sections,
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-[0.8125rem] font-medium">
-            Columns <InfoTip text="On a narrow screen, Home always shows one column." />
+            {t('tasks.home.customize.columns')} <InfoTip text={t('tasks.home.customize.columnsTip')} />
           </span>
           <ToggleGroup
-            aria-label="Columns"
+            aria-label={t('tasks.home.customize.columns')}
             variant="outline"
             size="sm"
             spacing={0}
@@ -98,24 +100,24 @@ export function CustomizeHomeDialog({ layout, loaded, failed, onRetry, sections,
               if (value[0]) onChange({ ...layout, columns: Number(value[0]) })
             }}
           >
-            <ToggleGroupItem value="1">One</ToggleGroupItem>
-            <ToggleGroupItem value="2">Two</ToggleGroupItem>
+            <ToggleGroupItem value="1">{t('tasks.home.customize.one')}</ToggleGroupItem>
+            <ToggleGroupItem value="2">{t('tasks.home.customize.two')}</ToggleGroupItem>
           </ToggleGroup>
         </div>
-        <ul aria-label="Sections" className="flex flex-col rounded-lg shadow-[0_0_0_1px_var(--border)]">
+        <ul aria-label={t('tasks.home.customize.sections')} className="flex flex-col rounded-lg shadow-[0_0_0_1px_var(--border)]">
           {rows.map((section, index) => (
             <li key={section.id} className="flex min-h-10 items-center gap-2.5 border-b px-3 py-1 last:border-b-0">
               <Switch
-                aria-label={`Show ${HOME_SECTION_LABELS[section.id]}`}
+                aria-label={t('tasks.home.customize.showSection', { label: homeSectionLabel(section.id) })}
                 checked={!section.hidden}
                 disabled={!loaded}
                 onCheckedChange={(checked) => setSections(sections.map((item) => (item.id === section.id ? { ...item, hidden: !checked } : item)))}
               />
-              <span className="flex-1 truncate text-[0.8125rem]">{HOME_SECTION_LABELS[section.id]}</span>
-              <Button variant="ghost" size="icon-sm" aria-label={`Move ${HOME_SECTION_LABELS[section.id]} up`} disabled={!loaded || index === 0} onClick={() => setSections(moveSection(sections, section.id, -1, listed))}>
+              <span className="flex-1 truncate text-[0.8125rem]">{homeSectionLabel(section.id)}</span>
+              <Button variant="ghost" size="icon-sm" aria-label={t('tasks.home.customize.moveUp', { label: homeSectionLabel(section.id) })} disabled={!loaded || index === 0} onClick={() => setSections(moveSection(sections, section.id, -1, listed))}>
                 <ArrowUp />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label={`Move ${HOME_SECTION_LABELS[section.id]} down`} disabled={!loaded || index === rows.length - 1} onClick={() => setSections(moveSection(sections, section.id, 1, listed))}>
+              <Button variant="ghost" size="icon-sm" aria-label={t('tasks.home.customize.moveDown', { label: homeSectionLabel(section.id) })} disabled={!loaded || index === rows.length - 1} onClick={() => setSections(moveSection(sections, section.id, 1, listed))}>
                 <ArrowDown />
               </Button>
             </li>
@@ -123,7 +125,7 @@ export function CustomizeHomeDialog({ layout, loaded, failed, onRetry, sections,
         </ul>
         <DialogFooter showCloseButton>
           <Button variant="ghost" disabled={!loaded} onClick={() => { onDeviceStartChange(null); onChange(DEFAULT_HOME_LAYOUT) }}>
-            Reset to default
+            {t('tasks.home.customize.reset')}
           </Button>
         </DialogFooter>
       </DialogContent>

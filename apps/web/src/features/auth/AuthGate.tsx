@@ -7,8 +7,10 @@ import { authGateState } from './authState'
 import { currentUserQueryOptions, useCurrentUser, useSetupStatus } from './api'
 import { loginDestination, loginPath } from './returnTo'
 import { OrbitUnavailable } from '@/components/common/OrbitUnavailable'
+import { useTranslation } from '@/lib/i18n'
 
 export function AuthGate() {
+  const { t } = useTranslation()
   const location = useLocation()
   const setup = useSetupStatus()
   const user = useCurrentUser(setup.data?.complete === true)
@@ -19,7 +21,7 @@ export function AuthGate() {
     failed: firstLoadFailed(setup) || firstLoadFailed(user),
   })
   if (state === 'unavailable') {
-    return <OrbitUnavailable detail="The server could not verify this session." onRetry={() => { void setup.refetch(); void user.refetch() }} />
+    return <OrbitUnavailable detail={t('auth.verifySessionError')} onRetry={() => { void setup.refetch(); void user.refetch() }} />
   }
   if (state === 'setup') return <Navigate to="/setup" replace />
   if (state === 'login') return <Navigate to={loginPath(`${location.pathname}${location.search}${location.hash}`)} replace />

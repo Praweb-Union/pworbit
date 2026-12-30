@@ -22,6 +22,7 @@ import { WorkspaceProfileCard } from '@/features/profile/components/WorkspacePro
 import { PROFILE_LIMITS, phoneValid, profileChanges, profileDirty, profileFormOf, type ProfileForm } from '@/features/profile/profileLib'
 import { SettingsCard } from '@/components/common/SettingsCard'
 import { FieldGrid, RequiredMark } from '@/features/settings/components/SettingsParts'
+import { useTranslation } from '@/lib/i18n'
 
 
 function PasswordField({
@@ -53,6 +54,7 @@ function errorDetail(error: unknown, fallback: string) {
 
 /** Profile picture with upload and remove. The picture is cropped and scaled in the browser first. */
 function AvatarField() {
+  const { t } = useTranslation()
   const me = useCurrentUser().data
   const setAvatar = useSetAvatar()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -66,13 +68,13 @@ function AvatarField() {
     try {
       image = await avatarImage(file)
     } catch {
-      setReadError('This image could not be read. Use a PNG, JPEG or WebP file.')
+      setReadError(t('profile.web.profilePage.imageReadError'))
       return
     }
     setAvatar.mutate(image)
   }
 
-  const error = readError ?? (setAvatar.isError ? errorDetail(setAvatar.error, 'The picture could not be saved.') : null)
+  const error = readError ?? (setAvatar.isError ? errorDetail(setAvatar.error, t('profile.web.profilePage.pictureSaveError')) : null)
   return (
     <div className="flex flex-wrap items-center gap-4">
       <UserAvatar
@@ -82,14 +84,14 @@ function AvatarField() {
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" disabled={setAvatar.isPending} onClick={() => inputRef.current?.click()}>
-            {setAvatar.isPending ? 'Saving…' : me?.avatar_url ? 'Change picture' : 'Upload picture'}
+            {setAvatar.isPending ? t('profile.web.profilePage.saving') : me?.avatar_url ? t('profile.web.profilePage.changePicture') : t('profile.web.profilePage.uploadPicture')}
           </Button>
           {me?.avatar_url ? (
             <Button type="button" variant="ghost" disabled={setAvatar.isPending} onClick={() => setAvatar.mutate(null)}>
-              Remove
+              {t('profile.web.profilePage.remove')}
             </Button>
           ) : null}
-          <InfoTip text="Cropped to a square. People in your workspaces see it." />
+          <InfoTip text={t('profile.web.profilePage.pictureTip')} />
         </div>
         {error ? <p className="text-xs text-destructive" role="alert">{error}</p> : null}
       </div>
@@ -98,7 +100,7 @@ function AvatarField() {
         type="file"
         accept="image/png,image/jpeg,image/webp"
         className="hidden"
-        aria-label="Profile picture"
+        aria-label={t('profile.web.profilePage.profilePicture')}
         onChange={(event) => {
           void pick(event.target.files?.[0])
           event.target.value = ''
@@ -110,9 +112,10 @@ function AvatarField() {
 
 /** How the account signs in, under the email; Security is where the methods change. */
 function SignInMethods({ hasPassword }: { hasPassword: boolean }) {
+  const { t } = useTranslation()
   const connected = useConnectedAccounts()
   const providerName = useProviderName()
-  const methods = [...(hasPassword ? ['Password'] : []), ...(connected.data ?? []).map((account) => providerName(account.provider))]
+  const methods = [...(hasPassword ? [t('profile.web.profilePage.passwordMethod')] : []), ...(connected.data ?? []).map((account) => providerName(account.provider))]
   // with no workspace, only an operator can open Security (`WorkspaceProvider`)
   const inWorkspace = useContext(WorkspaceContext) !== null
   const isOperator = useIsInstallationAdmin()
@@ -120,7 +123,7 @@ function SignInMethods({ hasPassword }: { hasPassword: boolean }) {
   if (methods.length === 0) return null
   return (
     <FieldDescription>
-      Sign-in methods: {methods.join(' · ')}.{canManage ? <>{' '}<Link to="/profile/security" className="font-medium text-foreground underline-offset-4 hover:underline">Manage</Link></> : null}
+      {t('profile.web.profilePage.signInMethods', { methods: methods.join(' · ') })}{canManage ? <>{' '}<Link to="/profile/security" className="font-medium text-foreground underline-offset-4 hover:underline">{t('profile.web.profilePage.manage')}</Link></> : null}
     </FieldDescription>
   )
 }
@@ -130,6 +133,7 @@ const BIO_COUNTER_FROM = 100
 
 /** Account settings: the profile other members see, the email, the password, and deleting the account. */
 export function ProfilePage() {
+  const { t } = useTranslation()
   const user = useCurrentUser()
   const me = user.data
   const updateProfile = useUpdateProfile()
@@ -173,7 +177,7 @@ export function ProfilePage() {
   const submitPassword = (e: React.FormEvent) => {
     e.preventDefault()
     if (newPassword !== confirmPassword) {
-      setPasswordError('The new password confirmation does not match.')
+      setPasswordError(t('profile.web.profilePage.passwordMismatch'))
       return
     }
     setPasswordError(null)
@@ -191,7 +195,7 @@ export function ProfilePage() {
 
   const passwordAlert = passwordError
     ?? (changePasswordMutation.isError
-      ? errorDetail(changePasswordMutation.error, 'Password could not be changed.')
+      ? errorDetail(changePasswordMutation.error, t('profile.web.profilePage.passwordChangeError'))
       : null)
   const reauthenticate = changePasswordMutation.error instanceof ApiProblem && changePasswordMutation.error.code === 'reauthentication_required'
 
@@ -200,13 +204,13 @@ export function ProfilePage() {
     <>
             <form ref={formRef} onSubmit={saveDetails}>
               <SettingsCard
-                title="Profile details"
+                title={t('profile.web.profilePage.profileDetails')}
               >
                 <AvatarField />
                 <FieldGrid className="mt-4">
                   <Field>
                     <FieldLabel htmlFor="profile-name">
-                      Name <RequiredMark />
+                      {t('profile.web.profilePage.name')} <RequiredMark />
                     </FieldLabel>
                     <Input
                       id="profile-name"
@@ -217,43 +221,43 @@ export function ProfilePage() {
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="profile-email">
-                      Email
+                      {t('profile.web.profilePage.email')}
                     </FieldLabel>
                     <div className="flex gap-2">
                       <Input id="profile-email" value={me?.email ?? ''} readOnly />
-                      {emailEnabled ? <Button type="button" variant="outline" onClick={() => setChangingEmail(true)}>Change</Button> : null}
+                      {emailEnabled ? <Button type="button" variant="outline" onClick={() => setChangingEmail(true)}>{t('profile.web.profilePage.change')}</Button> : null}
                     </div>
-                    {options.data && !emailEnabled ? <FieldDescription>This Orbit cannot send email, so the email cannot be changed. Ask an administrator.</FieldDescription> : null}
+                    {options.data && !emailEnabled ? <FieldDescription>{t('profile.web.profilePage.emailDisabled')}</FieldDescription> : null}
                     {me ? <SignInMethods hasPassword={hasPassword} /> : null}
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="profile-title">Title</FieldLabel>
-                    <Input id="profile-title" maxLength={PROFILE_LIMITS.title} placeholder="Product designer" value={form.title} onChange={(e) => set({ title: e.target.value })} />
+                    <FieldLabel htmlFor="profile-title">{t('profile.web.profilePage.title')}</FieldLabel>
+                    <Input id="profile-title" maxLength={PROFILE_LIMITS.title} placeholder={t('profile.web.profilePage.titlePlaceholder')} value={form.title} onChange={(e) => set({ title: e.target.value })} />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="profile-pronouns">Pronouns</FieldLabel>
-                    <Input id="profile-pronouns" maxLength={PROFILE_LIMITS.pronouns} placeholder="she/her" value={form.pronouns} onChange={(e) => set({ pronouns: e.target.value })} />
+                    <FieldLabel htmlFor="profile-pronouns">{t('profile.web.profilePage.pronouns')}</FieldLabel>
+                    <Input id="profile-pronouns" maxLength={PROFILE_LIMITS.pronouns} placeholder={t('profile.web.profilePage.pronounsPlaceholder')} value={form.pronouns} onChange={(e) => set({ pronouns: e.target.value })} />
                   </Field>
                   <Field data-invalid={phoneInvalid || undefined}>
-                    <FieldLabel htmlFor="profile-phone">Phone number <InfoTip text="The people in your workspaces can see it." /></FieldLabel>
+                    <FieldLabel htmlFor="profile-phone">{t('profile.web.profilePage.phoneNumber')} <InfoTip text={t('profile.web.profilePage.phoneTip')} /></FieldLabel>
                     <Input
                       id="profile-phone"
                       type="tel"
                       autoComplete="tel"
                       maxLength={PROFILE_LIMITS.phone}
-                      placeholder="+1 555 010 0000"
+                      placeholder={t('profile.web.profilePage.phonePlaceholder')}
                       aria-invalid={phoneInvalid || undefined}
                       value={form.phone}
                       onChange={(e) => set({ phone: e.target.value })}
                     />
-                    {phoneInvalid ? <FieldError>Use digits, spaces and + - ( ) . only.</FieldError> : null}
+                    {phoneInvalid ? <FieldError>{t('profile.web.profilePage.phoneInvalid')}</FieldError> : null}
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="profile-timezone">Time zone</FieldLabel>
+                    <FieldLabel htmlFor="profile-timezone">{t('profile.web.profilePage.timeZone')}</FieldLabel>
                     <TimeZonePicker id="profile-timezone" value={form.timezone} onChange={(timezone) => set({ timezone })} />
                   </Field>
                   <Field className="min-[900px]:col-span-2">
-                    <FieldLabel htmlFor="profile-bio">Bio</FieldLabel>
+                    <FieldLabel htmlFor="profile-bio">{t('profile.web.profilePage.bio')}</FieldLabel>
                     <Textarea id="profile-bio" maxLength={PROFILE_LIMITS.bio} rows={3} value={form.bio} onChange={(e) => set({ bio: e.target.value })} aria-describedby={bioLeft <= BIO_COUNTER_FROM ? 'profile-bio-count' : undefined} />
                     {bioLeft <= BIO_COUNTER_FROM ? (
                       <FieldDescription id="profile-bio-count" className="text-right text-xs tabular-nums">
@@ -264,7 +268,7 @@ export function ProfilePage() {
                 </FieldGrid>
                 {updateProfile.isError ? (
                   <p className="text-xs text-destructive" role="alert">
-                    {errorDetail(updateProfile.error, 'Your profile could not be saved.')}
+                    {errorDetail(updateProfile.error, t('profile.web.profilePage.profileSaveError'))}
                   </p>
                 ) : null}
               </SettingsCard>
@@ -274,11 +278,11 @@ export function ProfilePage() {
 
             <form onSubmit={submitPassword}>
               <SettingsCard
-                title={hasPassword ? 'Password' : 'Set a password'}
-                description={hasPassword ? 'Other devices will be signed out.' : 'Sign in with your email and a password as well as your connected account.'}
+                title={hasPassword ? t('profile.web.profilePage.password') : t('profile.web.profilePage.setPasswordTitle')}
+                description={hasPassword ? t('profile.web.profilePage.passwordDesc') : t('profile.web.profilePage.setPasswordDesc')}
                 actions={
                   <Button type="submit" variant="outline" disabled={changePasswordMutation.isPending}>
-                    {changePasswordMutation.isPending ? 'Saving…' : hasPassword ? 'Change password' : 'Set password'}
+                    {changePasswordMutation.isPending ? t('profile.web.profilePage.saving') : hasPassword ? t('profile.web.profilePage.changePassword') : t('profile.web.profilePage.setPasswordButton')}
                   </Button>
                 }
               >
@@ -287,7 +291,7 @@ export function ProfilePage() {
                     <div className="min-[900px]:col-span-2">
                       <PasswordField
                         id="current-password"
-                        label="Current password"
+                        label={t('profile.web.profilePage.currentPassword')}
                         autoComplete="current-password"
                         value={currentPassword}
                         onChange={setCurrentPassword}
@@ -296,14 +300,14 @@ export function ProfilePage() {
                   ) : null}
                   <PasswordField
                     id="new-password"
-                    label="New password"
+                    label={t('profile.web.profilePage.newPassword')}
                     autoComplete="new-password"
                     value={newPassword}
                     onChange={setNewPassword}
                   />
                   <PasswordField
                     id="confirm-password"
-                    label="Confirm new password"
+                    label={t('profile.web.profilePage.confirmNewPassword')}
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={setConfirmPassword}

@@ -47,6 +47,7 @@ import { useParentActions } from '@/features/tasks/useParentActions'
 import { parentPickerTitle } from '@/features/tasks/subIssuesLib'
 import { TaskPickerDialog } from './TaskPickerDialog'
 import { useSlowPending } from '@/lib/useDebouncedValue'
+import { useTranslation } from '@/lib/i18n'
 
 export interface TaskListProps {
   tasks: Task[]
@@ -96,6 +97,7 @@ const MemoRow = memo(
  */
 export function TaskList({ tasks, users, labels, statuses, projects, taskFields, display, groupContext, collapseScope, onOpen, onAdd }: TaskListProps) {
   const { workspace } = useWorkspace()
+  const { t } = useTranslation()
   const [collapsed, toggle] = useCollapsedGroups(`orbit:task_list_collapsed:${workspace.id}:${collapseScope}`)
   // shared with the keyboard: X selects the focused row and task commands act on the selection
   const { selectedIds: selected, setSelected } = useTaskTarget()
@@ -237,8 +239,8 @@ export function TaskList({ tasks, users, labels, statuses, projects, taskFields,
       <div className="flex h-full flex-col p-2 *:flex-1">
         <EmptyState
           icon={SquareCheck}
-          title="No tasks found"
-          description="No tasks match the current filters. Try clearing a filter or create a new task."
+          title={t('tasks.task.noTasksFound')}
+          description={t('tasks.task.noTasksFoundDescription')}
         />
       </div>
     )
@@ -329,7 +331,7 @@ export function TaskList({ tasks, users, labels, statuses, projects, taskFields,
           size="icon-xs"
           className="size-5 text-muted-foreground"
           aria-expanded={!isCollapsed}
-          aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${group.label}`}
+          aria-label={isCollapsed ? t('tasks.task.expandGroup', { label: group.label }) : t('tasks.task.collapseGroup', { label: group.label })}
           onClick={() => toggle(zone)}
         >
           <DisclosureChevron open={!isCollapsed} />
@@ -338,17 +340,17 @@ export function TaskList({ tasks, users, labels, statuses, projects, taskFields,
         <span className="truncate">{group.label}</span>
         <MilestoneLate milestone={group.field === 'milestone' && group.value ? milestoneById.get(group.value) : undefined} />
         <span className="font-normal text-muted-foreground/70 tabular-nums">{rowCount(group.tasks)}</span>
-        {points === null ? null : <span title="Total estimate" className="font-normal whitespace-nowrap text-muted-foreground/70 tabular-nums">{estimateShortLabel(points)}</span>}
+        {points === null ? null : <span title={t('tasks.task.totalEstimate')} className="font-normal whitespace-nowrap text-muted-foreground/70 tabular-nums">{estimateShortLabel(points)}</span>}
         <div className="flex-1" />
         {canAdd ? (
-          <Tip label="New task">
+          <Tip label={t('tasks.task.newTask')}>
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
               // revealed on hover only where hover is real (fine pointer); touch always shows it
               className="text-muted-foreground hover-fine:opacity-0 hover-fine:group-hover/hdr:opacity-100 focus-visible:opacity-100"
-              aria-label={`New task in ${group.label}`}
+              aria-label={t('tasks.task.newTaskIn', { label: group.label })}
               onClick={() => onAdd(values)}
             >
               <Plus />
@@ -484,6 +486,7 @@ function BulkBar({
   onRemoveParent: () => void
 }) {
   const { workspace } = useWorkspace()
+  const { t } = useTranslation()
   const bulkTasks = useBulkTasks(workspace.id)
   const bulkSlow = useSlowPending(bulkTasks.isPending)
   const limitError = bulkTasks.error instanceof BulkTaskLimitError ? bulkTasks.error : null
@@ -522,16 +525,16 @@ function BulkBar({
       <div
         className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-8px_rgb(0_0_0/0.35),0_2px_6px_-2px_rgb(0_0_0/0.18)] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-bottom-2 zoom-in-97 max-[899px]:w-full [scrollbar-width:none] dark:ring-1 dark:ring-white/5"
         role="toolbar"
-        aria-label="Selected tasks"
+        aria-label={t('tasks.task.selectedTasks')}
       >
         <div className="flex h-8 shrink-0 items-center rounded-lg bg-primary/12 pl-3 text-primary dark:bg-primary/25 dark:text-primary-foreground">
-          <span className="text-xs font-semibold whitespace-nowrap tabular-nums">{tasks.length} selected</span>
-          <Tip label="Clear selection (Esc)">
+          <span className="text-xs font-semibold whitespace-nowrap tabular-nums">{t('tasks.task.selectedCount', { count: tasks.length })}</span>
+          <Tip label={t('tasks.task.clearSelectionTitle')}>
             <Button
               variant="ghost"
               size="icon-xs"
               className="mx-1 text-current opacity-70 hover:bg-primary/15 hover:text-current hover:opacity-100 dark:hover:bg-white/10"
-              aria-label="Clear selection"
+              aria-label={t('tasks.task.clearSelection')}
               onClick={onClear}
             >
               <X />
@@ -540,7 +543,7 @@ function BulkBar({
         </div>
         <div className="mx-1 h-4 w-px shrink-0 bg-border" aria-hidden />
         <DropdownMenu>
-          <DropdownMenuTrigger render={<BulkAction icon={<RecordCircle aria-hidden />} label="Status" />} />
+          <DropdownMenuTrigger render={<BulkAction icon={<RecordCircle aria-hidden />} label={t('tasks.task.status')} />} />
           <DropdownMenuContent side="top" className="w-auto min-w-45">
             {statusOptions.map((group) => (
               <DropdownMenuItem key={group.key} onClick={() => bulkStatus(group.value)}>
@@ -551,7 +554,7 @@ function BulkBar({
           </DropdownMenuContent>
         </DropdownMenu>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<BulkAction icon={<Flag aria-hidden />} label="Priority" />} />
+          <DropdownMenuTrigger render={<BulkAction icon={<Flag aria-hidden />} label={t('tasks.task.priority')} />} />
           <DropdownMenuContent side="top" className="w-auto min-w-45">
             {PRIORITY_ORDER.map((priority) => (
               <DropdownMenuItem key={priority} onClick={() => bulkPriority(priority)}>
@@ -562,7 +565,7 @@ function BulkBar({
           </DropdownMenuContent>
         </DropdownMenu>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<BulkAction icon={<UserAdd aria-hidden />} label="Assignee" />} />
+          <DropdownMenuTrigger render={<BulkAction icon={<UserAdd aria-hidden />} label={t('tasks.task.assignee')} />} />
           <DropdownMenuContent side="top" align="end" className="w-auto min-w-45">
             {users.map((u) => {
               const everyone = tasks.every((t) => t.assigneeIds.includes(u.id))
@@ -577,7 +580,7 @@ function BulkBar({
         </DropdownMenu>
         {/* label toggles keep the menu open (closeOnClick defaults to false on checkbox items) so several can be flipped in a row */}
         <DropdownMenu>
-          <DropdownMenuTrigger render={<BulkAction icon={<Tag aria-hidden />} label="Labels" />} />
+          <DropdownMenuTrigger render={<BulkAction icon={<Tag aria-hidden />} label={t('tasks.task.labels')} />} />
           <DropdownMenuContent side="top" align="end" className="w-auto min-w-45">
             {labelChoices(tasks, labels).map((label) => (
               <DropdownMenuCheckboxItem key={label.id} checked={everyTaskHasLabel(tasks, labels, label)} onCheckedChange={() => bulkLabel(label)}>
@@ -587,7 +590,7 @@ function BulkBar({
           </DropdownMenuContent>
         </DropdownMenu>
         <Popover open={dueOpen} onOpenChange={toggleDue}>
-          <PopoverTrigger render={<BulkAction icon={<Calendar aria-hidden />} label="Due date" />} />
+          <PopoverTrigger render={<BulkAction icon={<Calendar aria-hidden />} label={t('tasks.task.dueDate')} />} />
           <PopoverContent side="top" align="end" className="w-auto gap-0 p-0">
             <DatePicker
               startValue={sameDue ? first.dueStartAt ?? null : null}
@@ -598,21 +601,21 @@ function BulkBar({
             />
           </PopoverContent>
         </Popover>
-        <BulkAction icon={<Copy aria-hidden />} label="Duplicate" aria-label="Mark as duplicate…" title="Mark as duplicate…" onClick={onMarkDuplicate} />
-        <BulkAction icon={<Hierarchy2 aria-hidden />} label="Set parent" aria-label="Set parent…" title="Set parent…" onClick={onSetParent} />
+        <BulkAction icon={<Copy aria-hidden />} label={t('tasks.task.duplicate')} aria-label={t('tasks.task.markAsDuplicate')} title={t('tasks.task.markAsDuplicate')} onClick={onMarkDuplicate} />
+        <BulkAction icon={<Hierarchy2 aria-hidden />} label={t('tasks.task.setParent')} aria-label={t('tasks.task.setParentEllipsis')} title={t('tasks.task.setParentEllipsis')} onClick={onSetParent} />
         {tasks.some((task) => task.parentTaskId) ? (
-          <BulkAction icon={<LinkBroken aria-hidden />} label="Remove parent" aria-label="Remove parent" title="Remove parent" onClick={onRemoveParent} />
+          <BulkAction icon={<LinkBroken aria-hidden />} label={t('tasks.task.removeParent')} aria-label={t('tasks.task.removeParent')} title={t('tasks.task.removeParent')} onClick={onRemoveParent} />
         ) : null}
         {bulkSlow ? (
           <span role="status" className="flex shrink-0 items-center gap-1.5 px-2 text-xs whitespace-nowrap text-muted-foreground">
             <Spinner aria-hidden className="size-3.5" />
-            Updating…
+            {t('tasks.task.updating')}
           </span>
         ) : null}
         {bulkTasks.isError ? (
           <span role="alert" className="flex min-w-0 items-center gap-1.5 rounded-lg bg-destructive/10 py-1 pr-1 pl-2 text-xs text-destructive">
             <Danger aria-hidden className="size-3.5 shrink-0" />
-            {limitError ? `This update includes ${limitError.count} tasks. Select ${MAX_BULK_TASK_UPDATES} or fewer and try again.` : <>Bulk update failed. <Button variant="destructive" size="xs" onClick={bulkTasks.retry}>Retry</Button></>}
+            {limitError ? t('tasks.task.bulkLimitError', { count: limitError.count, max: MAX_BULK_TASK_UPDATES }) : <>{t('tasks.task.bulkUpdateFailed')} <Button variant="destructive" size="xs" onClick={bulkTasks.retry}>{t('tasks.task.retry')}</Button></>}
           </span>
         ) : null}
       </div>

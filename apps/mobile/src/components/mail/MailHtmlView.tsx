@@ -4,6 +4,7 @@ import { Linking, View } from 'react-native'
 import { whileMounted } from '../../data/page-editor'
 import { FRAME_MIN_HEIGHT, frameDocument, isOpenableLink } from '../../data/mail-frame'
 import { useViewDocument } from '../../hooks/mail'
+import { useTranslation } from '../../i18n'
 import { useOrbit } from '../../orbit-context'
 import { cssColors, useTheme } from '../../theme'
 import { Button, Spinner, Text } from '../../ui'
@@ -14,6 +15,7 @@ import MailHtml from './MailHtml.dom'
  * reports, so the thread scrolls natively and the web view never does. A link opens in the system browser.
  */
 export const MailHtmlView = memo(function MailHtmlView({ messageId, loadImages, onBlockedImages }: { messageId: string; loadImages: boolean; onBlockedImages: (count: number) => void }) {
+  const { t } = useTranslation()
   const { session } = useOrbit()
   const { scheme, colors } = useTheme()
   const view = useViewDocument(messageId, loadImages)
@@ -48,8 +50,8 @@ export const MailHtmlView = memo(function MailHtmlView({ messageId, loadImages, 
   if (view.isError) {
     return (
       <View accessibilityRole="alert" className="flex-row items-center gap-3 rounded-md border border-border px-3 py-2">
-        <Text className="flex-1 text-[13px] text-muted-foreground">The message could not be shown.</Text>
-        <Button label="Try again" variant="outline" size="sm" onPress={() => void view.refetch()} />
+        <Text className="flex-1 text-[13px] text-muted-foreground">{t('mail.mobile.html.couldNotShow')}</Text>
+        <Button label={t('mail.mobile.tryAgain')} variant="outline" size="sm" onPress={() => void view.refetch()} />
       </View>
     )
   }
@@ -62,7 +64,7 @@ export const MailHtmlView = memo(function MailHtmlView({ messageId, loadImages, 
   }
   return (
     <View className="overflow-hidden rounded-md" style={{ height }}>
-      <MailHtml dom={dom} document={document} theme={scheme} background={colors.background} paper={cssColors.white} {...actions} />
+      <MailHtml dom={dom} document={document} title={t('mail.mobile.html.frameTitle')} theme={scheme} background={colors.background} paper={cssColors.white} {...actions} />
     </View>
   )
 })

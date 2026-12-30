@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
@@ -5,24 +6,27 @@ import { View } from 'react-native'
 import { MailManagerPage } from '../../../../components/settings/mail/MailboxManagersOnly'
 import { ConfirmDialog, type ConfirmRequest } from '../../../../components/settings/Dialog'
 import { Badge, Note, SettingsCard, SettingsRow } from '../../../../components/settings/Shell'
-import { mailSettingsKeys, SUPPRESSION_REASONS, type MailSuppression } from '../../../../data/mail-mailboxes-api'
+import { mailSettingsKeys, type MailSuppression } from '../../../../data/mail-mailboxes-api'
 import { mailProblem, since } from '../../../../data/mail-settings'
 import { useAddSuppression, useRemoveSuppression, useSuppressions } from '../../../../hooks/mail-mailboxes'
+import { useTranslation } from '../../../../i18n'
 import { useOrbit } from '../../../../orbit-context'
 import { Button, EmptyState, Input, Text } from '../../../../ui'
 
 /** The web's Settings → Mail → Suppressions: addresses Orbit no longer sends to, with search, **Add** and **Remove**. */
 export default function MailSuppressionsScreen() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { workspaceId } = useOrbit()
   return (
-    <MailManagerPage title="Suppressions" onRefresh={() => queryClient.refetchQueries({ queryKey: mailSettingsKeys.suppressions(workspaceId) })}>
+    <MailManagerPage title={t('mail.mobileSettings.suppressions.title')} onRefresh={() => queryClient.refetchQueries({ queryKey: mailSettingsKeys.suppressions(workspaceId) })}>
       <Suppressions />
     </MailManagerPage>
   )
 }
 
 function Suppressions() {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   useEffect(() => {
@@ -41,14 +45,14 @@ function Suppressions() {
 
   const removeRow = (row: MailSuppression) =>
     setConfirm({
-      title: `Send to ${row.address} again?`,
-      description: 'Orbit sends to it again. If it bounces or complains again, it comes back on the list.',
-      confirmLabel: 'Remove',
+      title: t('mail.mobileSettings.suppressions.removeTitle', { address: row.address }),
+      description: t('mail.mobileSettings.suppressions.removeDescription'),
+      confirmLabel: t('mail.mobileSettings.common.remove'),
       onConfirm: () => {
         setNotice(undefined)
         remove.mutate(row.address, {
-          onSuccess: () => setNotice({ text: `${row.address} removed` }),
-          onError: (error) => setNotice({ text: mailProblem(error, 'The address could not be removed.'), error: true }),
+          onSuccess: () => setNotice({ text: t('mail.mobileSettings.suppressions.removed', { address: row.address }) }),
+          onError: (error) => setNotice({ text: mailProblem(error, t('mail.mobileSettings.suppressions.removeFailed')), error: true }),
         })
       },
     })
@@ -61,22 +65,22 @@ function Suppressions() {
       onSuccess: (entry) => {
         setAddress('')
         setNote('')
-        setNotice({ text: `${entry.address} added` })
+        setNotice({ text: t('mail.mobileSettings.suppressions.added', { address: entry.address }) })
       },
-      onError: (error) => setNotice({ text: mailProblem(error, 'The address could not be added.'), error: true }),
+      onError: (error) => setNotice({ text: mailProblem(error, t('mail.mobileSettings.suppressions.addFailed')), error: true }),
     })
   }
 
   return (
     <SettingsCard
-      title="Suppressions"
-      description="Addresses that bounced hard, marked your mail as spam or that you added. Orbit does not send to them, so your domains keep a good reputation. Remove an address only when you know it works again."
+      title={t('mail.mobileSettings.suppressions.title')}
+      description={t('mail.mobileSettings.suppressions.description')}
       flush
     >
       <SettingsRow first>
         <View className="min-w-0 flex-1 gap-2">
           <Input
-            accessibilityLabel="Address to suppress"
+            accessibilityLabel={t('mail.mobileSettings.suppressions.addressLabel')}
             placeholder="name@example.com"
             value={address}
             onChangeText={setAddress}
@@ -86,22 +90,22 @@ function Suppressions() {
             returnKeyType="next"
           />
           <Input
-            accessibilityLabel="Note"
-            placeholder="Note (optional)"
+            accessibilityLabel={t('mail.mobileSettings.suppressions.noteLabel')}
+            placeholder={t('mail.mobileSettings.suppressions.notePlaceholder')}
             value={note}
             onChangeText={setNote}
             maxLength={500}
             returnKeyType="done"
             onSubmitEditing={addAddress}
           />
-          <Button label="Add address" disabled={!address.trim() || add.isPending} onPress={addAddress} />
+          <Button label={t('mail.mobileSettings.suppressions.addAddress')} disabled={!address.trim() || add.isPending} onPress={addAddress} />
         </View>
       </SettingsRow>
       <SettingsRow>
         <View className="min-w-0 flex-1">
           <Input
-            accessibilityLabel="Search suppressed addresses"
-            placeholder="Search addresses"
+            accessibilityLabel={t('mail.mobileSettings.suppressions.searchLabel')}
+            placeholder={t('mail.mobileSettings.suppressions.searchPlaceholder')}
             value={query}
             onChangeText={setQuery}
             autoCapitalize="none"
@@ -118,23 +122,23 @@ function Suppressions() {
       ) : null}
       {list.isPending ? (
         <SettingsRow>
-          <Note loading>Loading addresses…</Note>
+          <Note loading>{t('mail.mobileSettings.suppressions.loading')}</Note>
         </SettingsRow>
       ) : null}
       {list.isError ? (
         <SettingsRow>
           <View className="min-w-0 flex-1">
-            <Note error>{mailProblem(list.error, 'The addresses could not be loaded.')}</Note>
+            <Note error>{mailProblem(list.error, t('mail.mobileSettings.suppressions.loadFailed'))}</Note>
           </View>
-          <Button label="Retry" variant="ghost" onPress={() => void list.refetch()} />
+          <Button label={t('mail.mobileSettings.common.retry')} variant="ghost" onPress={() => void list.refetch()} />
         </SettingsRow>
       ) : null}
       {list.isSuccess && rows.length === 0 ? (
         <View className="border-t border-border">
           <EmptyState
             icon="shieldCross"
-            title={search.trim() ? 'No address matches' : 'No suppressed addresses'}
-            description={search.trim() ? undefined : 'An address shows here when it bounces hard, when its owner marks your mail as spam, or when you add it.'}
+            title={search.trim() ? t('mail.mobileSettings.suppressions.noMatch') : t('mail.mobileSettings.suppressions.emptyTitle')}
+            description={search.trim() ? undefined : t('mail.mobileSettings.suppressions.emptyDescription')}
           />
         </View>
       ) : null}
@@ -145,20 +149,30 @@ function Suppressions() {
               <Text selectable className="min-w-0 shrink font-mono text-[12px] leading-[16px]">
                 {row.address}
               </Text>
-              <Badge label={SUPPRESSION_REASONS[row.reason] ?? row.reason} tone={row.reason === 'complaint' ? 'destructive' : 'outline'} />
+              <Badge label={suppressionReason(t, row.reason)} tone={row.reason === 'complaint' ? 'destructive' : 'outline'} />
             </View>
-            <Text className="text-[12px] leading-[16px] text-muted-foreground">Added {since(row.created_at)}</Text>
+            <Text className="text-[12px] leading-[16px] text-muted-foreground">{t('mail.mobileSettings.suppressions.addedWhen', { time: since(row.created_at) })}</Text>
             {row.detail ? <Text className="text-[12px] leading-[16px] text-muted-foreground">{row.detail}</Text> : null}
           </View>
-          <Button label="Remove" variant="ghost" size="sm" disabled={remove.isPending} onPress={() => removeRow(row)} />
+          <Button label={t('mail.mobileSettings.common.remove')} variant="ghost" size="sm" disabled={remove.isPending} onPress={() => removeRow(row)} />
         </SettingsRow>
       ))}
       {list.hasNextPage ? (
         <View className="items-center border-t border-border p-2">
-          <Button label={list.isFetchingNextPage ? 'Loading…' : 'Show more'} variant="ghost" disabled={list.isFetchingNextPage} onPress={() => void list.fetchNextPage()} />
+          <Button label={list.isFetchingNextPage ? t('mail.mobileSettings.common.loading') : t('mail.mobileSettings.suppressions.showMore')} variant="ghost" disabled={list.isFetchingNextPage} onPress={() => void list.fetchNextPage()} />
         </View>
       ) : null}
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </SettingsCard>
   )
+}
+
+const REASON_KEYS: Record<string, string> = {
+  hard_bounce: 'mail.mobileSettings.suppressions.reasonBounced',
+  complaint: 'mail.mobileSettings.suppressions.reasonComplained',
+  manual: 'mail.mobileSettings.suppressions.reasonManual',
+}
+
+function suppressionReason(t: TFunction, reason: string): string {
+  return REASON_KEYS[reason] ? t(REASON_KEYS[reason]) : reason
 }

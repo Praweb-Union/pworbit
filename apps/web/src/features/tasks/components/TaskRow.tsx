@@ -20,6 +20,7 @@ import { TreeGutter } from './TreeGutter'
 import { NestChip } from './NestChip'
 import { LabelPill } from './TaskLabels'
 import type { NestRowProps } from '@/features/views/useNestDrop'
+import { useTranslation } from '@/lib/i18n'
 
 /** A row's place in the nested list's tree. */
 export interface TaskRowTree {
@@ -64,6 +65,7 @@ interface TaskRowProps {
 
 /** List row: [checkbox] priority · id · [tree gutter] status · [parent ›] title … labels · custom fields · progress · project · milestone · cycle · estimate · due · assignee · created · updated. */
 export function TaskRow({ task, statuses, labels, users, assignees, project, milestone, cycle, properties, customFields, selected, dragging, draggable, dropEdge, onOpen, onToggleSelect, onDragStart, onDragEnd, onRequestDuplicate, tree, showParent, nest }: TaskRowProps) {
+  const { t } = useTranslation()
   const status = statuses.find((s) => s.id === task.statusId)
   const has = (property: TaskProperty) => properties.includes(property)
   return (
@@ -100,7 +102,7 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
         {/* the ::after overlay stretches the hit area over the whole 28px strip (the old label click target) */}
         <Checkbox
           checked={selected}
-          aria-label={`Select ${task.identifier}`}
+          aria-label={t('tasks.task.selectTask', { id: task.identifier })}
           onCheckedChange={() => onToggleSelect(task.id)}
           className="absolute top-1/2 left-3 -translate-y-1/2 cursor-pointer opacity-0 transition-opacity group-hover/row:opacity-100 group-data-selected/row:opacity-100 after:-top-3 after:-bottom-3 after:-left-3 after:right-0 focus-visible:opacity-100"
         />
@@ -128,7 +130,7 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
       {!has('id') && task.blocked ? <BlockedIndicator /> : null}
       {showParent && task.parent ? (
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem]">
-          <Tip label={`Open ${refIdentifier(task.parent)}`}>
+          <Tip label={t('tasks.task.openTask', { id: refIdentifier(task.parent) })}>
             <Button
               type="button"
               variant="link"
@@ -138,14 +140,14 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
                 onOpen(task.parent!.id)
               }}
             >
-              <span className="truncate">{task.parent.title || 'Untitled'}</span>
+              <span className="truncate">{task.parent.title || t('tasks.task.untitled')}</span>
             </Button>
           </Tip>
           <span aria-hidden className="shrink-0 text-muted-foreground/50">›</span>
-          <span className="min-w-0 flex-1 truncate font-medium"><LinkifiedText text={task.title || 'Untitled'} /></span>
+          <span className="min-w-0 flex-1 truncate font-medium"><LinkifiedText text={task.title || t('tasks.task.untitled')} /></span>
         </span>
       ) : (
-        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium"><LinkifiedText text={task.title || 'Untitled'} /></span>
+        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium"><LinkifiedText text={task.title || t('tasks.task.untitled')} /></span>
       )}
       {has('labels') && task.labels.length > 0 ? (
         <span className="flex shrink-0 gap-1 max-[1099px]:hidden">

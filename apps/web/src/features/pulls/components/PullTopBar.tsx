@@ -11,6 +11,7 @@ import { MergeButton } from '@/features/pulls/components/MergeButton'
 import { PullStateBadge } from '@/features/pulls/components/PullBits'
 import { ReviewPanel } from '@/features/pulls/components/ReviewPanel'
 import type { DiffStyle } from '@/features/pulls/useDiffStyle'
+import { i18n, useTranslation } from '@/lib/i18n'
 import { Shortcut } from '@/shortcuts/Shortcut'
 
 async function copy(text: string, done: string) {
@@ -18,7 +19,7 @@ async function copy(text: string, done: string) {
     await navigator.clipboard.writeText(text)
     toast.success(done)
   } catch {
-    toast.error('Could not copy. Your browser did not allow it.')
+    toast.error(i18n.t('tasks.pulls.copyFailed'))
   }
 }
 
@@ -37,19 +38,20 @@ export function PullTopBar({ workspaceId, pullRef, pull, progress, diffStyle, on
   onReviewOpen: (open: boolean) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   return <header className="relative flex h-12 shrink-0 items-center gap-2.5 border-b pr-2 pl-3">
     <PullStateBadge state={pull.state} />
     <Dialog.Title className="min-w-0 truncate text-[15px] font-semibold text-foreground" title={pull.title}>{pull.title}</Dialog.Title>
     <span className="shrink-0 text-[15px] text-muted-foreground tabular-nums">#{pull.number}</span>
     <DropdownMenu>
-      <DropdownMenuTrigger render={<button type="button" aria-label={`Branch ${pull.head_ref} into ${pull.base_ref}`} className="flex min-w-0 shrink items-center gap-1 rounded-md px-1.5 py-1 font-mono text-xs text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground max-[1099px]:hidden" />}>
+      <DropdownMenuTrigger render={<button type="button" aria-label={t('tasks.pulls.branchInto', { head: pull.head_ref, base: pull.base_ref })} className="flex min-w-0 shrink items-center gap-1 rounded-md px-1.5 py-1 font-mono text-xs text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground max-[1099px]:hidden" />}>
         <span className="min-w-0 max-w-52 truncate text-foreground">{pull.head_ref}</span>
         <span aria-hidden>→</span>
         <span className="shrink-0">{pull.base_ref}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuItem onClick={() => void copy(pull.head_ref, 'Branch name copied')}><Copy />Copy branch name</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void copy(`gh pr checkout ${pull.number} --repo ${pull.repository}`, 'Checkout command copied')}><Copy />Copy checkout command</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void copy(pull.head_ref, t('tasks.pulls.branchNameCopied'))}><Copy />{t('tasks.pulls.copyBranchName')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void copy(`gh pr checkout ${pull.number} --repo ${pull.repository}`, t('tasks.pulls.checkoutCommandCopied'))}><Copy />{t('tasks.pulls.copyCheckoutCommand')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
     <span className="shrink-0 font-mono text-xs tabular-nums max-[699px]:hidden">
@@ -57,7 +59,7 @@ export function PullTopBar({ workspaceId, pullRef, pull, progress, diffStyle, on
     </span>
 
     <div className="ml-auto flex shrink-0 items-center gap-1.5">
-      <div role="radiogroup" aria-label="Diff layout" className="flex rounded-md bg-muted p-0.5 max-[799px]:hidden">
+      <div role="radiogroup" aria-label={t('tasks.pulls.diffLayout')} className="flex rounded-md bg-muted p-0.5 max-[799px]:hidden">
         {(['split', 'unified'] as const).map((style) => <button
           key={style}
           type="button"
@@ -65,24 +67,24 @@ export function PullTopBar({ workspaceId, pullRef, pull, progress, diffStyle, on
           aria-checked={diffStyle === style}
           onClick={() => onDiffStyle(style)}
           className={cn('h-6 rounded px-2 text-xs transition-colors duration-150', diffStyle === style ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}
-        >{style === 'split' ? 'Split' : 'Unified'}</button>)}
+        >{style === 'split' ? t('tasks.pulls.split') : t('tasks.pulls.unified')}</button>)}
       </div>
-      <Tip label={<span className="flex items-center gap-2">{activityOpen ? 'Hide activity' : 'Show activity'}<Shortcut id="pull.activity" /></span>}>
-        <Button variant="ghost" size="icon-sm" aria-label={activityOpen ? 'Hide activity' : 'Show activity'} aria-pressed={activityOpen} onClick={onActivity} className={cn(activityOpen && 'bg-muted text-foreground')}><SidebarRight /></Button>
+      <Tip label={<span className="flex items-center gap-2">{activityOpen ? t('tasks.pulls.hideActivity') : t('tasks.pulls.showActivity')}<Shortcut id="pull.activity" /></span>}>
+        <Button variant="ghost" size="icon-sm" aria-label={activityOpen ? t('tasks.pulls.hideActivity') : t('tasks.pulls.showActivity')} aria-pressed={activityOpen} onClick={onActivity} className={cn(activityOpen && 'bg-muted text-foreground')}><SidebarRight /></Button>
       </Tip>
       <ReviewPanel workspaceId={workspaceId} pullRef={pullRef} viewer={pull.viewer} open={reviewOpen} onOpenChange={onReviewOpen} />
       <MergeButton workspaceId={workspaceId} pullRef={pullRef} pull={pull} />
-      <Tip label="Open on GitHub">
-        <a href={pull.html_url} target="_blank" rel="noopener noreferrer" aria-label="Open on GitHub" className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"><ArrowUpRight className="size-4" /></a>
+      <Tip label={t('tasks.pulls.openOnGitHub')}>
+        <a href={pull.html_url} target="_blank" rel="noopener noreferrer" aria-label={t('tasks.pulls.openOnGitHub')} className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"><ArrowUpRight className="size-4" /></a>
       </Tip>
-      <Tip label={<span className="flex items-center gap-2">Close<Shortcut id="detail.close" /></span>}>
-        <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}><Xmark /></Button>
+      <Tip label={<span className="flex items-center gap-2">{t('tasks.pulls.close')}<Shortcut id="detail.close" /></span>}>
+        <Button variant="ghost" size="icon-sm" aria-label={t('tasks.pulls.close')} onClick={onClose}><Xmark /></Button>
       </Tip>
     </div>
 
     {progress !== null ? <div
       role="progressbar"
-      aria-label="Files viewed"
+      aria-label={t('tasks.pulls.filesViewed')}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(progress * 100)}

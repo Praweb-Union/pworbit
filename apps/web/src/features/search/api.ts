@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { i18n } from '@/lib/i18n'
 import { listMatchingTaskIds, listRecentItems, listSearchResults, recordVisit } from '@orbit/api/generated/sdk.gen'
 import type { SearchItem, SearchResults, VisitKind } from '@orbit/api/generated/types.gen'
 import { searchText, type SearchScope } from '@orbit/api/searchScopes'
@@ -35,7 +36,7 @@ export function useUnifiedSearch(workspaceId: string, q: string, scope: SearchSc
         signal,
         throwOnError: true,
       })
-      if (!data) throw new Error('Search response was empty.')
+      if (!data) throw new Error(i18n.t('docs.search.emptyResponse'))
       return data
     },
   })

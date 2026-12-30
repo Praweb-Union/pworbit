@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tip } from '@/components/common/Tip'
 import { LoadingText } from '@/components/ui/spinner'
+import { useTranslation } from '@/lib/i18n'
 
 export type CommentsFilter = 'open' | 'resolved'
 
@@ -28,19 +29,20 @@ export function CommentsPanel({
   listRef: (element: HTMLDivElement | null) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const empty = filter === 'open' ? openCount === 0 : resolvedCount === 0
   return (
     <aside
-      aria-label="Comments"
+      aria-label={t('docs.comments.title')}
       data-comments-panel=""
       data-print-hide=""
       className="flex w-[340px] shrink-0 animate-in flex-col border-l border-border bg-background duration-150 ease-out fade-in max-[1099px]:absolute max-[1099px]:inset-y-0 max-[1099px]:right-0 max-[1099px]:z-20 max-[1099px]:shadow-xl max-[1099px]:duration-200 max-[1099px]:slide-in-from-right-4 max-[599px]:w-full motion-reduce:animate-none"
     >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-3">
-        <span className="text-[0.8125rem] font-semibold text-foreground">Comments</span>
+        <span className="text-[0.8125rem] font-semibold text-foreground">{t('docs.comments.title')}</span>
         <span className="flex-1" />
-        <Tip label="Close" side="bottom">
-          <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Close comments" onClick={onClose}>
+        <Tip label={t('docs.common.close')} side="bottom">
+          <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('docs.comments.close')} onClick={onClose}>
             <X className="size-4" />
           </Button>
         </Tip>
@@ -51,7 +53,7 @@ export function CommentsPanel({
             const count = item === 'open' ? openCount : resolvedCount
             return (
               <TabsTrigger key={item} value={item} className="gap-1.5 text-[0.8125rem]">
-                {item === 'open' ? 'Open' : 'Resolved'}
+                {item === 'open' ? t('docs.comments.openTab') : t('docs.comments.resolvedTab')}
                 <span
                   className={cn(
                     'min-w-[18px] rounded-full px-1 text-center text-[0.6875rem] leading-4 font-semibold tabular-nums',
@@ -74,16 +76,16 @@ export function CommentsPanel({
               <CommentIcon className="size-[18px]" aria-hidden="true" />
             </span>
             {loading ? (
-              <p className="text-[0.8125rem] text-muted-foreground"><LoadingText>Loading comments…</LoadingText></p>
+              <p className="text-[0.8125rem] text-muted-foreground"><LoadingText>{t('docs.comments.loading')}</LoadingText></p>
             ) : filter === 'open' ? (
               <>
-                <p className="text-[0.8125rem] font-medium text-foreground">No open comments</p>
-                <p className="max-w-[260px] text-xs leading-[1.125rem] text-muted-foreground">Select text and click Comment to start a thread.</p>
+                <p className="text-[0.8125rem] font-medium text-foreground">{t('docs.comments.noOpen')}</p>
+                <p className="max-w-[260px] text-xs leading-[1.125rem] text-muted-foreground">{t('docs.comments.noOpenDesc')}</p>
               </>
             ) : (
               <>
-                <p className="text-[0.8125rem] font-medium text-foreground">No resolved comments</p>
-                <p className="max-w-[240px] text-xs leading-[1.125rem] text-muted-foreground">Resolved threads show up here.</p>
+                <p className="text-[0.8125rem] font-medium text-foreground">{t('docs.comments.noResolved')}</p>
+                <p className="max-w-[240px] text-xs leading-[1.125rem] text-muted-foreground">{t('docs.comments.noResolvedDesc')}</p>
               </>
             )}
           </div>

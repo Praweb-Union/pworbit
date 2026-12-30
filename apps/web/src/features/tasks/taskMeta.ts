@@ -1,15 +1,16 @@
 import type { LabelRecord } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 import type { StatusCategory, TaskPriority, TaskStatusDef } from '@/features/tasks/api/models'
 
 /** Status categories (workflow stages). Every status belongs to one; the glyph shape comes from it. */
 export const CATEGORY_ORDER: StatusCategory[] = ['unstarted', 'started', 'completed', 'cancelled', 'duplicate']
 
 export const CATEGORY_LABEL: Record<StatusCategory, string> = {
-  unstarted: 'Unstarted',
-  started: 'Started',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  duplicate: 'Duplicate',
+  get unstarted() { return i18n.t('tasks.task.statusUnstarted') },
+  get started() { return i18n.t('tasks.task.statusStarted') },
+  get completed() { return i18n.t('tasks.task.statusCompleted') },
+  get cancelled() { return i18n.t('tasks.task.statusCancelled') },
+  get duplicate() { return i18n.t('tasks.task.statusDuplicate') },
 }
 
 /** Closed work: never overdue, dimmed on the timeline, left out of open totals. */
@@ -105,18 +106,18 @@ export function labelRepresentatives(labels: LabelRecord[]): { labels: LabelReco
 }
 
 export const PRIORITY_LABEL: Record<TaskPriority, string> = {
-  none: 'No priority',
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  urgent: 'Urgent',
+  get none() { return i18n.t('tasks.task.priorityNone') },
+  get low() { return i18n.t('tasks.task.priorityLow') },
+  get medium() { return i18n.t('tasks.task.priorityMedium') },
+  get high() { return i18n.t('tasks.task.priorityHigh') },
+  get urgent() { return i18n.t('tasks.task.priorityUrgent') },
 }
 
 export const PRIORITY_ORDER: TaskPriority[] = ['urgent', 'high', 'medium', 'low', 'none']
 
 /** Text of a due-date button: a range, one date with its time, or the prompt to set one. */
 export function dueDateLabel(value: string | null, startValue?: string | null) {
-  if (!value) return 'Set due date'
+  if (!value) return i18n.t('tasks.task.setDueDate')
   if (startValue) {
     const format = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
     return `${format.format(new Date(startValue))} – ${format.format(new Date(value))}`

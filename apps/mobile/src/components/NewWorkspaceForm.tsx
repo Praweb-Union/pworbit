@@ -9,6 +9,7 @@ import { createWorkspace, type WorkspaceRecord } from '../data/orbit'
 import { useAuthOptions } from '../hooks/account'
 import { useSession, useSignedIn } from '../session-context'
 import { Button, Input } from '../ui'
+import { useTranslation } from '../i18n'
 
 /**
  * The web's onboarding workspace step and the switcher's "Create workspace" form: a name, the trial note on Orbit
@@ -17,6 +18,7 @@ import { Button, Input } from '../ui'
  * not `useOrbit()`. A failure keeps the name for a retry.
  */
 export function NewWorkspaceForm({ onCreated, onCancel }: { /** Inside a workspace: `selectWorkspace`. */ onCreated?: (workspace: WorkspaceRecord) => void; /** Shows Cancel. */ onCancel?: () => void }) {
+  const { t } = useTranslation()
   const { client } = useSignedIn()
   const { setWorkspace } = useSession()
   const queryClient = useQueryClient()
@@ -43,21 +45,21 @@ export function NewWorkspaceForm({ onCreated, onCancel }: { /** Inside a workspa
   return (
     <View className="gap-4">
       <Input
-        label="Workspace name"
+        label={t('profile.workspacesMobile.form.nameLabel')}
         required
         autoFocus
-        placeholder="Acme Inc."
-        help="A workspace is where your team works together. It holds your projects, tasks, documents and chat. You can invite people and add more workspaces later."
+        placeholder={t('profile.workspacesMobile.form.namePlaceholder')}
+        help={t('profile.workspacesMobile.form.help')}
         value={name}
         editable={!create.isPending}
         onChangeText={setName}
         returnKeyType="done"
         onSubmitEditing={submit}
         description={trialNote ?? undefined}
-        error={create.isError ? (create.error instanceof ApiProblem ? create.error.detail : 'Workspace creation failed. Try again.') : undefined}
+        error={create.isError ? (create.error instanceof ApiProblem ? create.error.detail : t('profile.workspacesMobile.form.createError')) : undefined}
       />
-      <Button label={create.isPending ? 'Creating…' : 'Create workspace'} block disabled={!name.trim() || create.isPending} onPress={submit} />
-      {onCancel ? <Button label="Cancel" variant="ghost" block disabled={create.isPending} onPress={onCancel} /> : null}
+      <Button label={create.isPending ? t('profile.workspacesMobile.form.creating') : t('profile.workspacesMobile.form.create')} block disabled={!name.trim() || create.isPending} onPress={submit} />
+      {onCancel ? <Button label={t('profile.workspacesMobile.common.cancel')} variant="ghost" block disabled={create.isPending} onPress={onCancel} /> : null}
     </View>
   )
 }

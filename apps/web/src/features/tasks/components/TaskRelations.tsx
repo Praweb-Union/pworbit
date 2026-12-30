@@ -7,6 +7,7 @@ import { taskIdentifier, type Project, type TaskRef, type TaskStatusDef } from '
 import { ADD_RELATION_OPTIONS, groupRelations, type RelationKind } from '@/features/tasks/relationsLib'
 import { StatusPicker } from './StatusPicker'
 import { TaskStatusIcon } from './TaskStatusIcon'
+import { useTranslation } from '@/lib/i18n'
 
 const DUPLICATE_FALLBACK = { category: 'duplicate', color: '#8b8f98' } as const
 
@@ -22,22 +23,23 @@ export function DuplicateBanner({ duplicateOf, projects, status, animate, pendin
   onOpen: (taskId: string) => void
   onUnmark: () => void
 }) {
+  const { t } = useTranslation()
   const identifier = taskIdentifier(duplicateOf.id, projectOf(projects, duplicateOf.projectId), duplicateOf.number)
   return (
     <div
       role="note"
-      aria-label={`Duplicate of ${identifier}`}
+      aria-label={t('tasks.task.duplicateOfAria', { id: identifier })}
       className={cn('mb-5 flex min-h-10 min-w-0 items-center gap-2 border-b pb-2 text-[0.8125rem] text-muted-foreground', animate && 'animate-relation-enter')}
     >
       <TaskStatusIcon status={status ?? DUPLICATE_FALLBACK} />
-      <span className="shrink-0">Duplicate of</span>
+      <span className="shrink-0">{t('tasks.task.duplicateOf')}</span>
       <Button type="button" variant="link" className="h-auto min-w-0 shrink p-0 text-[0.8125rem] font-normal text-foreground" onClick={() => onOpen(duplicateOf.id)}>
         <span className="shrink-0 text-muted-foreground tabular-nums">{identifier}</span>
-        <span className="truncate font-medium">{duplicateOf.title || 'Untitled'}</span>
+        <span className="truncate font-medium">{duplicateOf.title || t('tasks.task.untitled')}</span>
       </Button>
       <div className="flex-1" />
       <Button variant="ghost" size="xs" className="shrink-0 text-muted-foreground" disabled={pending} onClick={onUnmark}>
-        Unmark
+        {t('tasks.task.unmark')}
       </Button>
     </div>
   )
@@ -56,13 +58,14 @@ export function TaskRelationsSection({ relations, statuses, projects, newRelatio
   onOpen: (taskId: string) => void
   onRemove: (relationId: string) => void
 }) {
+  const { t } = useTranslation()
   const groups = groupRelations(relations)
   if (groups.length === 0) return null
   const count = groups.reduce((total, group) => total + group.relations.length, 0)
   return (
-    <section aria-label="Relations" className="mt-6 border-t pt-4">
+    <section aria-label={t('tasks.task.relations')} className="mt-6 border-t pt-4">
       <h3 className="mb-2 flex items-baseline gap-1.5 text-xs font-semibold text-muted-foreground">
-        Relations
+        {t('tasks.task.relations')}
         <span className="font-normal text-muted-foreground/60 tabular-nums">{count}</span>
       </h3>
       {/* one grid for every row (kind · status · id · title · remove): subgrid rows share its columns, so every title
@@ -91,12 +94,12 @@ export function TaskRelationsSection({ relations, statuses, projects, newRelatio
                     onClick={() => onOpen(relation.task.id)}
                   >
                     <span className="pr-2.5 pl-2 whitespace-nowrap text-muted-foreground tabular-nums">{identifier}</span>
-                    <span className="truncate pr-2 text-foreground">{relation.task.title || 'Untitled'}</span>
+                    <span className="truncate pr-2 text-foreground">{relation.task.title || t('tasks.task.untitled')}</span>
                   </button>
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={`Remove relation to ${identifier}`}
+                    aria-label={t('tasks.task.removeRelationTo', { id: identifier })}
                     disabled={removingId === relation.id}
                     className="mr-1 shrink-0 text-muted-foreground hover-fine:opacity-0 hover-fine:group-hover/relation:opacity-100 focus-visible:opacity-100"
                     onClick={() => onRemove(relation.id)}
@@ -120,13 +123,14 @@ export function AddRelationMenu({ open, onOpenChange, onChoose, options = ADD_RE
   onChoose: (kind: RelationKind) => void
   options?: typeof ADD_RELATION_OPTIONS
 }) {
+  const { t } = useTranslation()
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger
         render={
           <Button type="button" variant="ghost" className="text-xs text-muted-foreground/70">
             <Hierarchy className="size-3.5" aria-hidden="true" />
-            Add relation
+            {t('tasks.task.addRelation')}
           </Button>
         }
       />

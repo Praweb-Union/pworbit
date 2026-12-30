@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/common/Tip'
 import { cn } from 'cn'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * Actions at the end of a docs tree row (a `group/row`). On a mouse they take no width until the row is hovered,
@@ -52,6 +53,7 @@ export function TreeIconButton({ className, tip, ...props }: ComponentProps<type
 
 /** The "+" of a docs tree row or section header: a menu to create a page or a database there. */
 export function TreeCreateMenu({ tip, label, onCreate }: { tip: string; label: string; onCreate: (kind: PageKind) => void }) {
+  const { t } = useTranslation()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<TreeIconButton tip={tip} aria-label={label} />}>
@@ -60,11 +62,11 @@ export function TreeCreateMenu({ tip, label, onCreate }: { tip: string; label: s
       <DropdownMenuContent align="start" className="w-auto min-w-36">
         <DropdownMenuItem onClick={() => onCreate('page')}>
           <DocumentText className="size-[14px]" />
-          New page
+          {t('docs.common.newPage')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onCreate('database')}>
           <Grid className="size-[14px]" />
-          New database
+          {t('docs.common.newDatabase')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

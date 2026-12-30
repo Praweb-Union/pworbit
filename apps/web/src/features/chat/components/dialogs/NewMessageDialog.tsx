@@ -8,6 +8,7 @@ import { useChatNavigation } from '@/features/chat/useChatNavigation'
 import { useMembers } from '@/features/workspaces/api'
 import { dmErrorMessage, messageablePeople } from './channelLib'
 import { MemberPicker } from './MemberPicker'
+import { useTranslation } from '@/lib/i18n'
 
 interface NewMessageDialogProps {
   open: boolean
@@ -19,12 +20,13 @@ interface NewMessageDialogProps {
  * only yourself opens the DM with yourself, a place for notes.
  */
 export function NewMessageDialog({ open, onOpenChange }: NewMessageDialogProps) {
+  const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New message</DialogTitle>
-          <DialogDescription>Choose one person, several for a group conversation, or yourself for notes.</DialogDescription>
+          <DialogTitle>{t('chat.dialogs.newMessage.title')}</DialogTitle>
+          <DialogDescription>{t('chat.dialogs.newMessage.description')}</DialogDescription>
         </DialogHeader>
         <NewMessageForm onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -33,6 +35,7 @@ export function NewMessageDialog({ open, onOpenChange }: NewMessageDialogProps) 
 }
 
 function NewMessageForm({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation()
   const { workspaceId, currentUserId } = useChatContext()
   const members = useMembers(workspaceId).data ?? []
   const conversations = useConversations().data ?? []
@@ -62,7 +65,7 @@ function NewMessageForm({ onDone }: { onDone: () => void }) {
     >
       <MemberPicker
         autoFocus
-        label="To"
+        label={t('chat.dialogs.newMessage.toLabel')}
         people={messageablePeople(members, conversations, currentUserId)}
         selectedIds={selectedIds}
         onChange={(ids) => {
@@ -72,13 +75,13 @@ function NewMessageForm({ onDone }: { onDone: () => void }) {
       />
       {openDm.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          {dmErrorMessage(openDm.error, 'The conversation was not opened. Try again.', { not_found: 'One of these people is no longer in the workspace.' })}
+          {dmErrorMessage(openDm.error, t('chat.dialogs.newMessage.openFailed'), { not_found: t('chat.dialogs.newMessage.notFound') })}
         </p>
       ) : null}
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('chat.dialogs.common.cancel')}</DialogClose>
         <Button type="submit" disabled={selectedIds.length === 0 || openDm.isPending}>
-          Open conversation
+          {t('chat.dialogs.newMessage.openConversation')}
         </Button>
       </DialogFooter>
     </form>

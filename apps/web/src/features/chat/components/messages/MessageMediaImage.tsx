@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from '@/lib/i18n'
 import type { MessageMedia } from '../../api/types'
 import { mediaSize } from './messageText'
 
@@ -8,12 +9,13 @@ import { mediaSize } from './messageText'
  * sticker in the square of a workspace sticker. An image that does not load leaves a short note.
  */
 export function MessageMediaImage({ media }: { media: MessageMedia }) {
+  const { t } = useTranslation()
   const [failed, setFailed] = useState(false)
   const gif = media.kind === 'gif'
   if (failed) {
     return (
       <p data-slot="message-media" data-failed="" className="mt-1 text-xs text-muted-foreground first:mt-0">
-        {gif ? 'GIF could not load' : 'Sticker could not load'}
+        {gif ? t('chat.messages.gifCouldNotLoad') : t('chat.messages.stickerCouldNotLoad')}
       </p>
     )
   }
@@ -23,7 +25,7 @@ export function MessageMediaImage({ media }: { media: MessageMedia }) {
       data-slot="message-media"
       data-kind={media.kind}
       src={media.url}
-      alt={media.title || (gif ? 'GIF' : 'Sticker')}
+      alt={media.title || (gif ? t('chat.messages.mediaGif') : t('chat.messages.mediaSticker'))}
       title={media.title || undefined}
       width={size.width}
       height={size.height}

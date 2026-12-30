@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
 import { CustomEmojiContext } from '@/lib/customEmojiContext'
+import { useTranslation } from '@/lib/i18n'
 import { wordlessPreview } from '@/lib/messagePreview'
 import { useChatContext } from '../../api/chatContext'
 import { useBlockedIds } from '../../api/moderation'
@@ -191,6 +192,7 @@ export function MessageList({
 }: MessageListProps) {
   // The virtualizer is one object that changes inside: the React Compiler must not keep what is read from it.
   'use no memo'
+  const { t } = useTranslation()
   const { currentUserId } = useChatContext()
   const people = useChatPeople()
   const phone = useIsPhone()
@@ -366,7 +368,7 @@ export function MessageList({
       if (row && actionsFor(message).length > 0) showOverlay('sheet', message, row, 'start')
     },
     saveEdit: (message, body) => {
-      editMessage({ messageId: message.id, body }, { onError: () => toast.error('Could not save the edit. Try again.') })
+      editMessage({ messageId: message.id, body }, { onError: () => toast.error(t('chat.messages.editSaveError')) })
       endEdit()
     },
     endEdit,
@@ -456,10 +458,10 @@ export function MessageList({
       if (sentNow) virtualizer.scrollToEnd()
       else if (!state.atBottom && arrived.length > 0) setNewCount((count) => count + arrived.length)
       const newest = arrived[arrived.length - 1]
-      if (announce && newest && hidden(newest)) setAnnouncement('Message from a person you blocked')
+      if (announce && newest && hidden(newest)) setAnnouncement(t('chat.messages.blockedMessage'))
       else if (announce && newest) {
         const text = firstLine(decodeMentions(newest.body, people.members, people.channels), 200)
-        setAnnouncement(`${authorName(people, newest.authorId, newest.bot?.name, 'Someone')}: ${text || wordlessPreview(wordlessContentOf(newest)).toLowerCase()}`)
+        setAnnouncement(`${authorName(people, newest.authorId, newest.bot?.name, t('chat.messages.someone'))}: ${text || wordlessPreview(wordlessContentOf(newest)).toLowerCase()}`)
       }
     }
     state.lastKey = lastKey
@@ -597,7 +599,7 @@ export function MessageList({
             onClick={jumpToFirstUnread}
           >
             <ArrowUp />
-            Jump to first unread
+            {t('chat.messages.jumpToFirstUnread')}
           </Button>
         ) : null}
         {hasNewer || (!atBottom && newCount > 0) ? (
@@ -608,7 +610,7 @@ export function MessageList({
             onClick={hasNewer ? onJumpToLatest : () => virtualizer.scrollToEnd()}
           >
             <ArrowDown />
-            {hasNewer ? 'Jump to latest' : newCount === 1 ? '1 new message' : `${newCount} new messages`}
+            {hasNewer ? t('chat.messages.jumpToLatest') : t('chat.messages.newMessages', { count: newCount })}
           </Button>
         ) : null}
         {dayAbove?.type === 'message' && dayAbove.day !== undefined && (virtualizer.scrollOffset ?? 0) > 0 ? (

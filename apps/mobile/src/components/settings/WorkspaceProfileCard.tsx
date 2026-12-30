@@ -8,6 +8,7 @@ import { setWorkspaceProfile, workspaceProfile, workspaceProfileKey } from '../.
 import { useOrbit } from '../../orbit-context'
 import { errorMessage } from '../../session-context'
 import { Button, Input, Text } from '../../ui'
+import { useTranslation } from '../../i18n'
 
 const LIMITS = { title: 80, pronouns: 40, phone: 32, bio: 500 } as const
 
@@ -16,6 +17,7 @@ const LIMITS = { title: 80, pronouns: 40, phone: 32, bio: 500 } as const
  * A new one starts from the account's details.
  */
 export function WorkspaceProfileCard() {
+  const { t } = useTranslation()
   const { client, user, workspace } = useOrbit()
   const queryClient = useQueryClient()
   const key = workspaceProfileKey(workspace.id)
@@ -53,35 +55,35 @@ export function WorkspaceProfileCard() {
 
   return (
     <SettingsCard
-      title={`Profile in ${workspace.name}`}
-      description="People in this workspace see these details in place of your title, pronouns, phone number and bio. Your name, picture and time zone stay the same in every workspace."
+      title={t('settings.mobileCore.workspaceProfile.title', { name: workspace.name })}
+      description={t('settings.mobileCore.workspaceProfile.description')}
     >
       <View className="flex-row items-center gap-2">
-        <Toggle label="Use a separate profile in this workspace" value={on} disabled={change.isPending} onChange={toggle} />
+        <Toggle label={t('settings.mobileCore.workspaceProfile.useSeparate')} value={on} disabled={change.isPending} onChange={toggle} />
         <View className="flex-1">
-          <Text className="text-[13px] leading-[18px] text-foreground">Use a separate profile in this workspace</Text>
+          <Text className="text-[13px] leading-[18px] text-foreground">{t('settings.mobileCore.workspaceProfile.useSeparate')}</Text>
         </View>
       </View>
       {on ? (
         <View className="mt-4 gap-4">
-          <Input label="Title" value={form.title} onChangeText={(title) => set({ title })} maxLength={LIMITS.title} />
-          <Input label="Pronouns" value={form.pronouns} onChangeText={(pronouns) => set({ pronouns })} maxLength={LIMITS.pronouns} />
+          <Input label={t('settings.mobileCore.workspaceProfile.titleLabel')} value={form.title} onChangeText={(title) => set({ title })} maxLength={LIMITS.title} />
+          <Input label={t('settings.mobileCore.workspaceProfile.pronouns')} value={form.pronouns} onChangeText={(pronouns) => set({ pronouns })} maxLength={LIMITS.pronouns} />
           <Input
-            label="Phone number"
+            label={t('settings.mobileCore.workspaceProfile.phone')}
             value={form.phone}
             onChangeText={(phone) => set({ phone })}
             keyboardType="phone-pad"
             autoComplete="tel"
             maxLength={LIMITS.phone}
-            error={phoneInvalid ? 'Use digits, spaces and + - ( ) . only.' : undefined}
+            error={phoneInvalid ? t('settings.mobileCore.workspaceProfile.phoneInvalid') : undefined}
           />
-          <Input label="Bio" value={form.bio} onChangeText={(bio) => set({ bio })} multiline maxLength={LIMITS.bio} />
+          <Input label={t('settings.mobileCore.workspaceProfile.bio')} value={form.bio} onChangeText={(bio) => set({ bio })} multiline maxLength={LIMITS.bio} />
         </View>
       ) : null}
       {change.isError ? <View className="mt-3"><Note error>{errorMessage(change.error)}</Note></View> : null}
       {on && toSave ? (
         <View className="mt-4 flex-row justify-end">
-          <Button label="Save" loading={change.isPending} disabled={phoneInvalid} onPress={() => change.mutate(toSave)} />
+          <Button label={t('common.save')} loading={change.isPending} disabled={phoneInvalid} onPress={() => change.mutate(toSave)} />
         </View>
       ) : null}
     </SettingsCard>

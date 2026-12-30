@@ -43,6 +43,7 @@ import type { MailEditorHandle } from './MailEditor'
 import { RecipientField, type RecipientFieldHandle } from './RecipientField'
 import { SendButton } from './SendButton'
 import { useComposerSend, type SentHandler } from './useComposerSend'
+import { useTranslation } from '@/lib/i18n'
 
 /** BlockNote is about 1 MB: the editor loads on first use (the app preloads it when idle). */
 const LazyMailEditor = lazy(() => import('./MailEditor').then((module) => ({ default: module.MailEditor })))
@@ -85,6 +86,7 @@ const ROOT_CLASS: Record<ComposerPlacement, string> = {
 }
 
 export function Composer(props: ComposerProps) {
+  const { t } = useTranslation()
   const { draftId, placement, onClose, className } = props
   const draftQuery = useDraft(draftId)
   const draft = draftQuery.data
@@ -132,14 +134,16 @@ export function Composer(props: ComposerProps) {
     return (
       <div className={root} data-slot="composer" data-placement={placement}>
         <div role="alert" className="flex items-center gap-3 p-4 text-[0.8125rem] text-muted-foreground">
-          <span className="flex-1">{gone ? 'This draft is no longer here. It was sent or deleted.' : 'The draft could not be loaded.'}</span>
+          <span className="flex-1">
+            {gone ? t('mail.web.compose.draftGone') : t('mail.web.compose.draftLoadFailed')}
+          </span>
           {gone ? null : (
             <Button size="sm" variant="outline" disabled={draftQuery.isFetching} onClick={() => void draftQuery.refetch()}>
-              Try again
+              {t('mail.web.common.tryAgain')}
             </Button>
           )}
           <Button size="sm" variant={gone ? 'outline' : 'ghost'} onClick={onClose}>
-            Close
+            {t('mail.web.common.close')}
           </Button>
         </div>
       </div>
@@ -212,6 +216,7 @@ function ComposerBody({
   headerActions,
   className,
 }: BodyProps) {
+  const { t } = useTranslation()
   const [initial] = useState(() => ({ ...draft, ...seed }))
   const [to, setTo] = useState<string[]>(initial.to)
   const [cc, setCc] = useState<string[]>(initial.cc)
@@ -281,11 +286,11 @@ function ComposerBody({
   const files = draft.files
   const blocked =
     saver.problem === 'sending'
-      ? 'This draft is being sent.'
+      ? t('mail.web.compose.blockedSending')
       : fromAddress && fromAddress.ready !== 'ready'
         ? notReadyText(fromAddress.not_ready_reason)
         : pending.length > 0
-          ? 'Wait for the files to finish uploading.'
+          ? t('mail.web.compose.blockedUploading')
           : null
 
   // The body's HTML, exported when typing pauses (or at once to send, or when the composer closes).
@@ -395,7 +400,9 @@ function ComposerBody({
       setPending((current) => [...current, { key, name: file.name, size: file.size }])
       upload
         .mutateAsync({ file })
-        .catch((error: unknown) => toast.error(`${file.name}: ${problemText(error, 'The file could not be attached.')}`))
+        .catch((error: unknown) =>
+          toast.error(`${file.name}: ${problemText(error, t('mail.web.compose.fileAttachFailed'))}`),
+        )
         .finally(() => {
           if (mounted.current) setPending((current) => current.filter((entry) => entry.key !== key))
         })
@@ -419,10 +426,10 @@ function ComposerBody({
         })
         .catch((error: unknown) => {
           if (error instanceof ApiProblem && error.code === 'inline_not_image') {
-            toast(`${file.name} is attached: only a PNG, JPEG, GIF or WebP image can go in the text.`)
+            toast(t('mail.web.compose.inlineNotImage', { name: file.name }))
             addFiles([file])
           } else {
-            toast.error(`${file.name}: ${problemText(error, 'The image could not be added.')}`)
+            toast.error(`${file.name}: ${problemText(error, t('mail.web.compose.imageAddFailed'))}`)
           }
         })
         .finally(() => {
@@ -445,16 +452,22 @@ function ComposerBody({
   }
   const toggleLink = (file: MailDraftFile) => {
     dismissTooLarge()
-    withBusy(file.id, setLink.mutateAsync({ fileId: file.id, asLink: !file.as_link }), 'The file could not be changed.')
+    withBusy(
+      file.id,
+      setLink.mutateAsync({ fileId: file.id, asLink: !file.as_link }),
+      t('mail.web.compose.fileChangeFailed'),
+    )
   }
   const dropFile = (file: MailDraftFile) => {
     dismissTooLarge()
-    withBusy(file.id, removeFile.mutateAsync(file.id), 'The file could not be removed.')
+    withBusy(file.id, removeFile.mutateAsync(file.id), t('mail.web.compose.fileRemoveFailed'))
   }
   const linkSuggested = () => {
     const ids = tooLarge?.suggestion ?? []
     dismissTooLarge()
-    for (const id of ids) withBusy(id, setLink.mutateAsync({ fileId: id, asLink: true }), 'The file could not be changed.')
+    for (const id of ids) {
+      withBusy(id, setLink.mutateAsync({ fileId: id, asLink: true }), t('mail.web.compose.fileChangeFailed'))
+    }
   }
 
   /** Nothing changed since the composer opened, on a draft made just now: it can go when the composer closes. */
@@ -478,14 +491,23 @@ function ComposerBody({
   }
 
   const discard = async () => {
-    if (written() && !(await confirmAction({ title: 'Delete this draft?', description: 'Its text and files are deleted.', confirmLabel: 'Delete', danger: true }))) return
+    if (
+      written() &&
+      !(await confirmAction({
+        title: t('mail.web.common.deleteDraftTitle'),
+        description: t('mail.web.common.deleteDraftDescription'),
+        confirmLabel: t('mail.web.actions.delete'),
+        danger: true,
+      }))
+    )
+      return
     saver.stop()
     deleteDraft.mutate(draftId, {
       onSuccess: () => {
-        toast('Draft deleted')
+        toast(t('mail.web.compose.draftDeleted'))
         onClose()
       },
-      onError: (error) => toast.error(problemText(error, 'The draft could not be deleted.')),
+      onError: (error) => toast.error(problemText(error, t('mail.web.common.draftDeleteFailed'))),
     })
   }
 
@@ -566,18 +588,24 @@ function ComposerBody({
 
   // a phone shows the composer full screen, as the native app does: Close on the left, Send on the right
   const phone = useIsPhone()
-  const title = subject.trim() || (draft.mode === 'new' ? 'New message' : draft.mode.startsWith('forward') ? 'Forward' : 'Reply')
+  const title =
+    subject.trim() ||
+    (draft.mode === 'new'
+      ? t('mail.web.compose.newMessage')
+      : draft.mode.startsWith('forward')
+        ? t('mail.web.compose.forwardTitle')
+        : t('mail.web.compose.replyTitle'))
   const showFrom = phone || fromAddresses.length > 1 || (fromAddress !== undefined && fromAddress.ready !== 'ready')
   const ccToggles = (
     <span className="mt-[5px] flex shrink-0 items-center gap-0.5">
       {!showCc ? (
         <button type="button" className="rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors duration-100 hover:bg-muted hover:text-foreground" onClick={() => setShowCc(true)}>
-          Cc
+          {t('mail.web.compose.cc')}
         </button>
       ) : null}
       {!showBcc ? (
         <button type="button" className="rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors duration-100 hover:bg-muted hover:text-foreground" onClick={() => setShowBcc(true)}>
-          Bcc
+          {t('mail.web.compose.bcc')}
         </button>
       ) : null}
     </span>
@@ -587,7 +615,7 @@ function ComposerBody({
     <div data-slot="composer" data-placement={placement} className={cn('relative', className)} onKeyDownCapture={onKeyDownCapture} onKeyDown={onKeyDown} {...drag}>
       {phone ? (
         <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border/60 px-2">
-          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Close" onClick={close}>
+          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label={t('mail.web.common.close')} onClick={close}>
             <X />
           </Button>
           <h2 className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{title}</h2>
@@ -598,8 +626,8 @@ function ComposerBody({
         <header className="flex h-10 shrink-0 items-center gap-1 border-b border-border/60 pr-1.5 pl-3">
           <h2 className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{title}</h2>
           {headerActions}
-          <Tip label="Close (the draft is kept)">
-            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Close" onClick={close}>
+          <Tip label={t('mail.web.compose.closeKept')}>
+            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('mail.web.common.close')} onClick={close}>
               <X />
             </Button>
           </Tip>
@@ -607,21 +635,21 @@ function ComposerBody({
       )}
 
       {saver.problem === 'sending' ? (
-        <Banner>This draft is being sent from another window. Your changes are kept.</Banner>
+        <Banner>{t('mail.web.compose.sendingElsewhere')}</Banner>
       ) : saver.restore ? (
         <Banner
           actions={
             <>
               <Button size="xs" variant="outline" onClick={onRestore}>
-                Restore my text
+                {t('mail.web.compose.restoreMyText')}
               </Button>
               <Button size="xs" variant="ghost" onClick={saver.dismissRestore}>
-                Dismiss
+                {t('mail.web.compose.dismiss')}
               </Button>
             </>
           }
         >
-          This draft changed on another device.
+          {t('mail.web.compose.changedElsewhere')}
         </Banner>
       ) : null}
 
@@ -630,7 +658,7 @@ function ComposerBody({
         <div className="shrink-0">
           {showFrom ? <FromPicker addresses={fromAddresses} value={fromId} onChange={changeFrom} /> : null}
           <RecipientField
-            label="To"
+            label={t('mail.web.compose.to')}
             addresses={to}
             onChange={changeTo}
             names={names}
@@ -640,14 +668,34 @@ function ComposerBody({
             autoFocus={autoFocus && noRecipients}
             trailing={!showCc || !showBcc ? ccToggles : null}
           />
-          {showCc ? <RecipientField ref={ccField} label="Cc" addresses={cc} onChange={changeCc} names={names} suppressed={suppressed} onName={learnName} /> : null}
-          {showBcc ? <RecipientField ref={bccField} label="Bcc" addresses={bcc} onChange={changeBcc} names={names} suppressed={suppressed} onName={learnName} /> : null}
+          {showCc ? (
+            <RecipientField
+              ref={ccField}
+              label={t('mail.web.compose.cc')}
+              addresses={cc}
+              onChange={changeCc}
+              names={names}
+              suppressed={suppressed}
+              onName={learnName}
+            />
+          ) : null}
+          {showBcc ? (
+            <RecipientField
+              ref={bccField}
+              label={t('mail.web.compose.bcc')}
+              addresses={bcc}
+              onChange={changeBcc}
+              names={names}
+              suppressed={suppressed}
+              onName={learnName}
+            />
+          ) : null}
           <div className="flex min-h-9 items-center border-b border-border/60 px-3">
             <input
               value={subject}
               onChange={(event) => changeSubject(event.target.value)}
-              placeholder="Subject"
-              aria-label="Subject"
+              placeholder={t('mail.web.compose.subject')}
+              aria-label={t('mail.web.compose.subject')}
               className="h-9 w-full bg-transparent text-[0.8125rem] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground/60"
             />
           </div>
@@ -680,7 +728,9 @@ function ComposerBody({
 
         {phone && draft.mode !== 'new' ? (
           <p className="shrink-0 px-3 pb-2 text-xs text-muted-foreground">
-            {draft.mode.startsWith('forward') ? 'The forwarded message goes below your text.' : 'The message you answer is quoted below your text.'}
+            {draft.mode.startsWith('forward')
+              ? t('mail.web.compose.forwardedBelow')
+              : t('mail.web.compose.replyQuotedBelow')}
           </p>
         ) : null}
 
@@ -704,15 +754,22 @@ function ComposerBody({
               </p>
             ))}
             <p className="flex items-center gap-1.5 pl-5.5 text-xs text-muted-foreground">
-              {phone ? 'Tap Send anyway to send it.' : <>Press <ShortcutKeys keys="Mod+Enter" /> again to send anyway.</>}
+              {phone ? (
+                t('mail.web.compose.warnPhoneTap')
+              ) : (
+                <>
+                  {t('mail.web.compose.pressBefore')} <ShortcutKeys keys="Mod+Enter" />{' '}
+                  {t('mail.web.compose.pressAfter')}
+                </>
+              )}
             </p>
           </div>
         ) : null}
 
         <footer className="flex shrink-0 items-center gap-1 px-3 pb-3">
           {phone ? null : <SendButton blocked={blocked} sending={sending} anyway={warnings.length > 0} inThread={Boolean(draft.thread_id)} onSend={(options) => void send(options)} />}
-          <Tip label="Attach files">
-            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Attach files" onClick={() => fileInput.current?.click()}>
+          <Tip label={t('mail.web.compose.attachFiles')}>
+            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('mail.web.compose.attachFiles')} onClick={() => fileInput.current?.click()}>
               <Paperclip2 />
             </Button>
           </Tip>
@@ -720,11 +777,11 @@ function ComposerBody({
             <Tip
               label={
                 <span className="flex items-center gap-2">
-                  Snippets <ShortcutKeys keys=";" />
+                  {t('mail.web.compose.snippets')} <ShortcutKeys keys=";" />
                 </span>
               }
             >
-              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Insert a snippet" onClick={() => editor.current?.openSnippets()}>
+              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('mail.web.compose.insertSnippet')} onClick={() => editor.current?.openSnippets()}>
                 <TextBlock />
               </Button>
             </Tip>
@@ -746,8 +803,8 @@ function ComposerBody({
               saveBody()
               void saver.flush()
             }} />
-          <Tip label="Delete draft">
-            <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label="Delete draft" onClick={() => void discard()}>
+          <Tip label={t('mail.web.common.deleteDraft')}>
+            <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={t('mail.web.common.deleteDraft')} onClick={() => void discard()}>
               <Trash />
             </Button>
           </Tip>
@@ -756,7 +813,7 @@ function ComposerBody({
 
       {dragging ? (
         <div className="pointer-events-none absolute inset-1 z-10 flex items-center justify-center rounded-[10px] border-2 border-dashed border-primary/50 bg-background/85 text-sm font-medium text-primary animate-in fade-in-0 duration-150 motion-reduce:animate-none">
-          Drop files to attach
+          {t('mail.web.compose.dropFiles')}
         </div>
       ) : null}
     </div>
@@ -776,6 +833,7 @@ function Banner({ children, actions }: { children: ReactNode; actions?: ReactNod
 
 /** "Saving…" while a save runs, then "Saved"; a failed save offers a retry. */
 function SaveState({ saving, failed, onRetry }: { saving: boolean; failed: boolean; onRetry: () => void }) {
+  const { t } = useTranslation()
   const [saved, setSaved] = useState(false)
   const wasSaving = useRef(saving)
   useEffect(() => {
@@ -785,13 +843,13 @@ function SaveState({ saving, failed, onRetry }: { saving: boolean; failed: boole
   if (failed) {
     return (
       <button type="button" className="shrink-0 rounded-md px-1.5 py-0.5 text-xs text-destructive hover:bg-destructive/10" onClick={onRetry}>
-        Not saved. Retry
+        {t('mail.web.compose.notSavedRetry')}
       </button>
     )
   }
   return (
     <span aria-live="polite" className={cn('shrink-0 px-1 text-xs text-muted-foreground/70 transition-opacity duration-200', !saving && !saved && 'opacity-0')}>
-      {saving ? 'Saving…' : 'Saved'}
+      {saving ? t('mail.web.compose.saving') : t('mail.web.compose.saved')}
     </span>
   )
 }

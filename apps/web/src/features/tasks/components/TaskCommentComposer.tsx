@@ -13,6 +13,7 @@ import { trimBlocks } from '@/features/docs/editor/content'
 // Type-only import: erased at build time, so the BlockNote chunk stays lazy.
 import type { PageEditorHandle } from '@/features/docs/editor/PageEditor'
 import { EditorFallback, PageEditor } from './lazyEditor'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * A comment or reply field: rich text with @mentions, the slash menu and inline files (paste, drop, paperclip).
@@ -35,6 +36,7 @@ export function TaskCommentComposer({
   compact?: boolean
   onSend: (bodyJson: unknown[]) => Promise<unknown>
 }) {
+  const { t } = useTranslation()
   const editorRef = useRef<PageEditorHandle | null>(null)
   const input = useRef<HTMLInputElement>(null)
   /** A reply field mounts its editor when it is first used (a thread list would mount one per thread). */
@@ -54,7 +56,7 @@ export function TaskCommentComposer({
   const [hasContent, setHasContent] = useState(false)
   // `pending` arrives a render late; this blocks a second send before it does
   const sending = useRef(false)
-  const sendTitle = useShortcutTitle('detail.sendComment', 'Send')
+  const sendTitle = useShortcutTitle('detail.sendComment', t('tasks.task.send'))
 
   const send = async () => {
     const content = trimBlocks(editorRef.current?.getContent() ?? [])
@@ -76,13 +78,13 @@ export function TaskCommentComposer({
       try {
         return await uploadInlineFile(workspaceId, taskId, file)
       } catch (failure) {
-        toast.error(storageQuotaDetail(failure) ?? `Could not upload “${file.name}”.`)
+        toast.error(storageQuotaDetail(failure) ?? t('tasks.task.uploadFailed', { name: file.name }))
         throw failure
       } finally {
         setUploads((count) => count - 1)
       }
     },
-    [workspaceId, taskId],
+    [workspaceId, taskId, t],
   )
   const attach = async (files: File[]) => {
     for (const file of files) {
@@ -106,7 +108,7 @@ export function TaskCommentComposer({
           setActive(true)
         }}
       >
-        Leave a reply…
+        {t('tasks.task.leaveReply')}
       </button>
     )
   }
@@ -123,7 +125,7 @@ export function TaskCommentComposer({
             profile="task"
             fileScope={fileScope}
             placeholder={compact ? 'reply' : 'comment'}
-            ariaLabel={compact ? 'Reply' : 'Comment'}
+            ariaLabel={compact ? t('tasks.task.reply') : t('tasks.task.comment')}
             editable={!pending}
             onChange={(content) => setHasContent(!isEmptyRichText(content))}
             submitShortcut={() => void send()}
@@ -141,17 +143,17 @@ export function TaskCommentComposer({
           type="file"
           multiple
           hidden
-          aria-label="Attach comment files"
+          aria-label={t('tasks.task.attachCommentFiles')}
           onChange={(event) => {
             void attach(Array.from(event.target.files ?? []))
             event.target.value = ''
           }}
         />
-        <Tip label="Attach files"><Button variant="ghost" size="icon-sm" type="button" className="text-muted-foreground" aria-label="Attach" onClick={() => input.current?.click()}><Paperclip /></Button></Tip>
+        <Tip label={t('tasks.task.attachFiles')}><Button variant="ghost" size="icon-sm" type="button" className="text-muted-foreground" aria-label={t('tasks.task.attach')} onClick={() => input.current?.click()}><Paperclip /></Button></Tip>
         {error ? (
-          <Button type="button" size="sm" disabled={pending} onClick={() => void send()}>Retry</Button>
+          <Button type="button" size="sm" disabled={pending} onClick={() => void send()}>{t('tasks.task.retry')}</Button>
         ) : (
-          <Tip label={sendTitle}><Button type="button" size="icon-sm" className="rounded-full" aria-label={pending ? 'Sending…' : 'Send'} disabled={pending || !hasContent || uploads > 0} onClick={() => void send()}><ArrowUp /></Button></Tip>
+          <Tip label={sendTitle}><Button type="button" size="icon-sm" className="rounded-full" aria-label={pending ? t('tasks.task.sending') : t('tasks.task.send')} disabled={pending || !hasContent || uploads > 0} onClick={() => void send()}><ArrowUp /></Button></Tip>
         )}
       </div>
     </div>

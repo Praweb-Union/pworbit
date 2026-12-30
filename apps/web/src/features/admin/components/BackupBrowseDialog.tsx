@@ -18,6 +18,7 @@ import { switchWorkspaceHref } from '@/features/workspaces/navigation'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { relativeTime } from '@/lib/format'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { useTranslation } from '@/lib/i18n'
 
 function failure(error: unknown, fallback: string) {
   return error instanceof ApiProblem ? error.problem.detail : fallback
@@ -25,6 +26,7 @@ function failure(error: unknown, fallback: string) {
 
 /** Lists the pages and tasks of one backup and restores one of them as a copy into its live workspace. */
 export function BackupBrowseDialog({ backup, onClose }: { backup: BackupSummary; onClose: () => void }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const workspaces = useBackupWorkspaces(backup.id)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -45,12 +47,16 @@ export function BackupBrowseDialog({ backup, onClose }: { backup: BackupSummary;
     restore.mutate({ kind: item.kind, id: item.id, include_children: includeChildren }, {
       onSuccess: (restored: RestoredItem) => {
         const url = new URL(restored.path, window.location.origin)
-        toast.success(`Restored as ${restored.title}`, {
-          description: restored.missing_files > 0 ? `${restored.missing_files} ${restored.missing_files === 1 ? 'file was' : 'files were'} not in the backup.` : undefined,
-          action: memberOf.has(target) ? { label: 'Open', onClick: () => navigate(switchWorkspaceHref(url.pathname, url.search, target)) } : undefined,
+        toast.success(t('admin.web.backupBrowse.restoredAs', { title: restored.title }), {
+          description: restored.missing_files > 0
+            ? (restored.missing_files === 1
+                ? t('admin.web.backupBrowse.missingFile', { count: restored.missing_files })
+                : t('admin.web.backupBrowse.missingFiles', { count: restored.missing_files }))
+            : undefined,
+          action: memberOf.has(target) ? { label: t('admin.web.backupBrowse.open'), onClick: () => navigate(switchWorkspaceHref(url.pathname, url.search, target)) } : undefined,
         })
       },
-      onError: (error) => toast.error(failure(error, 'The copy could not be restored.')),
+      onError: (error) => toast.error(failure(error, t('admin.web.backupBrowse.restoreError'))),
     })
   }
 
@@ -58,60 +64,60 @@ export function BackupBrowseDialog({ backup, onClose }: { backup: BackupSummary;
   // Two workspaces can share a name; a short id tells them apart.
   const label = (workspace: { id: string; name: string }) => names.filter((name) => name === workspace.name).length > 1 ? `${workspace.name} · ${workspace.id.slice(-4)}` : workspace.name
   const workspaceItems = (workspaces.data ?? []).map((workspace) => ({ value: workspace.id, label: label(workspace) }))
-  const noun = kind === 'page' ? 'pages' : 'tasks'
+  const noun = kind === 'page' ? t('admin.web.backupBrowse.noun.pages') : t('admin.web.backupBrowse.noun.tasks')
   return (
     <Modal
-      title={`Backup from ${new Date(backup.created_at).toLocaleString()}`}
-      description="Restores a copy. Current data does not change. Comments and history are not restored."
+      title={t('admin.web.backupBrowse.title', { date: new Date(backup.created_at).toLocaleString() })}
+      description={t('admin.web.backupBrowse.description')}
       dismissible={!restore.isPending}
       onClose={onClose}
     >
       {workspaces.isPending ? (
         <div role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
           <Spinner />
-          Opening the backup… The first time can take a while.
+          {t('admin.web.backupBrowse.opening')}
         </div>
       ) : workspaces.isError ? (
         <div role="alert" className="flex items-center gap-2 py-6 text-sm text-destructive">
-          {failure(workspaces.error, 'The backup could not be opened.')}
-          <Button variant="ghost" size="sm" onClick={() => void workspaces.refetch()}>Retry</Button>
+          {failure(workspaces.error, t('admin.web.backupBrowse.openError'))}
+          <Button variant="ghost" size="sm" onClick={() => void workspaces.refetch()}>{t('admin.web.backupBrowse.retry')}</Button>
         </div>
       ) : workspaces.data.length === 0 ? (
-        <p className="py-6 text-sm text-muted-foreground">This backup has no workspaces.</p>
+        <p className="py-6 text-sm text-muted-foreground">{t('admin.web.backupBrowse.noWorkspaces')}</p>
       ) : (
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Select items={workspaceItems} value={workspaceId} onValueChange={(value) => { if (value) setChosen(value) }}>
-              <SelectTrigger aria-label="Workspace" className="w-56 max-sm:w-full">
-                <SelectValue placeholder="Choose a workspace" />
+              <SelectTrigger aria-label={t('admin.web.backupBrowse.workspaceAria')} className="w-56 max-sm:w-full">
+                <SelectValue placeholder={t('admin.web.backupBrowse.chooseWorkspace')} />
               </SelectTrigger>
               <SelectContent>
                 {workspaces.data.map((workspace) => (
                   <SelectItem key={workspace.id} value={workspace.id} disabled={!workspace.live}>
                     {label(workspace)}
-                    {workspace.live ? null : <span className="text-xs text-muted-foreground">Deleted</span>}
+                    {workspace.live ? null : <span className="text-xs text-muted-foreground">{t('admin.web.backupBrowse.deleted')}</span>}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Tabs value={kind} onValueChange={(value) => setKind(value as BackupItemKind)}>
               <TabsList>
-                <TabsTrigger value="page">Pages</TabsTrigger>
-                <TabsTrigger value="task">Tasks</TabsTrigger>
+                <TabsTrigger value="page">{t('admin.web.backupBrowse.pages')}</TabsTrigger>
+                <TabsTrigger value="task">{t('admin.web.backupBrowse.tasks')}</TabsTrigger>
               </TabsList>
             </Tabs>
-            <Input type="search" aria-label={`Search ${noun}`} placeholder={`Search ${noun}…`} value={query} onChange={(event) => setQuery(event.target.value)} className="h-8 min-w-40 flex-1" />
+            <Input type="search" aria-label={t('admin.web.backupBrowse.searchAria', { noun })} placeholder={t('admin.web.backupBrowse.searchPlaceholder', { noun })} value={query} onChange={(event) => setQuery(event.target.value)} className="h-8 min-w-40 flex-1" />
           </div>
           {workspaceId === null ? (
-            <p className="py-6 text-sm text-muted-foreground">No workspace of this backup still exists, so nothing can be restored.</p>
+            <p className="py-6 text-sm text-muted-foreground">{t('admin.web.backupBrowse.noLiveWorkspace')}</p>
           ) : items.isPending ? (
-            <div role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Spinner />Loading {noun}…</div>
+            <div role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Spinner />{t('admin.web.backupBrowse.loadingNoun', { noun })}</div>
           ) : items.isError ? (
-            <p role="alert" className="py-6 text-sm text-destructive">{failure(items.error, `The ${noun} could not be loaded.`)}</p>
+            <p role="alert" className="py-6 text-sm text-destructive">{failure(items.error, t('admin.web.backupBrowse.nounLoadError', { noun }))}</p>
           ) : items.data.length === 0 ? (
-            <p className="py-6 text-sm text-muted-foreground">{search ? `No ${noun} match “${search}”.` : `No ${noun} in this workspace.`}</p>
+            <p className="py-6 text-sm text-muted-foreground">{search ? t('admin.web.backupBrowse.noMatch', { noun, search }) : t('admin.web.backupBrowse.emptyNoun', { noun })}</p>
           ) : (
-            <ul aria-label={kind === 'page' ? 'Pages' : 'Tasks'} className="-mx-1 flex max-h-[50vh] flex-col divide-y overflow-y-auto text-[0.8125rem]">
+            <ul aria-label={kind === 'page' ? t('admin.web.backupBrowse.pages') : t('admin.web.backupBrowse.tasks')} className="-mx-1 flex max-h-[50vh] flex-col divide-y overflow-y-auto text-[0.8125rem]">
               {items.data.map((item) => (
                 <BackupItemRow
                   key={item.id}
@@ -130,16 +136,17 @@ export function BackupBrowseDialog({ backup, onClose }: { backup: BackupSummary;
 }
 
 function BackupItemRow({ item, restoring, disabled, onRestore }: { item: BackupItem; restoring: boolean; disabled: boolean; onRestore: (includeChildren: boolean) => void }) {
+  const { t } = useTranslation()
   const updated = new Date(item.updated_at).toISOString()
   const meta = (item.kind === 'page'
-    ? [item.parent_title ? `In ${item.parent_title}` : null, item.child_count > 0 ? `${item.child_count} ${item.child_count === 1 ? 'sub-page' : 'sub-pages'}` : null]
+    ? [item.parent_title ? t('admin.web.backupBrowse.inParent', { title: item.parent_title }) : null, item.child_count > 0 ? (item.child_count === 1 ? t('admin.web.backupBrowse.subPageOne', { count: item.child_count }) : t('admin.web.backupBrowse.subPageMany', { count: item.child_count })) : null]
     : [item.project_name, item.number === null ? null : `#${item.number}`]).filter(Boolean).join(' · ')
   return (
     <li className="flex items-center gap-3 px-1 py-2">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">
-          <span className="truncate" title={item.title}>{item.title || 'Untitled'}</span>
-          {item.deleted ? <Badge variant="secondary">In trash</Badge> : null}
+          <span className="truncate" title={item.title}>{item.title || t('admin.web.backupBrowse.untitled')}</span>
+          {item.deleted ? <Badge variant="secondary">{t('admin.web.backupBrowse.inTrash')}</Badge> : null}
         </span>
         <span className="truncate text-xs text-muted-foreground/70">
           {meta ? `${meta} · ` : null}
@@ -149,8 +156,8 @@ function BackupItemRow({ item, restoring, disabled, onRestore }: { item: BackupI
       {item.kind === 'page' && item.child_count > 0
         ? <RestorePageButton title={item.title} restoring={restoring} disabled={disabled} onRestore={onRestore} />
         : (
-          <Button variant="outline" size="sm" disabled={disabled} onClick={() => onRestore(false)} aria-label={`Restore a copy of ${item.title}`}>
-            {restoring ? 'Restoring…' : 'Restore copy'}
+          <Button variant="outline" size="sm" disabled={disabled} onClick={() => onRestore(false)} aria-label={t('admin.web.backupBrowse.restoreCopyAria', { title: item.title })}>
+            {restoring ? t('admin.web.backupBrowse.restoring') : t('admin.web.backupBrowse.restoreCopy')}
           </Button>
         )}
     </li>
@@ -159,19 +166,20 @@ function BackupItemRow({ item, restoring, disabled, onRestore }: { item: BackupI
 
 /** A page with sub-pages asks first whether to copy them too. */
 function RestorePageButton({ title, restoring, disabled, onRestore }: { title: string; restoring: boolean; disabled: boolean; onRestore: (includeChildren: boolean) => void }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [includeChildren, setIncludeChildren] = useState(true)
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button variant="outline" size="sm" disabled={disabled} aria-label={`Restore a copy of ${title}`} />}>
-        {restoring ? 'Restoring…' : 'Restore copy'}
+      <PopoverTrigger render={<Button variant="outline" size="sm" disabled={disabled} aria-label={t('admin.web.backupBrowse.restoreCopyAria', { title })} />}>
+        {restoring ? t('admin.web.backupBrowse.restoring') : t('admin.web.backupBrowse.restoreCopy')}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-60">
         <Label className="font-normal">
           <Checkbox checked={includeChildren} onCheckedChange={setIncludeChildren} />
-          Include sub-pages
+          {t('admin.web.backupBrowse.includeSubPages')}
         </Label>
-        <Button size="sm" onClick={() => { setOpen(false); onRestore(includeChildren) }}>Restore copy</Button>
+        <Button size="sm" onClick={() => { setOpen(false); onRestore(includeChildren) }}>{t('admin.web.backupBrowse.restoreCopy')}</Button>
       </PopoverContent>
     </Popover>
   )

@@ -15,6 +15,7 @@ import { leadToFirstMatch, splitByRanges } from './highlight'
 import { MessageByline } from './MessageByline'
 import { RightPane, RightPaneBody, RightPaneEmpty, RightPaneError, RightPaneLoading } from './RightPane'
 import { useJumpToMessage } from './useJumpToMessage'
+import { useTranslation } from '@/lib/i18n'
 
 const ANYONE = 'anyone'
 /** A segment of the pane's switches: muted until chosen, as Mail's Newest / Relevant. */
@@ -22,6 +23,7 @@ const SEGMENT = 'h-7 px-2.5 text-xs font-normal text-muted-foreground aria-press
 
 /** Search results for the query in the conversation header, with filters. A click on a result goes to the message. */
 export function SearchPane({ conversationId, query }: { conversationId: string; query: string }) {
+  const { t } = useTranslation()
   const { workspaceId, currentUserId } = useChatContext()
   const members = useMembers(workspaceId).data ?? []
   const conversations = useConversations().data ?? []
@@ -43,14 +45,14 @@ export function SearchPane({ conversationId, query }: { conversationId: string; 
   // the same rule as the hook: nothing is searched until there is a query or a filter
   const searching = text !== '' || authorId !== ANYONE || hasFile
   const hits = search.data?.pages.flatMap((page) => page.items) ?? []
-  const authorOptions = [{ value: ANYONE, label: 'Anyone' }, ...[...members].sort((a, b) => a.name.localeCompare(b.name)).map((member) => ({ value: member.id, label: member.name }))]
+  const authorOptions = [{ value: ANYONE, label: t('chat.panes.search.anyone') }, ...[...members].sort((a, b) => a.name.localeCompare(b.name)).map((member) => ({ value: member.id, label: member.name }))]
 
   return (
-    <RightPane title="Search">
+    <RightPane title={t('chat.panes.search.title')}>
       {/* Two fixed rows, so nothing wraps on its own: where to search, then who and what, with the order at the end. */}
       <div className="flex shrink-0 flex-col gap-1.5 border-b p-2">
         <ToggleGroup
-          aria-label="Search in"
+          aria-label={t('chat.panes.search.searchIn')}
           variant="outline"
           size="sm"
           spacing={0}
@@ -59,13 +61,13 @@ export function SearchPane({ conversationId, query }: { conversationId: string; 
           // a press on the chosen one keeps it
           onValueChange={(value: string[]) => { if (value[0]) setThisConversation(value[0] === 'here') }}
         >
-          <ToggleGroupItem value="here" className={`${SEGMENT} flex-1`}>This conversation</ToggleGroupItem>
-          <ToggleGroupItem value="all" className={`${SEGMENT} flex-1`}>All conversations</ToggleGroupItem>
+          <ToggleGroupItem value="here" className={`${SEGMENT} flex-1`}>{t('chat.panes.search.thisConversation')}</ToggleGroupItem>
+          <ToggleGroupItem value="all" className={`${SEGMENT} flex-1`}>{t('chat.panes.search.allConversations')}</ToggleGroupItem>
         </ToggleGroup>
-        <div role="group" aria-label="Filters" className="flex min-w-0 items-center gap-1.5">
+        <div role="group" aria-label={t('chat.panes.search.filters')} className="flex min-w-0 items-center gap-1.5">
           <Select items={authorOptions} value={authorId} onValueChange={(value) => setAuthorId(value as string)}>
-            <SelectTrigger size="sm" aria-label="From a member" className="h-7 w-auto max-w-40 min-w-0 text-xs">
-              <SelectValue>{(value: string) => (value === ANYONE ? 'From anyone' : `From ${members.find((member) => member.id === value)?.name ?? 'a member'}`)}</SelectValue>
+            <SelectTrigger size="sm" aria-label={t('chat.panes.search.fromMember')} className="h-7 w-auto max-w-40 min-w-0 text-xs">
+              <SelectValue>{(value: string) => (value === ANYONE ? t('chat.panes.search.fromAnyone') : t('chat.panes.search.fromPerson', { name: members.find((member) => member.id === value)?.name ?? t('chat.panes.search.aMember') }))}</SelectValue>
             </SelectTrigger>
             <SelectContent align="start" alignItemWithTrigger={false} className="w-auto min-w-44">
               {authorOptions.map((option) => (
@@ -77,10 +79,10 @@ export function SearchPane({ conversationId, query }: { conversationId: string; 
           </Select>
           <Toggle variant="outline" size="sm" pressed={hasFile} onPressedChange={setHasFile} className={`${SEGMENT} shrink-0 gap-1`}>
             <Paperclip2 aria-hidden className="size-3.5" />
-            Has file
+            {t('chat.panes.search.hasFile')}
           </Toggle>
           <ToggleGroup
-            aria-label="Order"
+            aria-label={t('chat.panes.search.order')}
             variant="outline"
             size="sm"
             spacing={0}
@@ -90,34 +92,34 @@ export function SearchPane({ conversationId, query }: { conversationId: string; 
             value={[order === 'relevant' && text !== '' ? 'relevant' : 'newest']}
             onValueChange={(value: string[]) => { if (value[0]) setOrder(value[0] as 'newest' | 'relevant') }}
           >
-            <ToggleGroupItem value="newest" className={SEGMENT}>Newest</ToggleGroupItem>
-            <ToggleGroupItem value="relevant" className={SEGMENT}>Relevant</ToggleGroupItem>
+            <ToggleGroupItem value="newest" className={SEGMENT}>{t('chat.panes.search.newest')}</ToggleGroupItem>
+            <ToggleGroupItem value="relevant" className={SEGMENT}>{t('chat.panes.search.relevant')}</ToggleGroupItem>
           </ToggleGroup>
         </div>
       </div>
       <RightPaneBody>
         {!searching ? (
-          <RightPaneEmpty icon={Search4} title="Search messages" description="Type in the search field of the conversation, or choose a filter." />
+          <RightPaneEmpty icon={Search4} title={t('chat.panes.search.emptyTitle')} description={t('chat.panes.search.emptyDescription')} />
         ) : search.isPending ? (
           <RightPaneLoading />
         ) : search.isError ? (
-          <RightPaneError title="The search results could not be loaded." onRetry={() => void search.refetch()} />
+          <RightPaneError title={t('chat.panes.search.loadFailed')} onRetry={() => void search.refetch()} />
         ) : hits.length === 0 ? (
           <RightPaneEmpty
             icon={Search4}
-            title={text ? `No results for "${text}"` : 'No results'}
-            description={thisConversation ? 'Nothing matches in this conversation.' : 'Try other words or remove a filter.'}
+            title={text ? t('chat.panes.search.noResultsFor', { query: text }) : t('chat.panes.search.noResults')}
+            description={thisConversation ? t('chat.panes.search.noMatchHere') : t('chat.panes.search.noMatchAll')}
             action={
               thisConversation ? (
                 <Button variant="outline" size="sm" onClick={() => setThisConversation(false)}>
-                  Search all conversations
+                  {t('chat.panes.search.searchAll')}
                 </Button>
               ) : null
             }
           />
         ) : (
           <>
-            <ul aria-label="Search results" className="flex flex-col gap-1">
+            <ul aria-label={t('chat.panes.search.searchResults')} className="flex flex-col gap-1">
               {hits.map((hit) => (
                 <li key={hit.message.id}>
                   <SearchResult
@@ -134,7 +136,7 @@ export function SearchPane({ conversationId, query }: { conversationId: string; 
             </ul>
             {search.hasNextPage ? (
               <Button variant="outline" size="sm" className="mx-auto mt-2" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()}>
-                {search.isFetchingNextPage ? 'Loading…' : 'Load more'}
+                {search.isFetchingNextPage ? t('chat.panes.search.loading') : t('chat.panes.search.loadMore')}
               </Button>
             ) : null}
           </>
@@ -158,6 +160,7 @@ interface SearchResultProps {
  * marked (`ranges` are offsets in the stored body), mentions shown as names.
  */
 function SearchResult({ hit, members, conversations, conversation, currentUserId, onOpen }: SearchResultProps) {
+  const { t } = useTranslation()
   const { message } = hit
   const segments = leadToFirstMatch(splitByRanges(message.body, hit.ranges))
   // `#name` can point to a channel only; a DM has no name
@@ -168,8 +171,9 @@ function SearchResult({ hit, members, conversations, conversation, currentUserId
       <MessageByline message={message} members={members}>
         {conversation ? (
           <span className="truncate text-xs text-muted-foreground">
-            in {conversation.kind === 'dm' ? '' : '#'}
-            {conversationTitle(conversation, members, currentUserId)}
+            {t('chat.panes.search.inConversation', {
+              conversation: `${conversation.kind === 'dm' ? '' : '#'}${conversationTitle(conversation, members, currentUserId)}`,
+            })}
           </span>
         ) : null}
       </MessageByline>
@@ -189,7 +193,7 @@ function SearchResult({ hit, members, conversations, conversation, currentUserId
       {files > 0 ? (
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
           <Paperclip2 aria-hidden className="size-3.5" />
-          {files === 1 ? message.attachments[0].fileName : `${files} files`}
+          {files === 1 ? message.attachments[0].fileName : t('chat.panes.search.files', { count: files })}
         </span>
       ) : null}
     </Button>

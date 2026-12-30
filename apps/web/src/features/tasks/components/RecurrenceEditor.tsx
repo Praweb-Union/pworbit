@@ -13,9 +13,7 @@ import { Input } from '@/components/ui/input'
 import { InfoTip } from '@/components/common/InfoTip'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-
-const BASE_HELP =
-  'Due date: a fixed calendar, such as every Monday. Completing late skips the missed dates. Completion date: the next due date counts from the day you complete the task, such as 3 days after.'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * The repeat rule of a task, edited as a draft: Save sends it, Stop repeating removes it. Weekdays show only for a
@@ -26,6 +24,7 @@ export function RecurrenceEditor({ value, onSave, onStop }: {
   onSave: (rule: TaskRecurrence) => void
   onStop: () => void
 }) {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState<TaskRecurrence>(value ?? DEFAULT_RECURRENCE)
   const [intervalText, setIntervalText] = useState(String(draft.interval))
   const update = (changes: Partial<TaskRecurrence>) => setDraft((current) => normalizeRecurrence({ ...current, ...changes }))
@@ -40,9 +39,9 @@ export function RecurrenceEditor({ value, onSave, onStop }: {
       }}
     >
       <div className="flex items-center gap-2 text-sm">
-        <span>Every</span>
+        <span>{t('tasks.task.recurrenceEvery')}</span>
         <Input
-          aria-label="Interval"
+          aria-label={t('tasks.task.recurrenceInterval')}
           type="number"
           inputMode="numeric"
           min={1}
@@ -57,7 +56,7 @@ export function RecurrenceEditor({ value, onSave, onStop }: {
           onBlur={() => setIntervalText(String(draft.interval))}
         />
         <Select items={frequencies} value={draft.frequency} onValueChange={(next) => next && update({ frequency: next as TaskRecurrenceFrequency })}>
-          <SelectTrigger aria-label="Frequency" className="flex-1">
+          <SelectTrigger aria-label={t('tasks.task.recurrenceFrequency')} className="flex-1">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -69,9 +68,9 @@ export function RecurrenceEditor({ value, onSave, onStop }: {
       </div>
       {showsWeekdays ? (
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">On</span>
+          <span className="text-xs font-medium text-muted-foreground">{t('tasks.task.recurrenceOn')}</span>
           <ToggleGroup
-            aria-label="Weekdays"
+            aria-label={t('tasks.task.recurrenceWeekdays')}
             variant="outline"
             size="sm"
             spacing={0}
@@ -89,10 +88,10 @@ export function RecurrenceEditor({ value, onSave, onStop }: {
       ) : null}
       <div className="flex flex-col gap-1.5">
         <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-          Next date from <InfoTip text={BASE_HELP} size={12} />
+          {t('tasks.task.recurrenceNextDateFrom')} <InfoTip text={t('tasks.task.recurrenceBaseHelp')} size={12} />
         </span>
         <ToggleGroup
-          aria-label="Next date from"
+          aria-label={t('tasks.task.recurrenceNextDateFrom')}
           variant="outline"
           size="sm"
           spacing={0}
@@ -102,17 +101,17 @@ export function RecurrenceEditor({ value, onSave, onStop }: {
             if (base) update({ base })
           }}
         >
-          <ToggleGroupItem value="due" className="aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/80">Due date</ToggleGroupItem>
-          <ToggleGroupItem value="completion" className="aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/80">Completion date</ToggleGroupItem>
+          <ToggleGroupItem value="due" className="aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/80">{t('tasks.task.recurrenceDueDate')}</ToggleGroupItem>
+          <ToggleGroupItem value="completion" className="aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/80">{t('tasks.task.recurrenceCompletionDate')}</ToggleGroupItem>
         </ToggleGroup>
       </div>
       <div className="flex items-center justify-between gap-2">
         {value ? (
           <Button type="button" variant="ghost" size="sm" className="-ml-2 text-destructive hover:text-destructive" onClick={onStop}>
-            Stop repeating
+            {t('tasks.task.stopRepeating')}
           </Button>
         ) : <span />}
-        <Button type="submit" size="sm">{value ? 'Save' : 'Repeat'}</Button>
+        <Button type="submit" size="sm">{value ? t('tasks.task.save') : t('tasks.task.repeat')}</Button>
       </div>
     </form>
   )

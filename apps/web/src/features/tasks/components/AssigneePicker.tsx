@@ -13,6 +13,7 @@ import type { Task } from '@/features/tasks/api/models'
 import type { User } from '@/features/workspaces/models'
 import { toggleAssignee } from '@/features/tasks/pickerLib'
 import { useTaskPickerUpdate } from '@/features/tasks/useTaskPickerUpdate'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * Avatar stack that opens a checkbox menu of the workspace members to change the assignees in place (list rows, board
@@ -28,7 +29,8 @@ export function AssigneePicker({ task, users, size = 18, max = 2, align = 'end',
   align?: 'start' | 'end'
   className?: string
 }) {
-  const save = useTaskPickerUpdate(task, 'Assignee update failed.')
+  const { t } = useTranslation()
+  const save = useTaskPickerUpdate(task, t('tasks.task.assigneeUpdateFailed'))
   const assignees = users.filter((user) => task.assigneeIds.includes(user.id))
   return (
     <div className={cn('flex shrink-0', className)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
@@ -39,7 +41,9 @@ export function AssigneePicker({ task, users, size = 18, max = 2, align = 'end',
               type="button"
               variant="ghost"
               className="h-auto rounded-full p-0"
-              aria-label={assignees.length > 0 ? `Assignees: ${assignees.map((user) => user.name).join(', ')}` : 'Assign task'}
+              aria-label={assignees.length > 0
+                ? t('tasks.task.assigneesAria', { names: assignees.map((user) => user.name).join(', ') })
+                : t('tasks.task.assignTask')}
             >
               <UserAvatarStack users={assignees} size={size} max={max} />
             </Button>
@@ -47,7 +51,7 @@ export function AssigneePicker({ task, users, size = 18, max = 2, align = 'end',
         />
         <DropdownMenuContent align={align} className="w-auto min-w-45">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Assignees</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('tasks.task.assignees')}</DropdownMenuLabel>
             {users.map((user) => (
               <DropdownMenuCheckboxItem
                 key={user.id}

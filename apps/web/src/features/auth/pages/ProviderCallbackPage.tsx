@@ -9,6 +9,7 @@ import { LinkPasswordStep } from '@/features/auth/components/LinkPasswordStep'
 import { TwoFactorStep } from '@/features/auth/components/TwoFactorStep'
 import { loginDestination } from '@/features/auth/returnTo'
 import { clearProviderFlow, parseProviderCallback, type ProviderFlow, storedProviderFlow } from '@/features/auth/providerSignIn'
+import { useTranslation } from '@/lib/i18n'
 
 /** Where a `connect` or `confirm` goes back to: the account page that started it. */
 function settingsDestination(returnTo: string | null) {
@@ -20,6 +21,7 @@ function settingsDestination(returnTo: string | null) {
  * verifier for a session (or a code step), or finishes a `connect` / `confirm` for the signed-in account.
  */
 export function ProviderCallbackPage() {
+  const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   const exchange = useProviderExchange()
@@ -31,7 +33,7 @@ export function ProviderCallbackPage() {
   const providerName = useProviderName()
   // An Effect Event: the exchange can finish after the sign-in options (and the OpenID Connect label) have loaded.
   const announceDone = useEffectEvent(({ intent, provider }: ProviderFlow) => {
-    toast(intent === 'connect' ? `${providerName(provider)} is connected` : `Confirmed with ${providerName(provider)}. Try the change again.`)
+    toast(intent === 'connect' ? t('auth.providerCallback.connectedToast', { name: providerName(provider) }) : t('auth.providerCallback.confirmedToast', { name: providerName(provider) }))
   })
   const { handoff, returnTo, flow } = callback
 
@@ -59,12 +61,12 @@ export function ProviderCallbackPage() {
     const problem = error instanceof ApiProblem ? error : null
     return (
       <AuthCard>
-        <h1 className="mb-1 text-xl font-semibold">{problem?.problem.title ?? 'Sign-in expired'}</h1>
-        <p role="alert" className="text-[0.8125rem] leading-[1.6] text-muted-foreground">{problem ? problem.detail : error ? 'The server could not complete the sign-in. Try again.' : 'This sign-in has expired or was opened in another tab. Start again.'}</p>
+        <h1 className="mb-1 text-xl font-semibold">{problem?.problem.title ?? t('auth.signInExpired')}</h1>
+        <p role="alert" className="text-[0.8125rem] leading-[1.6] text-muted-foreground">{problem ? problem.detail : error ? t('auth.providerCallback.serverError') : t('auth.providerCallback.expired')}</p>
         <p className="mt-4 text-[0.8125rem]">
           {signingIn
-            ? <Link to="/login" className="font-medium text-foreground">Back to sign in</Link>
-            : <Link to={settingsDestination(returnTo)} className="font-medium text-foreground">Back to settings</Link>}
+            ? <Link to="/login" className="font-medium text-foreground">{t('auth.providerCallback.backToSignIn')}</Link>
+            : <Link to={settingsDestination(returnTo)} className="font-medium text-foreground">{t('auth.providerCallback.backToSettings')}</Link>}
         </p>
       </AuthCard>
     )
@@ -79,5 +81,5 @@ export function ProviderCallbackPage() {
   if (exchange.data?.kind === 'password') {
     return <LinkPasswordStep token={exchange.data.token} provider={exchange.data.provider} email={exchange.data.email} onSignedIn={signedIn} onTwoFactor={setLinkTwoFactorToken} onBack={back} />
   }
-  return <AuthMessage title={signingIn ? 'Signing you in' : 'Confirming your account'} detail="One moment." />
+  return <AuthMessage title={signingIn ? t('auth.providerCallback.signingIn') : t('auth.providerCallback.confirming')} detail={t('auth.providerCallback.oneMoment')} />
 }

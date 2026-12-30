@@ -15,6 +15,7 @@ import { ConversationMenuItems } from './ConversationMenuItems'
 import { rowLabel } from './sidebarRows'
 import { useConversationActions } from './useConversationActions'
 import type { DropZone } from './useSidebarDrag'
+import { useTranslation } from '@/lib/i18n'
 
 /** A row that can be dragged to another place or category, and takes a dragged channel above or below it. */
 export interface ConversationRowDrag {
@@ -41,6 +42,7 @@ export function ConversationRow({
   drag?: ConversationRowDrag
   onEdit: (conversationId: string) => void
 }) {
+  const { t } = useTranslation()
   const { workspaceId, currentUserId } = useChatContext()
   const actions = useConversationActions(conversation)
   const hasDraft = useHasDraft(workspaceId, conversation.id)
@@ -84,14 +86,14 @@ export function ConversationRow({
       </ChatRowLink>
       <ChatRowEnd>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <Tip label="Options">
+          <Tip label={t('chat.sidebar.options')}>
             <DropdownMenuTrigger
               render={
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Options for ${title}`}
+                  aria-label={t('chat.sidebar.optionsFor', { title })}
                   className="text-muted-foreground transition-none hover-fine:opacity-0 hover-fine:group-focus-within/row:opacity-100 hover-fine:group-hover/row:opacity-100 hover-fine:aria-expanded:opacity-100"
                 />
               }

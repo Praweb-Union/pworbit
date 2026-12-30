@@ -6,6 +6,7 @@ import { AdminShell, Badge, Note, SettingsCard, SettingsRow } from '../../../../
 import { openFile } from '../../../../components/tasks/files'
 import { AUDIT_EXPORT_PATH, auditActor } from '../../../../data/admin-api'
 import { useAuditEvents } from '../../../../hooks/admin'
+import { useTranslation } from '../../../../i18n'
 import { useOrbit } from '../../../../orbit-context'
 import { errorMessage } from '../../../../session-context'
 import { Button, Text } from '../../../../ui'
@@ -15,6 +16,7 @@ import { Button, Text } from '../../../../ui'
  * system preview, where the share button saves or sends it.
  */
 export default function AdminAuditScreen() {
+  const { t } = useTranslation()
   const { session } = useOrbit()
   const audit = useAuditEvents()
   const [exporting, setExporting] = useState(false)
@@ -30,20 +32,20 @@ export default function AdminAuditScreen() {
   return (
     <AdminShell onRefresh={() => audit.refetch()}>
       <SettingsCard
-        title="Audit log"
-        description="Sign-ins, account changes and other security events from every workspace."
-        actions={<Button label={exporting ? 'Exporting…' : 'Export CSV'} icon="download" variant="outline" disabled={exporting} onPress={exportCsv} />}
+        title={t('admin.mobile.audit.title')}
+        description={t('admin.mobile.audit.description')}
+        actions={<Button label={exporting ? t('admin.mobile.audit.exporting') : t('admin.mobile.audit.exportCsv')} icon="download" variant="outline" disabled={exporting} onPress={exportCsv} />}
         flush
       >
-        {exportError ? <View className="p-4 border-b border-border"><Note error>The export could not be opened. {exportError}</Note></View> : null}
-        {audit.isPending ? <View className="p-4"><Note loading>Loading events…</Note></View> : null}
+        {exportError ? <View className="p-4 border-b border-border"><Note error>{t('admin.mobile.audit.exportOpenFailed', { error: exportError })}</Note></View> : null}
+        {audit.isPending ? <View className="p-4"><Note loading>{t('admin.mobile.audit.loading')}</Note></View> : null}
         {audit.isError ? (
           <View className="p-4 flex-row items-center gap-2">
-            <Note error>Events could not be loaded.</Note>
-            <Button label="Retry" variant="ghost" onPress={() => void audit.refetch()} />
+            <Note error>{t('admin.mobile.audit.loadFailed')}</Note>
+            <Button label={t('admin.mobile.audit.retry')} variant="ghost" onPress={() => void audit.refetch()} />
           </View>
         ) : null}
-        {audit.data && events.length === 0 ? <View className="p-4"><Note>No events yet.</Note></View> : null}
+        {audit.data && events.length === 0 ? <View className="p-4"><Note>{t('admin.mobile.audit.noEvents')}</Note></View> : null}
         {events.map((event, index) => (
           <SettingsRow key={event.id} first={index === 0}>
             <View className="flex-1 min-w-0 gap-0.5">
@@ -51,7 +53,7 @@ export default function AdminAuditScreen() {
                 <Text numberOfLines={1} className="shrink font-mono text-[12px] text-foreground leading-[16px]">
                   {event.action}
                 </Text>
-                {event.outcome === 'failure' ? <Badge label="Failed" tone="destructive" /> : null}
+                {event.outcome === 'failure' ? <Badge label={t('admin.mobile.audit.failed')} tone="destructive" /> : null}
               </View>
               <Text numberOfLines={1} className="text-[12px] leading-[16px] text-muted-foreground">{auditActor(event)}</Text>
             </View>
@@ -60,7 +62,7 @@ export default function AdminAuditScreen() {
         ))}
         {audit.hasNextPage ? (
           <View className="p-2 items-center border-t border-border">
-            <Button label={audit.isFetchingNextPage ? 'Loading…' : 'Load older events'} variant="ghost" disabled={audit.isFetchingNextPage} onPress={() => void audit.fetchNextPage()} />
+            <Button label={audit.isFetchingNextPage ? t('admin.mobile.audit.loadingMore') : t('admin.mobile.audit.loadOlder')} variant="ghost" disabled={audit.isFetchingNextPage} onPress={() => void audit.fetchNextPage()} />
           </View>
         ) : null}
       </SettingsCard>

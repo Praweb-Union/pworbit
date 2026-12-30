@@ -9,6 +9,7 @@ import { cn } from 'cn'
 import type { MailSnippet } from '@orbit/api/generated/types.gen'
 import { isSafeLinkHref } from '@orbit/editor/links'
 import { useTheme } from '@/lib/themeContext'
+import { useTranslation } from '@/lib/i18n'
 import { ThemedBlockNoteView } from '@/features/docs/editor/ThemedBlockNoteView'
 import { TabCompletesSuggestion } from '@/features/docs/editor/TabCompletesSuggestion'
 import { mentionTriggerAllowed } from '@/features/docs/editor/mentionItems'
@@ -122,8 +123,10 @@ function insertSnippet(editor: MailEditorInstance, snippet: MailSnippet) {
   selectPlaceholder(editor, from)
 }
 
-export function MailEditor({ initialHtml, signatureHtml, snippets, onChange, onPasteFiles, resolveImage, autoFocus, editable, className, placeholder = 'Write your message… Type ; for snippets', ref }: MailEditorProps) {
+export function MailEditor({ initialHtml, signatureHtml, snippets, onChange, onPasteFiles, resolveImage, autoFocus, editable, className, placeholder, ref }: MailEditorProps) {
+  const { t } = useTranslation()
   const { theme } = useTheme()
+  const shownPlaceholder = placeholder ?? t('mail.web.editor.placeholder')
   const onFilesRef = useRef(onPasteFiles)
   const onChangeRef = useRef(onChange)
   const snippetsRef = useRef(snippets)
@@ -153,7 +156,7 @@ export function MailEditor({ initialHtml, signatureHtml, snippets, onChange, onP
     resolveFileUrl: (url: string) => resolveImage(url),
     // the production CSP blocks Tiptap's runtime <style>; index.css has the rules
     _tiptapOptions: { injectCSS: false },
-    domAttributes: { editor: { 'aria-label': 'Message' } },
+    domAttributes: { editor: { 'aria-label': t('mail.web.editor.messageLabel') } },
   }) as unknown as MailEditorInstance
 
   useEffect(() => {
@@ -231,7 +234,7 @@ export function MailEditor({ initialHtml, signatureHtml, snippets, onChange, onP
   return (
     <ThemedBlockNoteView
       editor={editor}
-      style={{ '--mail-editor-placeholder': JSON.stringify(placeholder) } as CSSProperties}
+      style={{ '--mail-editor-placeholder': JSON.stringify(shownPlaceholder) } as CSSProperties}
       editable={editable}
       theme={theme}
       data-slot="mail-editor"

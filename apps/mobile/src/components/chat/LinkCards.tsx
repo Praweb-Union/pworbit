@@ -21,6 +21,7 @@ import { useMembers, usePages, useProjects, useStatuses, useTeamspaces } from '.
 import { alpha, cssColors, useTheme } from '../../theme'
 import { Avatar, Icon, type IconName, StatusIcon, Text } from '../../ui'
 import { GithubPullCard } from '../pulls/GithubPullCard'
+import { useTranslation } from '../../i18n'
 
 const COUNT = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 })
 const POSTED = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
@@ -107,6 +108,7 @@ function PageCard({ pageId }: { pageId: string }) {
 
 /** The web's `LinkEmbed`: a post on X, a YouTube video, a bare image, or the page's title, description and image. */
 function LinkEmbed({ url }: { url: string }) {
+  const { t } = useTranslation()
   const { client, workspaceId } = useOrbit()
   // not live: read once, as on the web
   const preview = useQuery({ queryKey: keys.linkPreview(workspaceId, url), queryFn: () => linkPreview(client, workspaceId, url), staleTime: Infinity, gcTime: 30 * 60_000, retry: false }).data
@@ -115,7 +117,7 @@ function LinkEmbed({ url }: { url: string }) {
   if (preview.kind === 'youtube') return <VideoEmbed preview={preview} />
   if (preview.kind === 'image') {
     return (
-      <Pressable accessibilityRole="link" accessibilityLabel="Image" onPress={() => openUrl(preview.url)} className="w-full active:opacity-80">
+      <Pressable accessibilityRole="link" accessibilityLabel={t('chat.mobile.image')} onPress={() => openUrl(preview.url)} className="w-full active:opacity-80">
         <EmbedImage uri={preview.image_url} fit className="max-h-80 rounded-lg border border-border" />
       </Pressable>
     )
@@ -192,14 +194,15 @@ function PageEmbed({ preview }: { preview: LinkPreview }) {
 
 /** A post on X: who wrote it, what it says, its photo or video poster, and its numbers. Tapping opens the post. */
 function PostEmbed({ preview }: { preview: LinkPreview }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
-  const counts: { label: string; icon: IconName; count: number | null | undefined }[] = [
-    { label: 'replies', icon: 'messageText', count: preview.replies },
-    { label: 'reposts', icon: 'repeat', count: preview.reposts },
-    { label: 'likes', icon: 'heart', count: preview.likes },
+  const counts: { label: string; ariaLabel: string; icon: IconName; count: number | null | undefined }[] = [
+    { label: 'replies', ariaLabel: t('chat.mobile.repliesLabel'), icon: 'messageText', count: preview.replies },
+    { label: 'reposts', ariaLabel: t('chat.mobile.repostsLabel'), icon: 'repeat', count: preview.reposts },
+    { label: 'likes', ariaLabel: t('chat.mobile.likesLabel'), icon: 'heart', count: preview.likes },
   ]
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`Post by ${preview.author_name ?? preview.author_handle ?? 'X'}`} onPress={() => openUrl(preview.url)} className="gap-2 rounded-lg border border-border bg-card p-3 active:bg-muted">
+    <Pressable accessibilityRole="link" accessibilityLabel={t('chat.mobile.postBy', { author: preview.author_name ?? preview.author_handle ?? 'X' })} onPress={() => openUrl(preview.url)} className="gap-2 rounded-lg border border-border bg-card p-3 active:bg-muted">
       <View className="flex-row items-center gap-2">
         <EmbedImage uri={preview.author_avatar_url} className="size-8 rounded-full" />
         <View className="min-w-0 flex-1">
@@ -222,9 +225,9 @@ function PostEmbed({ preview }: { preview: LinkPreview }) {
         </View>
       ) : null}
       <View className="flex-row items-center gap-3">
-        {counts.map(({ label, icon, count }) =>
+        {counts.map(({ label, ariaLabel, icon, count }) =>
           count === null || count === undefined ? null : (
-            <View key={label} accessibilityLabel={`${count} ${label}`} className="flex-row items-center gap-1">
+            <View key={label} accessibilityLabel={t('chat.mobile.countLabel', { count, label: ariaLabel })} className="flex-row items-center gap-1">
               <Icon name={icon} size={14} color={colors.mutedForeground} />
               <Text className="text-[12px] text-muted-foreground">{COUNT.format(count)}</Text>
             </View>
@@ -238,8 +241,9 @@ function PostEmbed({ preview }: { preview: LinkPreview }) {
 
 /** A YouTube video: its poster with a play mark, its title and channel. Tapping opens it in YouTube. */
 function VideoEmbed({ preview }: { preview: LinkPreview }) {
+  const { t } = useTranslation()
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`Play ${preview.title ?? 'video'}`} onPress={() => openUrl(preview.url)} className="overflow-hidden rounded-lg border border-border bg-card active:bg-muted">
+    <Pressable accessibilityRole="link" accessibilityLabel={preview.title ? t('chat.mobile.playTitle', { title: preview.title }) : t('chat.mobile.playVideo')} onPress={() => openUrl(preview.url)} className="overflow-hidden rounded-lg border border-border bg-card active:bg-muted">
       <View className="w-full aspect-video bg-black">
         <EmbedImage uri={preview.image_url} className="size-full" />
         <PlayMark />

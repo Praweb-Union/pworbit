@@ -21,6 +21,7 @@ import {
 } from 'reicon-react'
 import type { LabelRecord, ProjectRecord, TaskField, TaskFieldKind, WorkspaceRecord } from '@orbit/api/generated/types.gen'
 import { hidesTaskKey } from '@orbit/api/taskProperties'
+import { i18n } from '@/lib/i18n'
 import { FIELD_KIND_ICON, storesValues } from '@/features/tasks/fieldsLib'
 import type { Cycle, Milestone, TaskPriority, TaskStatusDef } from '@/features/tasks/api/models'
 import { cycleName } from '@/features/tasks/planningLib'
@@ -57,35 +58,49 @@ export type FieldKind = 'list' | 'date' | 'text' | 'task' | 'number' | 'boolean'
 /** The Parent filter's "no parent" value. */
 export const NO_PARENT = 'none'
 
+export type PluralKey = 'statuses' | 'statusTypes' | 'assignees' | 'creators' | 'labels' | 'priorities' | 'projects' | 'tasks' | 'options' | 'dates' | 'text' | 'milestones' | 'cycles' | 'estimates' | 'values'
+
 export type FieldMeta = {
   label: string
   plural: string
+  pluralKey: PluralKey
   icon: IconComponent
   kind: FieldKind
   operators: FilterOperator[]
   defaultOperator: FilterOperator
 }
 
+const pluralWord = (key: PluralKey) => i18n.t(`tasks.views.pluralWord.${key}`)
+
+function builtinField(key: BuiltinFilterField, pluralKey: PluralKey, rest: Omit<FieldMeta, 'label' | 'plural' | 'pluralKey'>): FieldMeta {
+  return {
+    get label() { return i18n.t(`tasks.views.field.${key}.label`) },
+    get plural() { return pluralWord(pluralKey) },
+    pluralKey,
+    ...rest,
+  }
+}
+
 export type BuiltinFilterField = Exclude<FilterField, 'custom_field'>
 
 export const FIELD_META: Record<BuiltinFilterField, FieldMeta> = {
-  status: { label: 'Status', plural: 'statuses', icon: RecordCircle, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' },
-  status_category: { label: 'Status type', plural: 'status types', icon: Category, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' },
-  assignee: { label: 'Assignee', plural: 'assignees', icon: UserIcon, kind: 'list', operators: ['is', 'is_not', 'is_empty', 'is_not_empty'], defaultOperator: 'is' },
-  creator: { label: 'Creator', plural: 'creators', icon: UserEdit, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' },
-  label: { label: 'Label', plural: 'labels', icon: Tag, kind: 'list', operators: ['includes_any', 'includes_all', 'excludes', 'is_empty', 'is_not_empty'], defaultOperator: 'includes_any' },
-  priority: { label: 'Priority', plural: 'priorities', icon: Flag, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' },
-  project: { label: 'Project', plural: 'projects', icon: Folder, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' },
-  parent: { label: 'Parent', plural: 'tasks', icon: Hierarchy2, kind: 'task', operators: ['is', 'is_not'], defaultOperator: 'is' },
-  sub_issues: { label: 'Sub-issues', plural: 'options', icon: Hierarchy2, kind: 'list', operators: ['is'], defaultOperator: 'is' },
-  due_date: { label: 'Due date', plural: 'dates', icon: Calendar, kind: 'date', operators: ['before', 'after', 'between', 'is_empty', 'is_not_empty'], defaultOperator: 'before' },
-  created_at: { label: 'Created', plural: 'dates', icon: CalendarTick, kind: 'date', operators: ['before', 'after'], defaultOperator: 'after' },
-  updated_at: { label: 'Updated', plural: 'dates', icon: Clock, kind: 'date', operators: ['before', 'after'], defaultOperator: 'after' },
-  text: { label: 'Text', plural: 'text', icon: TextIcon, kind: 'text', operators: ['contains'], defaultOperator: 'contains' },
-  milestone: { label: 'Milestone', plural: 'milestones', icon: Diamonds, kind: 'list', operators: ['is', 'is_not', 'is_empty', 'is_not_empty'], defaultOperator: 'is' },
-  cycle: { label: 'Cycle', plural: 'cycles', icon: RefreshCircle, kind: 'list', operators: ['is', 'is_not', 'is_empty', 'is_not_empty'], defaultOperator: 'is' },
+  status: builtinField('status', 'statuses', { icon: RecordCircle, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' }),
+  status_category: builtinField('status_category', 'statusTypes', { icon: Category, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' }),
+  assignee: builtinField('assignee', 'assignees', { icon: UserIcon, kind: 'list', operators: ['is', 'is_not', 'is_empty', 'is_not_empty'], defaultOperator: 'is' }),
+  creator: builtinField('creator', 'creators', { icon: UserEdit, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' }),
+  label: builtinField('label', 'labels', { icon: Tag, kind: 'list', operators: ['includes_any', 'includes_all', 'excludes', 'is_empty', 'is_not_empty'], defaultOperator: 'includes_any' }),
+  priority: builtinField('priority', 'priorities', { icon: Flag, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' }),
+  project: builtinField('project', 'projects', { icon: Folder, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' }),
+  parent: builtinField('parent', 'tasks', { icon: Hierarchy2, kind: 'task', operators: ['is', 'is_not'], defaultOperator: 'is' }),
+  sub_issues: builtinField('sub_issues', 'options', { icon: Hierarchy2, kind: 'list', operators: ['is'], defaultOperator: 'is' }),
+  due_date: builtinField('due_date', 'dates', { icon: Calendar, kind: 'date', operators: ['before', 'after', 'between', 'is_empty', 'is_not_empty'], defaultOperator: 'before' }),
+  created_at: builtinField('created_at', 'dates', { icon: CalendarTick, kind: 'date', operators: ['before', 'after'], defaultOperator: 'after' }),
+  updated_at: builtinField('updated_at', 'dates', { icon: Clock, kind: 'date', operators: ['before', 'after'], defaultOperator: 'after' }),
+  text: builtinField('text', 'text', { icon: TextIcon, kind: 'text', operators: ['contains'], defaultOperator: 'contains' }),
+  milestone: builtinField('milestone', 'milestones', { icon: Diamonds, kind: 'list', operators: ['is', 'is_not', 'is_empty', 'is_not_empty'], defaultOperator: 'is' }),
+  cycle: builtinField('cycle', 'cycles', { icon: RefreshCircle, kind: 'list', operators: ['is', 'is_not', 'is_empty', 'is_not_empty'], defaultOperator: 'is' }),
   // no values: a new Estimate filter joins at once as "is empty"
-  estimate: { label: 'Estimate', plural: 'estimates', icon: Triangle, kind: 'list', operators: ['is_empty', 'is_not_empty'], defaultOperator: 'is_empty' },
+  estimate: builtinField('estimate', 'estimates', { icon: Triangle, kind: 'list', operators: ['is_empty', 'is_not_empty'], defaultOperator: 'is_empty' }),
 }
 
 export const FIELD_ORDER: BuiltinFilterField[] = ['status', 'status_category', 'assignee', 'creator', 'label', 'priority', 'project', 'milestone', 'cycle', 'estimate', 'parent', 'sub_issues', 'due_date', 'created_at', 'updated_at', 'text']
@@ -108,11 +123,20 @@ const CUSTOM_OPERATORS: Record<TaskFieldKind, { kind: FieldKind; operators: Filt
 
 export function customFieldMeta(field: Pick<TaskField, 'name' | 'kind'>): FieldMeta {
   const { kind, operators } = CUSTOM_OPERATORS[field.kind]
-  return { label: field.name, plural: kind === 'list' ? 'options' : 'values', icon: FIELD_KIND_ICON[field.kind], kind, operators, defaultOperator: operators[0] ?? 'is_empty' }
+  const pluralKey: PluralKey = kind === 'list' ? 'options' : 'values'
+  return { label: field.name, get plural() { return pluralWord(pluralKey) }, pluralKey, icon: FIELD_KIND_ICON[field.kind], kind, operators, defaultOperator: operators[0] ?? 'is_empty' }
 }
 
 /** A condition on a deleted custom field: it reads as "no value" on the server, and the chip only offers removal. */
-const MISSING_FIELD_META: FieldMeta = { label: 'Unknown field', plural: 'values', icon: Danger, kind: 'missing', operators: [], defaultOperator: 'is_empty' }
+const MISSING_FIELD_META: FieldMeta = {
+  get label() { return i18n.t('tasks.views.field.missing.label') },
+  get plural() { return pluralWord('values') },
+  pluralKey: 'values',
+  icon: Danger,
+  kind: 'missing',
+  operators: [],
+  defaultOperator: 'is_empty',
+}
 
 /** Names, icon and operators of a condition's field; a custom field's come from the gallery. */
 export function fieldMeta(target: FilterTarget, options: Pick<FilterOptions, 'taskFields'>): FieldMeta {
@@ -163,11 +187,11 @@ export const MAX_FILTER_VALUES = 100
 
 /** Chip text for the non-removable preset scope. */
 export const PRESET_LABEL: Record<TaskPreset, string> = {
-  mine: 'My tasks',
-  overdue: 'Overdue',
-  due_soon: 'Due soon',
-  current_week: 'This week',
-  my_week: 'My week',
+  get mine() { return i18n.t('tasks.views.preset.mine') },
+  get overdue() { return i18n.t('tasks.views.preset.overdue') },
+  get due_soon() { return i18n.t('tasks.views.preset.due_soon') },
+  get current_week() { return i18n.t('tasks.views.preset.current_week') },
+  get my_week() { return i18n.t('tasks.views.preset.my_week') },
 }
 
 export type Glyph =
@@ -181,9 +205,9 @@ export type ValueOption = { value: string; label: string; glyph: Glyph }
 
 /** Cycle filter values the server resolves per project, at query time. */
 const RELATIVE_CYCLES = [
-  { value: 'current', label: 'Current cycle' },
-  { value: 'next', label: 'Next cycle' },
-  { value: 'previous', label: 'Previous cycle' },
+  { value: 'current', get label() { return i18n.t('tasks.views.filter.currentCycle') } },
+  { value: 'next', get label() { return i18n.t('tasks.views.filter.nextCycle') } },
+  { value: 'previous', get label() { return i18n.t('tasks.views.filter.previousCycle') } },
 ]
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name)
@@ -214,8 +238,9 @@ export function valueOptions(target: FilterTarget, options: FilterOptions): Valu
     case 'assignee':
     case 'creator': {
       const me = options.members.find((person) => person.id === options.currentUserId)
+      const meLabel = i18n.t('tasks.views.filter.me')
       return [
-        { value: 'me', label: 'Me', glyph: { kind: 'member', member: me, name: me?.name ?? 'Me' } },
+        { value: 'me', label: meLabel, glyph: { kind: 'member', member: me, name: me?.name ?? meLabel } },
         ...options.members
           .filter((person) => person.id !== options.currentUserId)
           .map((person): ValueOption => ({ value: person.id, label: person.name, glyph: { kind: 'member', member: person, name: person.name } })),
@@ -237,8 +262,8 @@ export function valueOptions(target: FilterTarget, options: FilterOptions): Valu
       ]
     case 'sub_issues':
       return [
-        { value: 'has', label: 'Has sub-issues', glyph: { kind: 'icon', icon: Hierarchy2 } },
-        { value: 'none', label: 'No sub-issues', glyph: { kind: 'icon', icon: TaskSquare } },
+        { value: 'has', label: i18n.t('tasks.views.filter.hasSubIssues'), glyph: { kind: 'icon', icon: Hierarchy2 } },
+        { value: 'none', label: i18n.t('tasks.views.filter.noSubIssues'), glyph: { kind: 'icon', icon: TaskSquare } },
       ]
     case 'custom_field':
       // in the field's own order, as rows and the task sidebar list them
@@ -295,7 +320,9 @@ export function unlistedOptions(condition: Condition, options: FilterOptions): V
 
 /** A list value that no longer exists: "Unknown label", or a custom field's "Removed option". */
 function unknownValueLabel(condition: Condition, meta: FieldMeta): string {
-  return condition.field === 'custom_field' ? 'Removed option' : `Unknown ${meta.label.toLowerCase()}`
+  return condition.field === 'custom_field'
+    ? i18n.t('tasks.views.filter.removedOption')
+    : i18n.t('tasks.views.filter.unknownValue', { field: meta.label.toLowerCase() })
 }
 
 export function isFilterNumber(value: unknown): value is number {
@@ -313,19 +340,21 @@ export function isDateValue(value: unknown): value is DateValue {
   return typeof candidate.absolute === 'string' || candidate.relative === 'today' || candidate.relative === 'start_of_week' || candidate.relative === 'end_of_week'
 }
 
-const RELATIVE_LABEL = { today: 'Today', start_of_week: 'Start of week', end_of_week: 'End of week' } as const
+const RELATIVE_KEYS = { today: 'tasks.views.date.today', start_of_week: 'tasks.views.date.startOfWeek', end_of_week: 'tasks.views.date.endOfWeek' } as const
 
 export function dateValueLabel(value: DateValue): string {
   if ('absolute' in value) return format(parseISO(value.absolute), 'MMM d, yyyy')
   const offset = value.offset_days ?? 0
   if (value.relative === 'today') {
-    if (offset === 0) return 'Today'
-    if (offset === 1) return 'Tomorrow'
-    if (offset === -1) return 'Yesterday'
-    return offset > 0 ? `In ${offset} days` : `${-offset} days ago`
+    if (offset === 0) return i18n.t('tasks.views.date.today')
+    if (offset === 1) return i18n.t('tasks.views.date.tomorrow')
+    if (offset === -1) return i18n.t('tasks.views.date.yesterday')
+    return offset > 0
+      ? i18n.t('tasks.views.date.inDays', { count: offset })
+      : i18n.t('tasks.views.date.daysAgo', { count: -offset })
   }
-  const base = RELATIVE_LABEL[value.relative]
-  return offset === 0 ? base : `${base} ${offset > 0 ? '+' : '-'} ${Math.abs(offset)} days`
+  const base = i18n.t(RELATIVE_KEYS[value.relative])
+  return offset === 0 ? base : i18n.t('tasks.views.date.baseWithOffset', { base, sign: offset > 0 ? '+' : '-', count: Math.abs(offset) })
 }
 
 export function operatorNeedsValue(operator: FilterOperator): boolean {
@@ -335,40 +364,40 @@ export function operatorNeedsValue(operator: FilterOperator): boolean {
 export function operatorLabel(operator: FilterOperator, count: number): string {
   switch (operator) {
     case 'is':
-      return count > 1 ? 'is any of' : 'is'
+      return i18n.t(count > 1 ? 'tasks.views.operator.isAnyOf' : 'tasks.views.operator.is')
     case 'is_not':
-      return count > 1 ? 'is none of' : 'is not'
+      return i18n.t(count > 1 ? 'tasks.views.operator.isNoneOf' : 'tasks.views.operator.isNot')
     case 'is_empty':
-      return 'is empty'
+      return i18n.t('tasks.views.operator.isEmpty')
     case 'is_not_empty':
-      return 'is not empty'
+      return i18n.t('tasks.views.operator.isNotEmpty')
     case 'includes_any':
-      return count > 1 ? 'includes any of' : 'includes'
+      return i18n.t(count > 1 ? 'tasks.views.operator.includesAnyOf' : 'tasks.views.operator.includes')
     case 'includes_all':
-      return 'includes all of'
+      return i18n.t('tasks.views.operator.includesAllOf')
     case 'excludes':
-      return 'excludes'
+      return i18n.t('tasks.views.operator.excludes')
     case 'before':
-      return 'before'
+      return i18n.t('tasks.views.operator.before')
     case 'after':
-      return 'after'
+      return i18n.t('tasks.views.operator.after')
     case 'between':
-      return 'between'
+      return i18n.t('tasks.views.operator.between')
     case 'contains':
-      return 'contains'
+      return i18n.t('tasks.views.operator.contains')
     case 'less_than':
-      return 'is less than'
+      return i18n.t('tasks.views.operator.lessThan')
     case 'greater_than':
-      return 'is greater than'
+      return i18n.t('tasks.views.operator.greaterThan')
   }
 }
 
 /** Chip and picker text for one Parent value. A task not loaded yet reads as its short id. */
 export function taskValueLabel(value: string, options: FilterOptions): string {
-  if (value === NO_PARENT) return 'No parent'
+  if (value === NO_PARENT) return i18n.t('tasks.views.filter.noParent')
   const ref = options.taskRefs?.[value]
-  if (ref === null) return 'Deleted task'
-  return ref ? `${ref.identifier} ${ref.title || 'Untitled'}` : `TASK-${value.slice(-4).toUpperCase()}`
+  if (ref === null) return i18n.t('tasks.views.filter.deletedTask')
+  return ref ? `${ref.identifier} ${ref.title || i18n.t('tasks.views.untitled')}` : `TASK-${value.slice(-4).toUpperCase()}`
 }
 
 /** Chip value text: up to two names, then a count ("3 labels"). Empty for is_empty / is_not_empty. */
@@ -376,13 +405,19 @@ export function valueSummary(condition: Condition, options: FilterOptions): stri
   if (!operatorNeedsValue(condition.operator)) return ''
   const meta = fieldMeta(condition, options)
   if (meta.kind === 'missing') return ''
-  if (meta.kind === 'boolean') return condition.value === true ? 'Checked' : condition.value === false ? 'Not checked' : ''
+  if (meta.kind === 'boolean') {
+    return condition.value === true
+      ? i18n.t('tasks.views.value.checked')
+      : condition.value === false
+        ? i18n.t('tasks.views.value.notChecked')
+        : ''
+  }
   if (meta.kind === 'number') {
     if (condition.operator !== 'between') return isFilterNumber(condition.value) ? numberLabel(condition.value) : ''
     const range = Array.isArray(condition.value) ? condition.value : []
     return range.length === 2 && isFilterNumber(range[0]) && isFilterNumber(range[1]) ? `${numberLabel(range[0])} – ${numberLabel(range[1])}` : ''
   }
-  if (meta.kind === 'text') return typeof condition.value === 'string' && condition.value ? `“${condition.value}”` : ''
+  if (meta.kind === 'text') return typeof condition.value === 'string' && condition.value ? i18n.t('tasks.views.filter.quotedValue', { value: condition.value }) : ''
   if (meta.kind === 'date') {
     if (condition.operator === 'between') {
       const range = Array.isArray(condition.value) ? condition.value : []
@@ -392,10 +427,10 @@ export function valueSummary(condition: Condition, options: FilterOptions): stri
   }
   if (meta.kind === 'task') {
     const values = listValue(condition)
-    return values.length > 2 ? `${values.length} tasks` : values.map((value) => taskValueLabel(value, options)).join(', ')
+    return values.length > 2 ? i18n.t('tasks.views.plurals.tasks', { count: values.length }) : values.map((value) => taskValueLabel(value, options)).join(', ')
   }
   const values = chosenValues(condition, options)
-  if (values.length > 2) return `${values.length} ${meta.plural}`
+  if (values.length > 2) return i18n.t(`tasks.views.plurals.${meta.pluralKey}`, { count: values.length })
   const known = new Map(selectedOptions(condition, options).map((option) => [option.value, option.label]))
   return values.map((value) => known.get(value) ?? unknownValueLabel(condition, meta)).join(', ')
 }

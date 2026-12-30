@@ -1,5 +1,6 @@
 import type { Conversation, NotifyLevel } from '@/features/chat/api/types'
 import type { RowBadge, SidebarSection } from '@/features/chat/lib/sidebar'
+import { i18n } from '@/lib/i18n'
 
 /** Direct messages shown before "Show more". */
 export const DM_LIMIT = 10
@@ -57,12 +58,12 @@ export function visibleRows(
 export function rowLabel(title: string, badge: RowBadge, notify: NotifyLevel | undefined, draft = false): string {
   const parts = [title]
   if (badge.count > 0) {
-    const noun = notify === 'all' ? 'message' : 'mention'
-    parts.push(`${badge.count} unread ${noun}${badge.count === 1 ? '' : 's'}`)
+    const key = notify === 'all' ? 'chat.sidebar.rowLabel.unreadMessages' : 'chat.sidebar.rowLabel.unreadMentions'
+    parts.push(i18n.t(key, { count: badge.count }))
   } else if (badge.bold) {
-    parts.push('unread')
+    parts.push(i18n.t('chat.sidebar.rowLabel.unread'))
   }
-  if (notify === 'muted') parts.push('muted')
-  if (draft) parts.push('draft')
+  if (notify === 'muted') parts.push(i18n.t('chat.sidebar.rowLabel.muted'))
+  if (draft) parts.push(i18n.t('chat.sidebar.rowLabel.draft'))
   return parts.join(', ')
 }

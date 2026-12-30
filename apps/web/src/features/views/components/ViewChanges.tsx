@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/common/Tip'
 import type { ViewStateController } from '../useViewState'
 import { ConflictDialog } from './ConflictDialog'
+import { useTranslation } from '@/lib/i18n'
 
 export interface ViewChangesProps {
   controller: ViewStateController
@@ -19,6 +20,7 @@ export interface ViewChangesProps {
  * Mounted only while the view is dirty. Cmd/Ctrl+S updates the view (or, for non-editors, saves it as new).
  */
 export function ViewChanges({ controller, onSaveAsNew }: ViewChangesProps) {
+  const { t } = useTranslation()
   const [saving, setSaving] = useState(false)
   // read by the shortcut: a second Cmd/Ctrl+S before the re-render must still see the save in flight
   const savingRef = useRef(false)
@@ -34,7 +36,7 @@ export function ViewChanges({ controller, onSaveAsNew }: ViewChangesProps) {
       // a 409 resolves and sets `controller.conflict`, which opens the conflict dialog with the edits kept
       await controller.save(overwrite ? { overwrite: true } : undefined)
     } catch (error) {
-      toast.error(error instanceof ApiProblem ? error.detail : "Orbit couldn't update the view. Try again.")
+      toast.error(error instanceof ApiProblem ? error.detail : t('tasks.views.changes.updateFailed'))
     } finally {
       savingRef.current = false
       setSaving(false)
@@ -50,25 +52,25 @@ export function ViewChanges({ controller, onSaveAsNew }: ViewChangesProps) {
   const keyShortcuts = useShortcutLabel('view.save')
 
   return (
-    <div role="group" aria-label="Unsaved view changes" className="flex shrink-0 animate-view-bar-enter items-center gap-1.5">
-      <Tip label="Go back to the saved view">
+    <div role="group" aria-label={t('tasks.views.changes.unsaved')} className="flex shrink-0 animate-view-bar-enter items-center gap-1.5">
+      <Tip label={t('tasks.views.changes.goBack')}>
         <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => controller.discard()}>
-          Reset
+          {t('tasks.views.changes.reset')}
         </Button>
       </Tip>
       {canEdit ? (
         <>
           <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => onSaveAsNew()}>
-            Save as new view
+            {t('tasks.views.changes.saveAsNew')}
           </Button>
           <Button type="button" variant="outline" size="sm" disabled={saving} aria-keyshortcuts={keyShortcuts} onClick={() => void save()}>
-            Update view
+            {t('tasks.views.changes.update')}
           </Button>
         </>
       ) : (
         <Button type="button" variant="outline" size="sm" aria-keyshortcuts={keyShortcuts} onClick={() => onSaveAsNew()}>
           <Bookmark className="size-3.5" />
-          Save as new view
+          {t('tasks.views.changes.saveAsNew')}
         </Button>
       )}
       <ConflictDialog

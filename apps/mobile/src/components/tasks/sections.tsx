@@ -9,6 +9,7 @@ import type { TaskRelationRecord } from '../../data/task-api'
 import { defaultStatusOf, groupRelations, identifier, isClosed, refIdentifier } from '../../data/tasks'
 import { useProjects } from '../../queries'
 import { useTheme } from '../../theme'
+import { useTranslation } from '../../i18n'
 import { Button, Icon, IconButton, StatusIcon, Text } from '../../ui'
 
 const openTask = (taskId: string) => router.push(`/tasks/${taskId}`)
@@ -26,6 +27,7 @@ function SectionTitle({ title, count, children }: { title: string; count: ReactN
 
 /** One task line: status, identifier and title; a tap opens the task. */
 function TaskLine({ status, taskId, id, title, label, trailing }: { status: StatusRecord | undefined; taskId: string; id: string; title: string; label?: string; trailing?: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <View className="min-h-9 flex-row items-center gap-2">
       {label !== undefined ? (
@@ -37,7 +39,7 @@ function TaskLine({ status, taskId, id, title, label, trailing }: { status: Stat
         <StatusIcon status={status} size={14} />
         <Text className="text-[12px] text-muted-foreground">{id}</Text>
         <Text numberOfLines={1} className="text-[13px] flex-1">
-          {title || 'Untitled'}
+          {title || t('tasks.mobile.untitled')}
         </Text>
       </Pressable>
       {trailing}
@@ -47,19 +49,20 @@ function TaskLine({ status, taskId, id, title, label, trailing }: { status: Stat
 
 /** The web's strip above the title while the task is a duplicate: the canonical task (opens it) and Unmark. */
 export function DuplicateBanner({ task, status, pending, onUnmark }: { task: TaskRecord; status: StatusRecord | undefined; pending: boolean; onUnmark: () => void }) {
+  const { t } = useTranslation()
   const target = task.duplicate_of
   if (!target) return null
   return (
-    <View accessibilityLabel={`Duplicate of ${refIdentifier(target)}`} className="min-h-10 flex-row items-center gap-2 pb-2 mb-1.5 border-b border-border">
+    <View accessibilityLabel={t('tasks.mobile.duplicateOfA11y', { id: refIdentifier(target) })} className="min-h-10 flex-row items-center gap-2 pb-2 mb-1.5 border-b border-border">
       <StatusIcon status={status} size={14} />
-      <Text className="text-[13px] text-muted-foreground">Duplicate of</Text>
+      <Text className="text-[13px] text-muted-foreground">{t('tasks.mobile.duplicateOf')}</Text>
       <Pressable accessibilityRole="link" onPress={() => openTask(target.id)} className="flex-1 flex-row gap-1.5 min-w-0">
         <Text className="text-[13px] shrink-0 text-muted-foreground">{refIdentifier(target)}</Text>
         <Text numberOfLines={1} className="font-noto-medium text-[13px] shrink">
-          {target.title || 'Untitled'}
+          {target.title || t('tasks.mobile.untitled')}
         </Text>
       </Pressable>
-      <Button label="Unmark" variant="ghost" size="xs" disabled={pending} onPress={onUnmark} />
+      <Button label={t('tasks.mobile.unmark')} variant="ghost" size="xs" disabled={pending} onPress={onUnmark} />
     </View>
   )
 }
@@ -91,6 +94,7 @@ export function SubIssuesSection({
   onCloseComposer: () => void
   projectId: string
 }) {
+  const { t } = useTranslation()
   const { colors, scheme } = useTheme()
   const projects = useProjects()
   const [title, setTitle] = useState('')
@@ -106,7 +110,7 @@ export function SubIssuesSection({
   return (
     <View className="border-t border-border pt-3">
       <SectionTitle
-        title="Sub-issues"
+        title={t('tasks.mobile.subIssues')}
         count={
           <View className="h-5.5 flex-row items-center gap-1 px-[7px] rounded-full border border-border">
             <Icon name="circle" size={12} color={colors.mutedForeground} />
@@ -114,8 +118,8 @@ export function SubIssuesSection({
           </View>
         }
       >
-        <Button label="Add existing" variant="ghost" size="xs" muted onPress={onAddExisting} />
-        <IconButton icon="plus" label="Add sub-issue" size={24} iconSize={14} color={colors.mutedForeground} onPress={onCompose} />
+        <Button label={t('tasks.mobile.addExisting')} variant="ghost" size="xs" muted onPress={onAddExisting} />
+        <IconButton icon="plus" label={t('tasks.mobile.addSubIssue')} size={24} iconSize={14} color={colors.mutedForeground} onPress={onCompose} />
       </SectionTitle>
       {tasks.map((task) => (
         <TaskLine key={task.id} taskId={task.id} status={statusOf(task.status_id)} id={identifier(task, projects.data ?? [])} title={task.title} />
@@ -130,24 +134,25 @@ export function SubIssuesSection({
             onSubmitEditing={submit}
             submitBehavior="submit"
             returnKeyType="done"
-            placeholder="Sub-issue title"
-            accessibilityLabel="Sub-issue title"
+            placeholder={t('tasks.mobile.subIssueTitle')}
+            accessibilityLabel={t('tasks.mobile.subIssueTitle')}
             placeholderTextColor={colors.mutedForeground}
             selectionColor={colors.primary}
             keyboardAppearance={scheme}
             className="flex-1 font-noto text-[16px] leading-[22px] py-1.5 text-foreground"
           />
-          {creating ? <Text className="text-[12px] text-muted-foreground">Creating…</Text> : null}
-          <IconButton icon="close" label="Close the composer" size={24} iconSize={14} color={colors.mutedForeground} onPress={onCloseComposer} />
+          {creating ? <Text className="text-[12px] text-muted-foreground">{t('tasks.mobile.creating')}</Text> : null}
+          <IconButton icon="close" label={t('tasks.mobile.closeComposer')} size={24} iconSize={14} color={colors.mutedForeground} onPress={onCloseComposer} />
         </View>
       ) : null}
-      {failed ? <Text className="text-[12px] text-destructive mt-1">Couldn’t create the sub-issue.</Text> : null}
+      {failed ? <Text className="text-[12px] text-destructive mt-1">{t('tasks.mobile.subIssueCreateFailed')}</Text> : null}
     </View>
   )
 }
 
 /** Relations in the web's groups (Blocked by, Blocks, Related …), each with a remove button. */
 export function RelationsSection({ relations, statuses, removingId, onRemove }: { relations: readonly TaskRelationRecord[]; statuses: readonly StatusRecord[]; removingId: string | undefined; onRemove: (relationId: string) => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const projects = useProjects()
   const groups = groupRelations(relations)
@@ -155,7 +160,7 @@ export function RelationsSection({ relations, statuses, removingId, onRemove }: 
   const count = groups.reduce((total, group) => total + group.relations.length, 0)
   return (
     <View className="border-t border-border pt-3">
-      <SectionTitle title="Relations" count={count} />
+      <SectionTitle title={t('tasks.mobile.relations')} count={count} />
       {groups.map((group) =>
         group.relations.map((relation, index) => {
           const id = identifier(relation.task, projects.data ?? [])
@@ -167,7 +172,7 @@ export function RelationsSection({ relations, statuses, removingId, onRemove }: 
               status={statuses.find((status) => status.id === relation.task.status_id)}
               id={id}
               title={relation.task.title}
-              trailing={<IconButton icon="close" label={`Remove relation to ${id}`} size={24} iconSize={12} color={colors.mutedForeground} disabled={removingId === relation.id} onPress={() => onRemove(relation.id)} />}
+              trailing={<IconButton icon="close" label={t('tasks.mobile.removeRelationTo', { id })} size={24} iconSize={12} color={colors.mutedForeground} disabled={removingId === relation.id} onPress={() => onRemove(relation.id)} />}
             />
           )
         }),

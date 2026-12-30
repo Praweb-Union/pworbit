@@ -3,6 +3,7 @@ import { apiClient } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { createApiToken, listApiTokens, revokeApiToken } from '@orbit/api/generated/sdk.gen'
 import type { ApiTokenScope } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 
 export function useApiTokens(workspaceId: string, enabled = true) {
   return useQuery({
@@ -10,7 +11,7 @@ export function useApiTokens(workspaceId: string, enabled = true) {
     enabled,
     queryFn: async () => {
       const { data } = await listApiTokens({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })
-      if (!data) throw new Error('API token response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.apiTokens.emptyResponse'))
       return data
     },
   })
@@ -21,7 +22,7 @@ export function useCreateApiToken(workspaceId: string) {
   return useMutation({
     mutationFn: async ({ name, projectIds, allProjects, scopes, serviceAccount, expiresInDays }: { name: string; projectIds: string[]; allProjects: boolean; scopes: ApiTokenScope[]; serviceAccount: boolean; expiresInDays: number | null }) => {
       const { data } = await createApiToken({ client: apiClient, path: { workspace_id: workspaceId }, body: { name, project_ids: projectIds, all_projects: allProjects, scopes, service_account: serviceAccount, expires_in_days: expiresInDays }, throwOnError: true })
-      if (!data) throw new Error('API token response was empty.')
+      if (!data) throw new Error(i18n.t('settings.webCore.apiTokens.emptyResponse'))
       return data
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.apiTokens(workspaceId) }),

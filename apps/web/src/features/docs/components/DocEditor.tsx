@@ -55,13 +55,14 @@ import { PageAutosaver, type AutosaveState, type PagePatch } from '@/features/do
 import { revealCollabCursor } from '@/features/docs/collab/cursor'
 import { useCollaborators } from '@/features/docs/collab/presence'
 import { PresenceAvatars } from '@/features/docs/collab/PresenceAvatars'
-import { collabProblemAction, collabStatusLabel, type CollabProblem, type CollabSession, type CollabState } from '@orbit/editor/collab/session'
+import { collabProblemAction, type CollabProblem, type CollabSession, type CollabState } from '@orbit/editor/collab/session'
 import { useCollabSession } from '@/features/docs/collab/useCollabSession'
 import { useDocPageActions } from '@/features/docs/pageActions'
 import { downloadPageMarkdown, printPage } from '@/features/docs/pageExport'
 import { PRIVATE_SPACE, ancestorsOf, pageTitle, removeSubtree, spaceKey, spaceLabel, teamspaceSpace, type SpaceKey } from '@/features/docs/pageTree'
 import type { MoveDestination } from '@/features/docs/useMovePageTo'
 import { dayLabel, timeOfDay } from '@/lib/format'
+import { useTranslation } from '@/lib/i18n'
 import { threadCounts, usePageThreads } from '@/features/docs/comments/api'
 import { CommentsPanel, type CommentsFilter } from '@/features/docs/comments/CommentsPanel'
 import { mentionableMembers } from '@/features/docs/comments/mentionable'
@@ -158,6 +159,7 @@ const STATUS_DOT: Record<CollabState['status'], string> = {
 type SyncNotice = 'too-large' | 'protocol' | 'reconnect-failed' | null
 
 export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash, onRequestMove, onGone, controlRef, peek }: DocEditorProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const createPage = useCreatePage(workspaceId)
@@ -242,7 +244,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   // Only the local awareness entry: the server stamps every peer's name and color (unique on the page) from their
   // session, so the color here is a placeholder. The id hides the user's own other tabs from the block markers.
   const collabUser = useMemo(
-    () => ({ id: me.data?.id, name: me.data?.display_name ?? 'Me', color: '#737373' }),
+    () => ({ id: me.data?.id, name: me.data?.display_name ?? t('docs.editor.me'), color: '#737373' }),
     [me.data?.display_name, me.data?.id],
   )
   /** Bumped after a 4409 reset (or "Reload page" on a sync error): drops the local document and reconnects. */
@@ -332,8 +334,8 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     saver.dispose()
     // Our own "Move to trash" already navigates and toasts.
     if (expectGone.current > 0) return
-    const name = titleRef.current.trim() || 'Untitled'
-    toast.info(problem === 'gone' ? `“${name}” was moved to the trash.` : `You no longer have access to “${name}”.`)
+    const name = titleRef.current.trim() || t('docs.common.untitled')
+    toast.info(problem === 'gone' ? t('docs.editor.goneTrash', { name }) : t('docs.editor.noAccess', { name }))
     // Drop it from the tree now so /docs does not land on it again; the refetch brings the real state.
     queryClient.setQueryData(queryKeys.pages.tree(workspaceId), (tree: PageSummary[] | undefined) => tree && removeSubtree(tree, pageId))
     void queryClient.invalidateQueries({ queryKey: queryKeys.pages.tree(workspaceId) })
@@ -376,7 +378,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         void reopen()
         break
       case 'rate-limited':
-        toast.warning('Too many changes at once. Syncing again in a few seconds.', { id: `collab-rate-${pageId}` })
+        toast.warning(t('docs.editor.rateLimited'), { id: `collab-rate-${pageId}` })
         break
       case 'notice':
         setNotice(problem === 'too-large' ? 'too-large' : 'protocol')
@@ -440,9 +442,9 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       // Nothing shows this editor's status after unmount, so report a failed final save here.
       void saver.flush().then(() => {
         if (!saver.hasUnsavedChanges()) return
-        const name = titleRef.current.trim() || 'Untitled'
-        toast.error(`Your last edits to “${name}” were not saved.`, {
-          action: { label: 'Open', onClick: () => navigateRef.current(`/docs/${pageId}`) },
+        const name = titleRef.current.trim() || t('docs.common.untitled')
+        toast.error(t('docs.editor.lastEditsNotSaved', { name }), {
+          action: { label: t('docs.editor.open'), onClick: () => navigateRef.current(`/docs/${pageId}`) },
         })
       })
     }
@@ -508,8 +510,8 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     setPageLock.mutate(
       { pageId, locked: next },
       {
-        onSuccess: () => toast.success(next ? 'Page locked. Nobody can edit it until it is unlocked.' : 'Page unlocked.'),
-        onError: () => toast.error(next ? 'Could not lock the page.' : 'Could not unlock the page.'),
+        onSuccess: () => toast.success(next ? t('docs.editor.pageLocked') : t('docs.editor.pageUnlocked')),
+        onError: () => toast.error(next ? t('docs.editor.lockFailed') : t('docs.editor.unlockFailed')),
       },
     )
   }
@@ -521,7 +523,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       reconcilePage(queryClient, workspaceId, fresh)
       applyServerPage(fresh)
     } catch {
-      toast.error('Could not load the latest version of this page.')
+      toast.error(t('docs.editor.loadLatestFailed'))
     }
   }
 
@@ -538,7 +540,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   const restoreFromHistory = async (version: PageVersionSummary): Promise<boolean> => {
     await saver.flush()
     if (saver.hasUnsavedChanges() || saver.state.status === 'conflict' || saver.state.status === 'error') {
-      toast.error('Your latest edits are not saved yet. Resolve that before restoring a version.')
+      toast.error(t('docs.editor.unsavedBeforeRestore'))
       return false
     }
     try {
@@ -547,14 +549,14 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       saver.discard(restored.version)
       applyServerPage(restored)
       setHistoryOpen(false)
-      toast.success(`Restored the version from ${dayLabel(version.created_at).toLowerCase()}, ${timeOfDay(version.created_at)}.`)
+      toast.success(t('docs.editor.restoredVersion', { when: `${dayLabel(version.created_at).toLowerCase()}, ${timeOfDay(version.created_at)}` }))
       return true
     } catch (error) {
       if (isPageVersionConflict(error)) {
-        toast.error('This page changed in the meantime. Try again.')
+        toast.error(t('docs.editor.changedMeanwhile'))
         void queryClient.invalidateQueries({ queryKey: queryKeys.pages.detail(workspaceId, pageId) })
       } else {
-        toast.error('Could not restore this version.')
+        toast.error(t('docs.editor.restoreFailed'))
       }
       return false
     }
@@ -584,7 +586,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         const created = await createSubpage(kind === 'database' ? { parent_id: pageId, kind } : { parent_id: pageId })
         return created.id
       } catch (error) {
-        if (!isPaymentRequired(error)) toast.error(kind === 'database' ? 'Could not create the database. Try again.' : 'Could not create the sub-page. Try again.')
+        if (!isPaymentRequired(error)) toast.error(kind === 'database' ? t('docs.editor.couldNotCreateDatabase') : t('docs.editor.couldNotCreateSubpage'))
         throw error
       }
     },
@@ -609,7 +611,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   /** "Import": a Word, Markdown, HTML or text file becomes blocks of this page; its pictures become page files. */
   const importFile = async (file: File) => {
     if (!editorRef.current) {
-      toast.error('The page is still loading. Try again in a moment.')
+      toast.error(t('docs.editor.pageStillLoading'))
       return
     }
     setImporting(true)
@@ -618,13 +620,13 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       // A sync reset during the read can unmount the editor: then nothing was inserted, so keep the title too.
       const editor = editorRef.current
       if (!editor) {
-        toast.error('The page reloaded during the import. Import the file again.')
+        toast.error(t('docs.editor.reloadedDuringImport'))
         return
       }
       editor.importDocument(imported)
       if (!titleRef.current.trim()) changeTitle(file.name.replace(/\.[^.]+$/, ''))
     } catch (error) {
-      toast.error(error instanceof ImportError ? error.message : 'Could not import the file. Try again.')
+      toast.error(error instanceof ImportError ? error.message : t('docs.editor.importFailed'))
     } finally {
       setImporting(false)
     }
@@ -665,7 +667,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           const linked = await createLink(workspaceId, databaseId, { host_page_id: pageId })
           return { databaseId, linkId: linked.link.id }
         } catch (error) {
-          if (!isPaymentRequired(error)) toast.error('Could not link the database. Try again.')
+          if (!isPaymentRequired(error)) toast.error(t('docs.editor.linkDatabaseFailed'))
           return null
         }
       }),
@@ -678,13 +680,13 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   /** Deleting an inline database block keeps the database (spec 3.5); the toast offers to trash it too. */
   const onDatabaseBlockRemoved = useCallback(
     (databaseId: string) => {
-      toast('The database is still in the page tree', {
+      toast(t('docs.editor.databaseStillInTree'), {
         action: {
-          label: 'Move to trash',
+          label: t('docs.common.moveToTrash'),
           onClick: () =>
             void fetchPage(apiClient, workspaceId, databaseId).then(
               (database) => trashPage({ pageId: databaseId, version: database.version }),
-              () => toast.error('Could not move the database to the trash.'),
+              () => toast.error(t('docs.editor.trashDatabaseFailed')),
             ),
         },
       })
@@ -707,30 +709,39 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   const status = saveState.status
   const syncStatus = lost ? 'lost' : isDatabase ? 'live' : collab.state.status
   // Content sync is the headline; failed or conflicting title/icon/cover saves take over the label.
+  const collabStatus = syncStatus === 'live'
+    ? t('docs.editor.status.live')
+    : syncStatus === 'offline'
+      ? t('docs.editor.status.offline')
+      : syncStatus === 'lost'
+        ? t('docs.editor.status.lost')
+        : syncStatus === 'error'
+          ? t('docs.editor.status.error')
+          : t('docs.editor.status.connecting')
   const statusLabel =
     status === 'error'
-      ? 'Save failed'
+      ? t('docs.editor.saveFailed')
       : status === 'conflict'
-        ? 'Conflict'
+        ? t('docs.editor.conflict')
         : syncStatus === 'live' && status === 'saving'
-          ? 'Saving…'
-          : collabStatusLabel({ ...collab.state, status: syncStatus })
+          ? t('docs.editor.saving')
+          : collabStatus
   // A healthy sync needs no label. "Live" only repeated the edit time next to it.
-  const showStatus = statusLabel !== 'Live'
+  const showStatus = statusLabel !== t('docs.editor.status.live')
   const statusTitle =
     syncStatus === 'offline'
-      ? 'Your edits are kept in this tab and sync when the connection is back.'
+      ? t('docs.editor.offlineTitle')
       : undefined
-  const displayTitle = title.trim() ? title : 'Untitled'
-  const editedBy = lastEdited.edit.userId === selfId ? 'you' : lastEdited.edit.name.trim() || 'someone'
+  const displayTitle = title.trim() ? title : t('docs.common.untitled')
+  const editedBy = lastEdited.edit.userId === selfId ? t('docs.lastEdited.you') : lastEdited.edit.name.trim() || t('docs.lastEdited.someone')
   const editedAt = new Date(lastEdited.edit.at).toISOString()
   const favorite = isFavorite(favoritesQuery.data, pageId)
   const setFavorite = (next: boolean) =>
     toggleFavorite.mutate(
       { pageId, favorite: next, page: { title, icon, kind: page.kind, database_id: page.database_id } },
-      { onError: () => toast.error(next ? 'Could not add the page to favorites.' : 'Could not remove the page from favorites.') },
+      { onError: () => toast.error(next ? t('docs.tree.addFavoriteFailed') : t('docs.tree.removeFavoriteFailed')) },
     )
-  const favoriteLabel = favorite ? 'Remove from favorites' : 'Add to favorites'
+  const favoriteLabel = favorite ? t('docs.tree.removeFromFavorites') : t('docs.tree.addToFavorites')
   const mentions = {
     members: membersQuery.data ?? null,
     candidates: pageMentionCandidates(membersQuery.data ?? [], byId.get(pageId) ?? page, selfId),
@@ -757,10 +768,10 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground" data-lock-badge="">
           <span className="flex min-w-0 items-center gap-1.5 rounded-full bg-muted px-2 py-0.5">
             <Lock className="size-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{page.locked_by ? `Locked by ${page.locked_by.id === selfId ? 'you' : page.locked_by.display_name}` : 'Locked'}</span>
+            <span className="truncate">{page.locked_by ? t('docs.editor.lockedBy', { who: page.locked_by.id === selfId ? t('docs.lastEdited.you') : page.locked_by.display_name }) : t('docs.editor.locked')}</span>
           </span>
           <Button type="button" variant="ghost" size="xs" disabled={setPageLock.isPending} onClick={() => toggleLock(false)}>
-            Unlock
+            {t('docs.editor.unlock')}
           </Button>
         </div>
       ) : null}
@@ -774,7 +785,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   variant="ghost"
                   className="h-auto cursor-pointer rounded-xl border-0 p-0.5 text-[3.75rem] leading-none font-normal drop-shadow-[0_1px_2px_rgb(0_0_0/0.3)] hover:bg-foreground/[0.02] disabled:opacity-100 dark:hover:bg-foreground/[0.02]"
                   disabled={readOnly}
-                  aria-label="Change icon"
+                  aria-label={t('docs.editor.changeIcon')}
                 />
               }
             >
@@ -802,7 +813,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               <PopoverTrigger
                 render={<Button type="button" variant="ghost" size="sm" className="text-muted-foreground/70 hover:text-foreground" />}
               >
-                😀 Add icon
+                {t('docs.editor.addIcon')}
               </PopoverTrigger>
               <PopoverContent align="start" className="w-auto gap-0 p-0">
                 <EmojiPicker
@@ -822,7 +833,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               className="text-muted-foreground/70 hover:text-foreground"
               onClick={() => setCoverPanelOpen((open) => !open)}
             >
-              🖼️ Add cover
+              {t('docs.editor.addCover')}
             </Button>
           ) : null}
         </div>
@@ -844,8 +855,8 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         readOnly={readOnly}
         autoFocus={peek?.focusTitle}
         maxLength={500}
-        placeholder="Untitled"
-        aria-label="Page title"
+        placeholder={t('docs.common.untitled')}
+        aria-label={t('docs.editor.pageTitle')}
         dir="auto"
         onChange={(e) => changeTitle(e.target.value)}
         onBlur={() => void saver.flush()}
@@ -872,12 +883,12 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 variant="ghost"
                 size="icon-sm"
                 className="hidden text-muted-foreground/70 max-[899px]:inline-flex"
-                aria-label="Back to docs"
+                aria-label={t('docs.common.backToDocs')}
                 onClick={() => navigate('/docs')}
               >
                 <ArrowLeft className="size-4" />
               </Button>
-              <nav className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[0.8125rem] text-muted-foreground/70" aria-label="Page path">
+              <nav className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[0.8125rem] text-muted-foreground/70" aria-label={t('docs.editor.pagePath')}>
                 <span className="flex min-w-0 shrink-0 items-center gap-1.5 max-[899px]:hidden" data-space-crumb={space}>
                   <span className="flex max-w-40 min-w-0 items-center gap-1">
                     {space === PRIVATE_SPACE ? <Lock className="size-3.5 shrink-0" aria-hidden="true" /> : null}
@@ -925,20 +936,20 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 {statusLabel}
                 {status === 'error' ? (
                   <Button type="button" variant="ghost" size="xs" onClick={() => void saver.flush()}>
-                    Retry
+                    {t('docs.common.retry')}
                   </Button>
                 ) : null}
               </>
             ) : null}
           </span>
           {isDatabase ? null : (
-            <Tip label="Comments" side="bottom">
+            <Tip label={t('docs.editor.comments')} side="bottom">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 className={cn('gap-1 px-1.5 text-muted-foreground/70', commentsOpen && 'bg-muted text-foreground')}
-                aria-label={counts.open > 0 ? `Comments (${counts.open} open)` : 'Comments'}
+                aria-label={counts.open > 0 ? t('docs.editor.commentsOpen', { count: counts.open }) : t('docs.editor.comments')}
                 aria-pressed={commentsOpen}
                 data-comments-toggle=""
                 onClick={() => setCommentsOpen((open) => !open)}
@@ -982,9 +993,9 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 }}
               />
               <DropdownMenu>
-                <Tip label="Page options" side="bottom">
+                <Tip label={t('docs.tree.pageOptions')} side="bottom">
                   <DropdownMenuTrigger
-                    render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Page options" />}
+                    render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('docs.tree.pageOptions')} />}
                   >
                     <Ellipsis className="size-4" />
                   </DropdownMenuTrigger>
@@ -993,7 +1004,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   {onRequestMove && teamspaces ? (
                     <>
                       <DropdownMenuGroup>
-                        <DropdownMenuLabel>Move to</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t('docs.components.moveTo.title')}</DropdownMenuLabel>
                         {spaceTargets.map((target) => (
                           <DropdownMenuItem
                             key={target}
@@ -1002,12 +1013,12 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                           >
                             {target === PRIVATE_SPACE ? <Lock className="size-[14px]" /> : <Users className="size-[14px]" />}
                             <span className="min-w-0 flex-1 truncate">{spaceLabel(target, teamspaces)}</span>
-                            {target === space ? <Check className="size-[14px] text-muted-foreground" aria-label="Current space" /> : null}
+                            {target === space ? <Check className="size-[14px] text-muted-foreground" aria-label={t('docs.editor.currentSpace')} /> : null}
                           </DropdownMenuItem>
                         ))}
                         <DropdownMenuItem onClick={() => setMoveOpen(true)}>
                           <FolderMove className="size-[14px]" />
-                          Page or database…
+                          {t('docs.editor.pageOrDatabase')}
                         </DropdownMenuItem>
                       </DropdownMenuGroup>
                       <DropdownMenuSeparator />
@@ -1023,47 +1034,47 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   {isDatabase ? null : (
                     <DropdownMenuCheckboxItem checked={fullWidth} onCheckedChange={toggleFullWidth}>
                       <ArrowSwapHorizontal className="size-[14px]" />
-                      Full width
+                      {t('docs.editor.fullWidth')}
                     </DropdownMenuCheckboxItem>
                   )}
                   <DropdownMenuItem disabled={setPageLock.isPending} onClick={() => toggleLock(!locked)}>
                     {locked ? <Unlock className="size-[14px]" /> : <Lock className="size-[14px]" />}
-                    {locked ? 'Unlock page' : 'Lock page'}
+                    {locked ? t('docs.editor.unlockPage') : t('docs.editor.lockPage')}
                   </DropdownMenuItem>
                   {isDatabase ? null : (
                     <DropdownMenuItem onClick={() => setHistoryOpen(true)}>
                       <History className="size-[14px]" />
-                      Version history
+                      {t('docs.history.versionHistory')}
                     </DropdownMenuItem>
                   )}
                   {isDatabase ? null : (
                     <DropdownMenuItem disabled={readOnly} onClick={() => void onCreateSubpage('database').then(onOpenPage, () => {})}>
                       <Grid className="size-[14px]" />
-                      New database
+                      {t('docs.common.newDatabase')}
                     </DropdownMenuItem>
                   )}
                   {pageActions ? (
                     <DropdownMenuItem onClick={() => pageActions.duplicate(pageId, false)}>
                       <Copy className="size-[14px]" />
-                      Duplicate
+                      {t('docs.tree.duplicate')}
                     </DropdownMenuItem>
                   ) : null}
                   {pageActions && hasChildren ? (
                     <DropdownMenuItem onClick={() => pageActions.duplicate(pageId, true)}>
                       <Copy className="size-[14px]" />
-                      Duplicate with sub-pages
+                      {t('docs.tree.duplicateWithSubpages')}
                     </DropdownMenuItem>
                   ) : null}
                   {isDatabase ? null : (
                     <DropdownMenuItem disabled={readOnly || importing} onClick={() => importInputRef.current?.click()}>
                       <Upload className="size-[14px]" />
-                      Import
+                      {t('docs.editor.import')}
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                       <Download className="size-[14px]" />
-                      Export
+                      {t('docs.editor.export')}
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="min-w-44">
                       <DropdownMenuItem
@@ -1075,7 +1086,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                         <DropdownMenuItem
                           onClick={() => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: true })}
                         >
-                          Markdown with sub-pages
+                          {t('docs.editor.markdownSubpages')}
                         </DropdownMenuItem>
                       ) : null}
                       <DropdownMenuItem onClick={() => printPage(displayTitle)}>
@@ -1085,15 +1096,15 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   </DropdownMenuSub>
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onRequestTrash(pageId)}>
                     <Trash2 className="size-[14px]" />
-                    Move to trash
+                    {t('docs.common.moveToTrash')}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <div className="px-1.5 py-1 text-xs leading-5 text-muted-foreground" title={new Date(lastEdited.edit.at).toLocaleString()}>
                     <p className="truncate" data-last-edited="">
-                      Last edited by {editedBy}
+                      {t('docs.editor.lastEditedBy', { who: editedBy })}
                     </p>
                     <p>
-                      {dayLabel(editedAt)} at {timeOfDay(editedAt)}
+                      {t('docs.editor.editedAt', { date: dayLabel(editedAt), time: timeOfDay(editedAt) })}
                     </p>
                   </div>
                 </DropdownMenuContent>
@@ -1106,12 +1117,12 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             role="alert"
             className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-destructive/10 px-3 py-2 text-[0.8125rem] text-foreground"
           >
-            <span className="min-w-0 flex-1">The title, icon or cover was changed somewhere else. Your change is not saved.</span>
+            <span className="min-w-0 flex-1">{t('docs.editor.conflictMessage')}</span>
             <Button type="button" variant="outline" size="sm" onClick={() => void reloadFromServer()}>
-              Reload page
+              {t('docs.editor.reloadPage')}
             </Button>
             <Button type="button" variant="destructive" size="sm" onClick={overwrite}>
-              Overwrite
+              {t('docs.editor.overwrite')}
             </Button>
           </div>
         ) : null}
@@ -1123,10 +1134,10 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           >
             <span className="min-w-0 flex-1">
               {notice === 'too-large'
-                ? 'Your latest change is too large to sync. Reload the page to continue from the saved version.'
+                ? t('docs.editor.tooLarge')
                 : notice === 'protocol'
-                  ? 'This page cannot sync with this version of Orbit. Reload the app.'
-                  : 'Could not reconnect to this page.'}
+                  ? t('docs.editor.protocol')
+                  : t('docs.editor.reconnectFailed')}
             </span>
             <Button
               type="button"
@@ -1137,7 +1148,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 else void reopen()
               }}
             >
-              {notice === 'reconnect-failed' ? 'Retry' : notice === 'protocol' ? 'Reload app' : 'Reload page'}
+              {notice === 'reconnect-failed' ? t('docs.common.retry') : notice === 'protocol' ? t('docs.editor.reloadApp') : t('docs.editor.reloadPage')}
             </Button>
           </div>
         ) : null}
@@ -1191,14 +1202,14 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                         onError: (action) =>
                           toast.error(
                             action === 'create'
-                              ? 'Could not add the comment.'
+                              ? t('docs.editor.commentAddFailed')
                               : action === 'reply'
-                                ? 'Could not send the reply.'
+                                ? t('docs.editor.replyFailed')
                                 : action === 'edit'
-                                  ? 'Could not save the comment.'
+                                  ? t('docs.editor.commentSaveFailed')
                                   : action === 'delete'
-                                    ? 'Could not delete the comment.'
-                                    : 'Could not update the thread.',
+                                    ? t('docs.editor.commentDeleteFailed')
+                                    : t('docs.editor.threadUpdateFailed'),
                           ),
                       }}
                       mentions={mentions}

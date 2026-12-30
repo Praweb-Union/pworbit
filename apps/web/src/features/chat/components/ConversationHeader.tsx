@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useChatContext } from '@/features/chat/api/chatContext'
 import type { Conversation } from '@/features/chat/api/types'
 import type { ChatPane } from '@/features/chat/chatRoutes'
+import { useTranslation } from '@/lib/i18n'
 import { EditChannelDialog } from '@/features/chat/components/dialogs/EditChannelDialog'
 import { conversationTitle, dmProfilePerson } from '@/features/chat/lib/sidebar'
 import { useChatLocation, useChatNavigation, useOpenPane } from '@/features/chat/useChatNavigation'
@@ -42,6 +43,7 @@ function PaneToggle({ label, pressed, className, onToggle, children }: { label: 
  * (search opens from its icon; Threads, Pins and Files are in the `…` menu).
  */
 export function ConversationHeader({ conversation }: { conversation: Conversation }) {
+  const { t } = useTranslation()
   const location = useChatLocation()
   const navigation = useChatNavigation()
   const { workspaceId, currentUserId } = useChatContext()
@@ -76,9 +78,9 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
           </ProfileTrigger>
         </PaneTitle>
         {hasGuests ? (
-          <Tip label="This channel has guests: people from outside the workspace" side="bottom">
+          <Tip label={t('chat.header.guestsTip')} side="bottom">
             <Badge data-slot="conversation-guests" variant="outline" tabIndex={0} className="text-muted-foreground">
-              Has guests
+              {t('chat.header.hasGuests')}
             </Badge>
           </Tip>
         ) : null}
@@ -110,16 +112,16 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
             <Search4 />
           </InputGroupAddon>
           {/* keyed by the query, so the field follows `?q=` (back, forward, a closed pane) without an effect */}
-          <InputGroupInput key={query} ref={searchInput} name="q" type="search" defaultValue={query} placeholder="Search" aria-label={`Search in ${title}`} autoComplete="off" />
+          <InputGroupInput key={query} ref={searchInput} name="q" type="search" defaultValue={query} placeholder={t('chat.header.search')} aria-label={t('chat.header.searchIn', { title })} autoComplete="off" />
         </InputGroup>
       </form>
-      <Tip label="Close search" side="bottom">
+      <Tip label={t('chat.header.closeSearch')} side="bottom">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           className="hidden text-muted-foreground group-data-searching/header:inline-flex"
-          aria-label="Close search"
+          aria-label={t('chat.header.closeSearch')}
           onClick={() => setSearching(false)}
         >
           <Xmark size={20} />
@@ -127,13 +129,13 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
       </Tip>
 
       <div className="flex shrink-0 items-center gap-2 group-data-searching/header:hidden max-[899px]:gap-0.5 @max-[620px]/header:gap-0.5">
-        <Tip label="Search" side="bottom">
+        <Tip label={t('chat.header.search')} side="bottom">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             className="hidden text-muted-foreground @max-[620px]/header:inline-flex"
-            aria-label="Search"
+            aria-label={t('chat.header.search')}
             onClick={() => {
               setSearching(true)
               // the field is displayed by this state change: focus it once it is
@@ -143,36 +145,36 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
             <Search4 size={20} />
           </Button>
         </Tip>
-        <PaneToggle label="Threads" pressed={openPane === 'threads'} className="max-[899px]:hidden" onToggle={toggle('threads')}>
+        <PaneToggle label={t('chat.header.threads')} pressed={openPane === 'threads'} className="max-[899px]:hidden" onToggle={toggle('threads')}>
           <Layer size={20} />
         </PaneToggle>
-        <PaneToggle label="Pinned messages" pressed={openPane === 'pins'} className="max-[899px]:hidden" onToggle={toggle('pins')}>
+        <PaneToggle label={t('chat.header.pinned')} pressed={openPane === 'pins'} className="max-[899px]:hidden" onToggle={toggle('pins')}>
           <PinTack size={20} />
         </PaneToggle>
-        <PaneToggle label="Files" pressed={openPane === 'files'} className="max-[899px]:hidden" onToggle={toggle('files')}>
+        <PaneToggle label={t('chat.header.files')} pressed={openPane === 'files'} className="max-[899px]:hidden" onToggle={toggle('files')}>
           <Paperclip2 size={20} />
         </PaneToggle>
-        <PaneToggle label="Members" pressed={openPane === 'members'} onToggle={toggle('members')}>
+        <PaneToggle label={t('chat.header.members')} pressed={openPane === 'members'} onToggle={toggle('members')}>
           <People size={20} />
         </PaneToggle>
         <DropdownMenu>
-          <Tip label="Options" side="bottom">
-            <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={`Options for ${title}`} />}>
+          <Tip label={t('chat.header.options')} side="bottom">
+            <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={t('chat.header.optionsFor', { title })} />}>
               <MoreH size={20} />
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent align="end" className="w-auto min-w-48">
             <DropdownMenuItem className="min-[900px]:hidden" onClick={toggle('threads')}>
               <Layer size={16} />
-              Threads
+              {t('chat.header.threads')}
             </DropdownMenuItem>
             <DropdownMenuItem className="min-[900px]:hidden" onClick={toggle('pins')}>
               <PinTack size={16} />
-              Pinned messages
+              {t('chat.header.pinned')}
             </DropdownMenuItem>
             <DropdownMenuItem className="min-[900px]:hidden" onClick={toggle('files')}>
               <Paperclip2 />
-              Files
+              {t('chat.header.files')}
             </DropdownMenuItem>
             <DropdownMenuSeparator className="min-[900px]:hidden" />
             <ConversationMenuItems actions={actions} placement="header" onEdit={() => setEditOpen(true)} />

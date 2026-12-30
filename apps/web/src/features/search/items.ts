@@ -3,6 +3,7 @@ import type { SearchItem, SearchSectionKind } from '@orbit/api/generated/types.g
 import { conversationPath, messagePath } from '@/features/chat/chatRoutes'
 import { withPull } from '@/features/pulls/lib/overlay'
 import { formatTaskIdentifier, taskPath } from '@/lib/taskLinks'
+import { i18n } from '@/lib/i18n'
 
 /** A key unique among all results of an answer. */
 export function itemKey(item: SearchItem): string {
@@ -83,11 +84,11 @@ export function itemTitle(item: SearchItem): string {
     case 'task_comment': return item.task_title
     case 'project': return item.name
     case 'pull': return item.title
-    case 'page': return item.title || 'Untitled'
-    case 'page_comment': return item.page_title || 'Untitled'
+    case 'page': return item.title || i18n.t('docs.common.untitled')
+    case 'page_comment': return item.page_title || i18n.t('docs.common.untitled')
     case 'conversation': return item.name ? `#${item.name}` : item.member_names.join(', ')
     case 'message': return item.message.body
-    case 'mail': return item.subject || '(no subject)'
+    case 'mail': return item.subject || i18n.t('docs.search.noSubject')
     case 'person': return item.display_name
   }
 }

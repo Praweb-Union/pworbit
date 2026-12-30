@@ -1,23 +1,24 @@
 import { Calendar, Kanban, List, type IconComponent } from 'reicon-react'
 import type { TaskField } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 import type { DisplayOptions, GroupBy, Layout, TaskProperty } from './viewState'
 
 /** Names and icons for display options, shared by the Display popover and the Views page. */
 export const LAYOUTS: Array<{ value: Layout; label: string; icon: IconComponent }> = [
-  { value: 'list', label: 'List', icon: List },
-  { value: 'board', label: 'Board', icon: Kanban },
-  { value: 'timeline', label: 'Timeline', icon: Calendar },
+  { value: 'list', get label() { return i18n.t('tasks.views.layout.list') }, icon: List },
+  { value: 'board', get label() { return i18n.t('tasks.views.layout.board') }, icon: Kanban },
+  { value: 'timeline', get label() { return i18n.t('tasks.views.layout.timeline') }, icon: Calendar },
 ]
 
 export const GROUP_LABEL: Record<GroupBy, string> = {
-  status: 'Status',
-  assignee: 'Assignee',
-  priority: 'Priority',
-  project: 'Project',
-  label: 'Label',
-  milestone: 'Milestone',
-  cycle: 'Cycle',
-  none: 'No grouping',
+  get status() { return i18n.t('tasks.views.groupBy.status') },
+  get assignee() { return i18n.t('tasks.views.groupBy.assignee') },
+  get priority() { return i18n.t('tasks.views.groupBy.priority') },
+  get project() { return i18n.t('tasks.views.groupBy.project') },
+  get label() { return i18n.t('tasks.views.groupBy.label') },
+  get milestone() { return i18n.t('tasks.views.groupBy.milestone') },
+  get cycle() { return i18n.t('tasks.views.groupBy.cycle') },
+  get none() { return i18n.t('tasks.views.groupBy.none') },
 }
 
 /** The properties a timeline row has room for; the others keep their value for list and board. */

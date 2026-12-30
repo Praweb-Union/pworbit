@@ -10,6 +10,7 @@ import { CellView } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { dropAfterRowId } from './databaseLib'
 import { slotsOf, usePagedVirtualizer } from './pagedList'
+import { useTranslation } from '@/lib/i18n'
 
 const PROPERTY_WIDTH = 240
 const LINE_HEIGHT = 36
@@ -36,6 +37,7 @@ type RowDrop = { id: string; side: 'before' | 'after' }
  * value, right-aligned. A click opens the peek; without sorts, rows drag to a new place in the manual order.
  */
 export function DatabaseList({ database, config, window, loading, onLoad, scrollElement, onAddRow, onOpenRow, filtered, onClearFilters }: DatabaseListProps) {
+  const { t } = useTranslation()
   const { workspaceId, databaseId, canEditValues } = useDatabaseEnv()
   const moveRow = useMoveRow(workspaceId, databaseId)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -68,7 +70,7 @@ export function DatabaseList({ database, config, window, loading, onLoad, scroll
 
   return (
     <div className="flex flex-col pb-2 text-sm" aria-busy={moveRow.isPending}>
-      <ul ref={bodyRef} aria-label={database.database.title || 'Database'} className="relative flex flex-col" style={virtualize ? { height: virtualizer.getTotalSize() } : undefined}>
+      <ul ref={bodyRef} aria-label={database.database.title || t('docs.common.database')} className="relative flex flex-col" style={virtualize ? { height: virtualizer.getTotalSize() } : undefined}>
         {(virtualize ? virtualizer.getVirtualItems() : rows.map((row) => ({ key: row.id, index: slots.get(row.id) ?? 0, start: 0 }))).map((item) => {
           const row = rowAt(window, item.index)
           const place = virtualize ? { position: 'absolute' as const, top: 0, left: 0, right: 0, transform: `translateY(${item.start - scrollMargin}px)` } : undefined
@@ -93,7 +95,7 @@ export function DatabaseList({ database, config, window, loading, onLoad, scroll
             onDragStart={(event) => {
               setDragId(row.id)
               event.dataTransfer.effectAllowed = 'move'
-              event.dataTransfer.setData('text/plain', row.title || 'Untitled')
+              event.dataTransfer.setData('text/plain', row.title || t('docs.common.untitled'))
             }}
             onDragEnd={endDrag}
             onDragOver={(event) => {
@@ -113,13 +115,13 @@ export function DatabaseList({ database, config, window, loading, onLoad, scroll
         <div className="flex h-24 flex-col items-center justify-center gap-2 border-b border-border text-muted-foreground">
           {filtered && database.database.row_count > 0 ? (
             <>
-              No results
+              {t('docs.view.noResults')}
               <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-                Clear filters
+                {t('docs.view.clearFilters')}
               </Button>
             </>
           ) : (
-            'No rows yet'
+            t('docs.view.noRowsYet')
           )}
         </div>
       ) : null}
@@ -130,7 +132,7 @@ export function DatabaseList({ database, config, window, loading, onLoad, scroll
           onClick={onAddRow}
         >
           <Add className="size-4" />
-          New
+          {t('docs.db.newRow.new')}
         </button>
       ) : null}
     </div>

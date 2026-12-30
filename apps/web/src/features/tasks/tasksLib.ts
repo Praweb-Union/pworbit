@@ -1,6 +1,7 @@
 import { recurrenceChangeText } from '@orbit/api/recurrence'
 import type { Cycle, Milestone, StatusCategory, Task, TaskActivity, TaskChange, TaskComment, TaskPriority, TaskStatusDef, TaskViewState, TimeEntry } from '@/features/tasks/api/models'
 import { relativeTime, shortDate } from '@/lib/format'
+import { i18n } from '@/lib/i18n'
 import { cycleName, estimateLabel } from './planningLib'
 import { defaultStatusOf, PRIORITY_LABEL, sortStatuses, statusKeyOf } from './taskMeta'
 
@@ -56,8 +57,8 @@ export function commentThreads(task: Task): CommentThread[] {
 /** "2d ago" style label; falls back to a short date for older items. */
 export function agoLabel(iso: string): string {
   const label = relativeTime(iso)
-  if (label === 'now') return 'just now'
-  return /^\d+[mhd]$/.test(label) ? `${label} ago` : label
+  if (label === 'now') return i18n.t('tasks.task.justNow')
+  return /^\d+[mhd]$/.test(label) ? i18n.t('tasks.task.ago', { label }) : label
 }
 
 export type FeedEntry =
@@ -106,48 +107,63 @@ export function activityChangeText(
   const names = (ids: string[], all: Array<{ id: string; name: string }>, unknown: string) =>
     ids.map((id) => all.find((item) => item.id === id)?.name ?? unknown).join(', ')
   // "assigned Ada and unassigned Bo"
-  const both = (added: string, removed: string) => [added, removed].filter(Boolean).join(' and ')
+  const both = (added: string, removed: string) => (added && removed ? i18n.t('tasks.task.activityBoth', { added, removed }) : added || removed)
+  const t = i18n.t.bind(i18n)
   switch (change.field) {
     case 'status': {
       const from = state.statuses.find((status) => status.id === change.from)?.name
-      const to = state.statuses.find((status) => status.id === change.to)?.name ?? 'another status'
-      return from ? `changed status from ${from} to ${to}` : `changed status to ${to}`
+      const to = state.statuses.find((status) => status.id === change.to)?.name ?? t('tasks.task.activityAnotherStatus')
+      return from
+        ? t('tasks.task.activityStatusFromTo', { from, to })
+        : t('tasks.task.activityStatusTo', { to })
     }
     case 'priority':
-      return change.to === 'none' ? 'removed priority' : `set priority to ${PRIORITY_LABEL[change.to as TaskPriority] ?? change.to}`
+      return change.to === 'none'
+        ? t('tasks.task.activityRemovedPriority')
+        : t('tasks.task.activitySetPriority', { priority: PRIORITY_LABEL[change.to as TaskPriority] ?? change.to })
     case 'assignees':
       return both(
-        change.added.length > 0 ? `assigned ${names(change.added, state.users, 'someone')}` : '',
-        change.removed.length > 0 ? `unassigned ${names(change.removed, state.users, 'someone')}` : '',
+        change.added.length > 0 ? t('tasks.task.activityAssigned', { names: names(change.added, state.users, t('tasks.task.activitySomeone')) }) : '',
+        change.removed.length > 0 ? t('tasks.task.activityUnassigned', { names: names(change.removed, state.users, t('tasks.task.activitySomeone')) }) : '',
       )
-    case 'labels':
+    case 'labels': {
+      const labelNames = (ids: string[]) => names(ids, state.labels, t('tasks.task.activityDeletedLabel'))
       return both(
-        change.added.length > 0 ? `added label${change.added.length > 1 ? 's' : ''} ${names(change.added, state.labels, 'a deleted label')}` : '',
-        change.removed.length > 0 ? `removed label${change.removed.length > 1 ? 's' : ''} ${names(change.removed, state.labels, 'a deleted label')}` : '',
+        change.added.length > 0
+          ? t(change.added.length > 1 ? 'tasks.task.activityAddedLabels' : 'tasks.task.activityAddedLabel', { names: labelNames(change.added) })
+          : '',
+        change.removed.length > 0
+          ? t(change.removed.length > 1 ? 'tasks.task.activityRemovedLabels' : 'tasks.task.activityRemovedLabel', { names: labelNames(change.removed) })
+          : '',
       )
+    }
     case 'due':
-      if (!change.end) return 'removed due date'
-      return `set due date to ${change.start ? `${shortDate(change.start)} – ` : ''}${shortDate(change.end)}`
+      if (!change.end) return t('tasks.task.activityRemovedDueDate')
+      return t('tasks.task.activitySetDueDate', { date: `${change.start ? `${shortDate(change.start)} – ` : ''}${shortDate(change.end)}` })
     case 'title':
-      return `changed title from "${change.from}" to "${change.to}"`
+      return t('tasks.task.activityChangedTitle', { from: change.from, to: change.to })
     case 'project':
-      return `moved from ${change.from} to ${change.to}`
+      return t('tasks.task.activityMovedProject', { from: change.from, to: change.to })
     case 'description':
-      return 'updated the description'
+      return t('tasks.task.activityDescription')
     case 'source_url':
-      return 'updated the source link'
+      return t('tasks.task.activitySourceLink')
     case 'recurrence':
       return recurrenceChangeText(change.rule)
     case 'milestone': {
-      if (!change.to) return 'removed the milestone'
-      return `set milestone to ${planning.milestones.find((milestone) => milestone.id === change.to)?.name ?? 'another milestone'}`
+      if (!change.to) return t('tasks.task.activityRemovedMilestone')
+      return t('tasks.task.activitySetMilestone', {
+        milestone: planning.milestones.find((milestone) => milestone.id === change.to)?.name ?? t('tasks.task.activityAnotherMilestone'),
+      })
     }
     case 'cycle': {
-      if (!change.to) return 'removed the cycle'
+      if (!change.to) return t('tasks.task.activityRemovedCycle')
       const cycle = planning.cycles.find((item) => item.id === change.to)
-      return `moved to ${cycle ? cycleName(cycle) : 'another cycle'}`
+      return t('tasks.task.activityMovedCycle', { cycle: cycle ? cycleName(cycle) : t('tasks.task.activityAnotherCycle') })
     }
     case 'estimate':
-      return change.to === null ? 'removed the estimate' : `set estimate to ${estimateLabel(change.to)}`
+      return change.to === null
+        ? t('tasks.task.activityRemovedEstimate')
+        : t('tasks.task.activitySetEstimate', { estimate: estimateLabel(change.to) })
   }
 }

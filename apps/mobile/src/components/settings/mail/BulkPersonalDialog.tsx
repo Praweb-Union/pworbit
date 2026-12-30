@@ -1,11 +1,14 @@
+import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { View } from 'react-native'
 
 import { NAME_PATTERNS, proposalRows, type MailDomain, type MailNamePattern } from '../../../data/mail-mailboxes-api'
-import { count, mailProblem } from '../../../data/mail-settings'
+import { mailProblem } from '../../../data/mail-settings'
 import { useBulkPersonalPreview, useMailboxWrites } from '../../../hooks/mail-mailboxes'
+import { useTranslation } from '../../../i18n'
 import { Button, Input, Text } from '../../../ui'
 import { Dialog } from '../Dialog'
+import { domainStatusLabel } from './mailI18n'
 import { Badge, FieldLabel, Note, Select } from '../Shell'
 
 /**
@@ -14,6 +17,7 @@ import { Badge, FieldLabel, Note, Select } from '../Shell'
  * address still conflicts get no mailbox.
  */
 export function BulkPersonalDialog({ domains, onClose, onCreated }: { domains: readonly MailDomain[]; onClose: () => void; onCreated: (text: string) => void }) {
+  const { t } = useTranslation()
   const usable = [...domains].sort((a, b) => Number(b.status === 'verified') - Number(a.status === 'verified'))
   const [domainId, setDomainId] = useState(usable[0]?.id ?? '')
   const [pattern, setPattern] = useState<MailNamePattern>('first_dot_last')
@@ -41,7 +45,7 @@ export function BulkPersonalDialog({ domains, onClose, onCreated }: { domains: r
       { domain_id: domainId, pattern, overrides },
       {
         onSuccess: (result) => {
-          const text = `${count(result.created.length, 'mailbox', 'mailboxes')} created`
+          const text = t('mail.mobileSettings.bulk.created', { count: result.created.length })
           if (result.conflicts.length === 0) {
             onCreated(text)
             onClose()
@@ -58,23 +62,23 @@ export function BulkPersonalDialog({ domains, onClose, onCreated }: { domains: r
   return (
     <Dialog
       visible
-      title="Create a mailbox for each member"
-      description="Each member without a personal mailbox gets one, named after them. Edit any address before you confirm; members marked with a conflict are skipped."
+      title={t('mail.mobileSettings.bulk.title')}
+      description={t('mail.mobileSettings.bulk.description')}
       onClose={bulk.isPending ? () => {} : onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} disabled={bulk.isPending} />
-          <Button label={bulk.isPending ? 'Creating…' : `Create ${count(ready, 'mailbox', 'mailboxes')}`} disabled={ready === 0 || bulk.isPending} onPress={confirm} />
+          <Button label={t('mail.mobileSettings.common.cancel')} variant="outline" onPress={onClose} disabled={bulk.isPending} />
+          <Button label={bulk.isPending ? t('mail.mobileSettings.common.creating') : t('mail.mobileSettings.bulk.createCount', { count: ready })} disabled={ready === 0 || bulk.isPending} onPress={confirm} />
         </>
       }
     >
       <View className="gap-4">
         <View className="gap-1.5">
-          <FieldLabel>Domain</FieldLabel>
+          <FieldLabel>{t('mail.mobileSettings.bulk.domain')}</FieldLabel>
           <Select
-            label="Domain"
+            label={t('mail.mobileSettings.bulk.domain')}
             value={domainId}
-            options={usable.map((entry) => ({ value: entry.id, label: entry.status === 'verified' ? entry.name : `${entry.name} (${entry.status})` }))}
+            options={usable.map((entry) => ({ value: entry.id, label: entry.status === 'verified' ? entry.name : `${entry.name} (${domainStatusLabel(t, entry.status)})` }))}
             onChange={(value) => {
               setDomainId(value)
               reset()
@@ -82,9 +86,9 @@ export function BulkPersonalDialog({ domains, onClose, onCreated }: { domains: r
           />
         </View>
         <View className="gap-1.5">
-          <FieldLabel>Pattern</FieldLabel>
+          <FieldLabel>{t('mail.mobileSettings.bulk.pattern')}</FieldLabel>
           <Select
-            label="Pattern"
+            label={t('mail.mobileSettings.bulk.pattern')}
             value={pattern}
             options={NAME_PATTERNS}
             onChange={(value) => {
@@ -94,20 +98,20 @@ export function BulkPersonalDialog({ domains, onClose, onCreated }: { domains: r
           />
         </View>
 
-        <View accessibilityLabel="Proposed addresses" className="rounded-lg border border-border">
+        <View accessibilityLabel={t('mail.mobileSettings.bulk.proposedAddresses')} className="rounded-lg border border-border">
           {preview.isPending && domainId ? (
             <View className="p-4">
-              <Note loading>Making addresses…</Note>
+              <Note loading>{t('mail.mobileSettings.bulk.makingAddresses')}</Note>
             </View>
           ) : null}
           {preview.isError ? (
             <View className="p-4">
-              <Note error>{mailProblem(preview.error, 'The addresses could not be made.')}</Note>
+              <Note error>{mailProblem(preview.error, t('mail.mobileSettings.bulk.addressesError'))}</Note>
             </View>
           ) : null}
           {preview.isSuccess && marked.length === 0 ? (
             <View className="p-4">
-              <Note>Every member has a personal mailbox.</Note>
+              <Note>{t('mail.mobileSettings.bulk.allHaveMailbox')}</Note>
             </View>
           ) : null}
           {marked.map((row, index) => (
@@ -116,12 +120,12 @@ export function BulkPersonalDialog({ domains, onClose, onCreated }: { domains: r
                 <Text numberOfLines={1} className="min-w-0 shrink font-noto-medium text-[13px]">
                   {row.name}
                 </Text>
-                {row.problem ? <Badge label={row.problem} tone="destructive" /> : null}
+                {row.problem ? <Badge label={problemText(t, row.problem)} tone="destructive" /> : null}
               </View>
               <View className="flex-row items-center gap-1.5">
                 <View className="min-w-0 flex-1">
                   <Input
-                    accessibilityLabel={`Address of ${row.name}`}
+                    accessibilityLabel={t('mail.mobileSettings.bulk.addressOf', { name: row.name })}
                     autoComplete="off"
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -139,13 +143,23 @@ export function BulkPersonalDialog({ domains, onClose, onCreated }: { domains: r
         </View>
 
         {created ? <Note>{created}</Note> : null}
-        {bulk.isError ? <Note error>{mailProblem(bulk.error, 'The mailboxes were not created.')}</Note> : null}
+        {bulk.isError ? <Note error>{mailProblem(bulk.error, t('mail.mobileSettings.bulk.createError'))}</Note> : null}
         {marked.length > 0 ? (
           <Text className="text-[12px] text-muted-foreground">
-            {`${count(ready, 'mailbox', 'mailboxes')} to create${conflicts > 0 ? `, ${count(conflicts, 'conflict', 'conflicts')} skipped` : ''}`}
+            {`${t('mail.mobileSettings.bulk.toCreate', { count: ready })}${conflicts > 0 ? `, ${t('mail.mobileSettings.bulk.skipped', { count: conflicts })}` : ''}`}
           </Text>
         ) : null}
       </View>
     </Dialog>
   )
+}
+
+const PROBLEM_KEYS: Record<string, string> = {
+  'Not a valid address': 'mail.mobileSettings.bulk.problemInvalid',
+  'Used above': 'mail.mobileSettings.bulk.problemUsed',
+  Taken: 'mail.mobileSettings.bulk.problemTaken',
+}
+
+function problemText(t: TFunction, problem: string): string {
+  return PROBLEM_KEYS[problem] ? t(PROBLEM_KEYS[problem]) : problem
 }

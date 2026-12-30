@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
@@ -10,21 +11,24 @@ import { mailSettingsKeys, type MailLabel } from '../../../../data/mail-mailboxe
 import { mailProblem } from '../../../../data/mail-settings'
 import { LABEL_PALETTE } from '../../../../data/tasks'
 import { useMailLabelList, useMailLabelWrites } from '../../../../hooks/mail-mailboxes'
+import { useTranslation } from '../../../../i18n'
 import { useOrbit } from '../../../../orbit-context'
 import { Button, Input } from '../../../../ui'
 
 /** The web's Settings → Mail → Mail labels: create, rename, recolor, delete. Every member can put them on the threads they read. */
 export default function MailLabelsScreen() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { workspaceId } = useOrbit()
   return (
-    <MailManagerPage title="Mail labels" onRefresh={() => queryClient.refetchQueries({ queryKey: mailSettingsKeys.labels(workspaceId) })}>
+    <MailManagerPage title={t('mail.mobileSettings.labels.title')} onRefresh={() => queryClient.refetchQueries({ queryKey: mailSettingsKeys.labels(workspaceId) })}>
       <MailLabels />
     </MailManagerPage>
   )
 }
 
 function MailLabels() {
+  const { t } = useTranslation()
   const labels = useMailLabelList()
   const { create, update, remove } = useMailLabelWrites()
   const [editingId, setEditingId] = useState<string>()
@@ -33,28 +37,28 @@ function MailLabels() {
 
   const deleteLabel = (label: MailLabel) =>
     setConfirm({
-      title: `Delete ${label.name}?`,
-      description: 'The label is removed from every thread that has it. You cannot undo this.',
-      confirmLabel: 'Delete',
+      title: t('mail.mobileSettings.labels.deleteTitle', { name: label.name }),
+      description: t('mail.mobileSettings.labels.deleteDescription'),
+      confirmLabel: t('mail.mobileSettings.common.delete'),
       danger: true,
       onConfirm: () => remove.mutate(label.id),
     })
 
   return (
-    <SettingsCard title="Mail labels" description="Labels for mail threads, the same for everyone in the workspace." flush>
+    <SettingsCard title={t('mail.mobileSettings.labels.title')} description={t('mail.mobileSettings.labels.description')} flush>
       <SettingsRow first>
-        <LabelForm submitLabel="Create label" pending={create.isPending} onSubmit={(name, color) => create.mutateAsync({ name, color })} />
+        <LabelForm submitLabel={t('mail.mobileSettings.labels.createLabel')} pending={create.isPending} onSubmit={(name, color) => create.mutateAsync({ name, color })} />
       </SettingsRow>
-      {create.isError ? <SettingsRow><Note error>{mailProblem(create.error, 'The label could not be created.')}</Note></SettingsRow> : null}
-      {labels.isPending ? <SettingsRow><Note loading>Loading labels…</Note></SettingsRow> : null}
-      {labels.isError ? <SettingsRow><Note error>Labels could not be loaded.</Note></SettingsRow> : null}
-      {labels.isSuccess && sorted.length === 0 ? <SettingsRow><Note>No labels yet.</Note></SettingsRow> : null}
+      {create.isError ? <SettingsRow><Note error>{mailProblem(create.error, t('mail.mobileSettings.labels.createFailed'))}</Note></SettingsRow> : null}
+      {labels.isPending ? <SettingsRow><Note loading>{t('mail.mobileSettings.labels.loading')}</Note></SettingsRow> : null}
+      {labels.isError ? <SettingsRow><Note error>{t('mail.mobileSettings.labels.loadFailed')}</Note></SettingsRow> : null}
+      {labels.isSuccess && sorted.length === 0 ? <SettingsRow><Note>{t('mail.mobileSettings.labels.empty')}</Note></SettingsRow> : null}
       {sorted.map((label) =>
         editingId === label.id ? (
           <SettingsRow key={label.id}>
             <LabelForm
               initial={label}
-              submitLabel="Save"
+              submitLabel={t('mail.mobileSettings.common.save')}
               pending={update.isPending}
               onCancel={() => setEditingId(undefined)}
               onSubmit={async (name, color) => {
@@ -69,25 +73,26 @@ function MailLabels() {
               <LabelPill label={label} />
             </View>
             <Button
-              label="Edit"
+              label={t('mail.mobileSettings.common.edit')}
               variant="ghost"
               onPress={() => {
                 update.reset()
                 setEditingId(label.id)
               }}
             />
-            <Button label="Delete" variant="ghost" disabled={remove.isPending} onPress={() => deleteLabel(label)} />
+            <Button label={t('mail.mobileSettings.common.delete')} variant="ghost" disabled={remove.isPending} onPress={() => deleteLabel(label)} />
           </SettingsRow>
         ),
       )}
-      {update.isError ? <SettingsRow><Note error>{mailProblem(update.error, 'The label could not be saved.')}</Note></SettingsRow> : null}
-      {remove.isError ? <SettingsRow><Note error>{mailProblem(remove.error, 'The label could not be deleted.')}</Note></SettingsRow> : null}
+      {update.isError ? <SettingsRow><Note error>{mailProblem(update.error, t('mail.mobileSettings.labels.saveFailed'))}</Note></SettingsRow> : null}
+      {remove.isError ? <SettingsRow><Note error>{mailProblem(remove.error, t('mail.mobileSettings.labels.deleteFailed'))}</Note></SettingsRow> : null}
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </SettingsCard>
   )
 }
 
 function LabelForm({ initial, submitLabel, pending, onSubmit, onCancel }: { initial?: MailLabel; submitLabel: string; pending: boolean; onSubmit: (name: string, color: string) => Promise<unknown>; onCancel?: () => void }) {
+  const { t } = useTranslation()
   const [name, setName] = useState(initial?.name ?? '')
   const [color, setColor] = useState(initial?.color ?? LABEL_PALETTE[0]!.color)
   const submit = async () => {
@@ -103,8 +108,8 @@ function LabelForm({ initial, submitLabel, pending, onSubmit, onCancel }: { init
   return (
     <View className="min-w-0 flex-1 gap-3">
       <Input
-        accessibilityLabel="Label name"
-        placeholder="Label name"
+        accessibilityLabel={t('mail.mobileSettings.labels.nameLabel')}
+        placeholder={t('mail.mobileSettings.labels.nameLabel')}
         maxLength={80}
         value={name}
         onChangeText={setName}
@@ -115,7 +120,7 @@ function LabelForm({ initial, submitLabel, pending, onSubmit, onCancel }: { init
       <Swatches value={color} onChange={setColor} />
       <View className="flex-row flex-wrap gap-2">
         <Button label={submitLabel} disabled={!name.trim() || pending} onPress={() => void submit()} />
-        {onCancel ? <Button label="Cancel" variant="ghost" onPress={onCancel} /> : null}
+        {onCancel ? <Button label={t('mail.mobileSettings.common.cancel')} variant="ghost" onPress={onCancel} /> : null}
       </View>
     </View>
   )
@@ -123,15 +128,16 @@ function LabelForm({ initial, submitLabel, pending, onSubmit, onCancel }: { init
 
 /** The web's `LabelColorPicker`: the label palette as round swatches; the chosen one wears a ring in its own colour. */
 function Swatches({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  const { t } = useTranslation()
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Label color" className="flex-row flex-wrap gap-2.5">
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('mail.mobileSettings.labels.colorLabel')} className="flex-row flex-wrap gap-2.5">
       {LABEL_PALETTE.map((swatch) => {
         const checked = swatch.color === value
         return (
           <Pressable
             key={swatch.color}
             accessibilityRole="radio"
-            accessibilityLabel={swatch.name}
+            accessibilityLabel={swatchName(t, swatch.name)}
             accessibilityState={{ checked }}
             hitSlop={4}
             onPress={() => onChange(swatch.color)}
@@ -144,4 +150,20 @@ function Swatches({ value, onChange }: { value: string; onChange: (color: string
       })}
     </View>
   )
+}
+
+const SWATCH_KEYS: Record<string, string> = {
+  Indigo: 'mail.mobileSettings.labels.colorIndigo',
+  Teal: 'mail.mobileSettings.labels.colorTeal',
+  Green: 'mail.mobileSettings.labels.colorGreen',
+  Yellow: 'mail.mobileSettings.labels.colorYellow',
+  Orange: 'mail.mobileSettings.labels.colorOrange',
+  Red: 'mail.mobileSettings.labels.colorRed',
+  Pink: 'mail.mobileSettings.labels.colorPink',
+  Violet: 'mail.mobileSettings.labels.colorViolet',
+  Grey: 'mail.mobileSettings.labels.colorGrey',
+}
+
+function swatchName(t: TFunction, name: string): string {
+  return SWATCH_KEYS[name] ? t(SWATCH_KEYS[name]) : name
 }

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { PullReview } from '@/features/pulls/components/PullReview'
 import { pullFromSearch, withoutPull, withPull } from '@/features/pulls/lib/overlay'
+import { useTranslation } from '@/lib/i18n'
 import '@/features/pulls/pulls.css'
 
 /** The focused element, also inside a shadow root (the diffs render in one). */
@@ -15,6 +16,7 @@ function focused(): Element | null {
 
 /** A pull request over whatever page opened it (`?pr=owner/repo/n`). Esc and Back close it; the page under it stays. */
 export function PullOverlay() {
+  const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   const opened = useMemo(() => pullFromSearch(location.search), [location.search])
@@ -43,7 +45,7 @@ export function PullOverlay() {
   >
     <Dialog.Portal>
       <Dialog.Backdrop className="pull-overlay-backdrop fixed inset-0 z-50 bg-black/40 supports-backdrop-filter:backdrop-blur-[2px]" />
-      <Dialog.Popup data-pull-overlay aria-label="Pull request" className="pull-overlay fixed inset-2 z-50 flex flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-2xl outline-none sm:inset-3 dark:shadow-black/60">
+      <Dialog.Popup data-pull-overlay aria-label={t('tasks.pulls.pullRequest')} className="pull-overlay fixed inset-2 z-50 flex flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-2xl outline-none sm:inset-3 dark:shadow-black/60">
         {shown ? <PullReview key={pullParam(shown.ref)} pullRef={shown.ref} commentId={shown.commentId} onClose={close} /> : null}
       </Dialog.Popup>
     </Dialog.Portal>

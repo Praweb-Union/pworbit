@@ -8,25 +8,29 @@ import { useBillingCheckout, useBillingEnabled, useBillingPortal, useWorkspaceBi
 import { useAuthOptions } from '@/features/auth/api'
 import { fullDate } from '@/lib/format'
 import { loadFailed } from '@/lib/connection'
+import { i18n, useTranslation } from '@/lib/i18n'
 
-const STATUS_LABELS: Record<SubscriptionStatus, string> = {
-  active: 'Active',
-  trialing: 'Trial',
-  past_due: 'Payment failed, retrying',
-  incomplete: 'Waiting for payment',
-  incomplete_expired: 'Payment expired',
-  canceled: 'Cancelled',
-  unpaid: 'Unpaid',
-  paused: 'Paused',
+const STATUS_KEYS: Record<SubscriptionStatus, string> = {
+  active: 'settings.webWorkspace.billing.status.active',
+  trialing: 'settings.webWorkspace.billing.status.trialing',
+  past_due: 'settings.webWorkspace.billing.status.pastDue',
+  incomplete: 'settings.webWorkspace.billing.status.incomplete',
+  incomplete_expired: 'settings.webWorkspace.billing.status.incompleteExpired',
+  canceled: 'settings.webWorkspace.billing.status.canceled',
+  unpaid: 'settings.webWorkspace.billing.status.unpaid',
+  paused: 'settings.webWorkspace.billing.status.paused',
 }
 
-const ACCESS_LABELS: Record<WorkspaceAccess, string> = {
-  full: 'Full access',
-  trial: 'Trial',
-  read_only: 'Read-only',
+const ACCESS_KEYS: Record<WorkspaceAccess, string> = {
+  full: 'settings.webWorkspace.billing.accessLabels.full',
+  trial: 'settings.webWorkspace.billing.accessLabels.trial',
+  read_only: 'settings.webWorkspace.billing.accessLabels.readOnly',
 }
 
-const INTERVAL_LABELS: Record<PlanInterval, string> = { month: 'Monthly', year: 'Annual' }
+const INTERVAL_KEYS: Record<PlanInterval, string> = {
+  month: 'settings.webWorkspace.billing.intervals.month',
+  year: 'settings.webWorkspace.billing.intervals.year',
+}
 
 /** A price in minor units, with as many decimals as it needs (`$10`, `$8.33`). */
 function money(minor: number, currency: string) {
@@ -58,7 +62,9 @@ function annualSaving(plans: PlanView[]) {
 }
 
 function planTitle(plan: PlanView) {
-  return plan.interval ? `${plan.name} · ${INTERVAL_LABELS[plan.interval]}` : plan.name
+  return plan.interval
+    ? i18n.t('settings.webWorkspace.billing.planTitle', { name: plan.name, interval: i18n.t(INTERVAL_KEYS[plan.interval]) })
+    : plan.name
 }
 
 function subscribedPlan(billing: BillingView) {
@@ -67,28 +73,29 @@ function subscribedPlan(billing: BillingView) {
 }
 
 function PlanCard({ plan, saving, onChoose, disabled }: { plan: PlanView; saving: number | null; onChoose?: () => void; disabled: boolean }) {
+  const { t } = useTranslation()
   const price = plan.amount != null && plan.currency ? { amount: plan.amount, currency: plan.currency } : null
   return (
     <div data-slot="plan-card" className="flex flex-col gap-3 rounded-lg border p-4">
       <h4 className="flex items-center gap-2 text-sm font-medium">
         {planTitle(plan)}
-        {saving ? <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">Save {saving}%</span> : null}
+        {saving ? <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{t('settings.webWorkspace.billing.savePercent', { percent: saving })}</span> : null}
       </h4>
       {price ? (
         <div className="flex flex-col gap-1">
           <p className="flex items-baseline gap-1.5">
             <span className="text-2xl font-semibold tracking-tight">{money(price.amount, price.currency)}</span>
-            {plan.interval ? <span className="text-xs text-muted-foreground">per workspace / {plan.interval}</span> : null}
+            {plan.interval ? <span className="text-xs text-muted-foreground">{t('settings.webWorkspace.billing.perWorkspace', { interval: t(`settings.webWorkspace.billing.intervalUnits.${plan.interval}`) })}</span> : null}
           </p>
           {plan.interval === 'year' ? (
-            <p className="text-xs text-muted-foreground">{money(price.amount / 12, price.currency)} / month, billed yearly</p>
+            <p className="text-xs text-muted-foreground">{t('settings.webWorkspace.billing.monthlyBilledYearly', { price: money(price.amount / 12, price.currency) })}</p>
           ) : null}
-          <p className="text-xs text-muted-foreground">Unlimited tasks, pages and members</p>
+          <p className="text-xs text-muted-foreground">{t('settings.webWorkspace.billing.unlimited')}</p>
         </div>
       ) : null}
       {onChoose ? (
         <Button className="mt-auto w-full" disabled={disabled} onClick={onChoose}>
-          {plan.interval ? `Choose ${INTERVAL_LABELS[plan.interval].toLowerCase()}` : `Choose ${plan.name}`}
+          {plan.interval ? t(`settings.webWorkspace.billing.choose.${plan.interval}`) : t('settings.webWorkspace.billing.choosePlanName', { name: plan.name })}
         </Button>
       ) : null}
     </div>
@@ -117,11 +124,14 @@ function PlanChooser({ plans, onChoose, disabled }: { plans: PlanView[]; onChoos
 function renewal(billing: BillingView) {
   if (!billing.current_period_end || billing.access !== 'full') return null
   const date = fullDate(billing.current_period_end)
-  return billing.cancel_at_period_end ? `Ends on ${date}` : `Renews on ${date}`
+  return billing.cancel_at_period_end
+    ? i18n.t('settings.webWorkspace.billing.endsOn', { date })
+    : i18n.t('settings.webWorkspace.billing.renewsOn', { date })
 }
 
 /** Orbit Cloud: the workspace's plan. The owner subscribes through Stripe Checkout and manages it in the Billing Portal. */
 export function BillingPage() {
+  const { t } = useTranslation()
   const options = useAuthOptions()
   const enabled = useBillingEnabled()
   const query = useWorkspaceBilling()
@@ -135,7 +145,7 @@ export function BillingPage() {
   useEffect(() => {
     if (!returned) return
     // The id keeps it to one toast when the effect runs again before the parameter is gone (StrictMode).
-    if (returned === 'success') toast.success('Thanks! Your subscription starts as soon as Stripe confirms the payment.', { id: 'billing-checkout' })
+    if (returned === 'success') toast.success(t('settings.webWorkspace.billing.checkoutThanks'), { id: 'billing-checkout' })
     setParams({}, { replace: true })
   }, [returned, setParams])
 
@@ -153,8 +163,8 @@ export function BillingPage() {
   }, [waiting, refetch])
 
   if (options.data && !enabled) return <Navigate to="/settings" replace />
-  if (loadFailed(query)) return <SettingsCard title="Billing">Billing is not available right now.</SettingsCard>
-  if (query.data === undefined) return <SettingsCard title="Billing">Loading billing.</SettingsCard>
+  if (loadFailed(query)) return <SettingsCard title={t('settings.webWorkspace.billing.title')}>{t('settings.webWorkspace.billing.unavailable')}</SettingsCard>
+  if (query.data === undefined) return <SettingsCard title={t('settings.webWorkspace.billing.title')}>{t('settings.webWorkspace.billing.loading')}</SettingsCard>
   const billing = query.data
   const trial = billing.trial
   const error = checkout.error ?? portal.error
@@ -163,39 +173,39 @@ export function BillingPage() {
   return (
     <>
       <SettingsCard
-        title="Billing"
+        title={t('settings.webWorkspace.billing.title')}
         description={
           billing.exempt
-            ? 'This workspace is included with Orbit and needs no plan.'
+            ? t('settings.webWorkspace.billing.descExempt')
             : billing.trial_days > 0
-              ? `Each workspace has its own plan. Your account has one ${billing.trial_days}-day trial: it starts with your first workspace, and every workspace you create shares its end. Without an active plan after it, a workspace is read-only: everything stays readable and exportable.`
-              : 'Each workspace has its own plan. Without an active plan, the workspace is read-only: everything stays readable and exportable.'
+              ? t('settings.webWorkspace.billing.descTrial', { days: billing.trial_days })
+              : t('settings.webWorkspace.billing.descDefault')
         }
         actions={
           billing.can_manage && billing.has_customer ? (
             <Button variant="outline" disabled={busy} onClick={() => portal.mutate()}>
-              Manage billing
+              {t('settings.webWorkspace.billing.manage')}
             </Button>
           ) : null
         }
       >
         <dl className="grid gap-3 text-sm sm:grid-cols-[160px_minmax(0,1fr)]">
-          <dt className="text-muted-foreground">Plan</dt>
-          <dd>{billing.plan ? subscribedPlan(billing) : billing.status ? 'Other plan' : billing.exempt ? 'Included' : 'No plan'}</dd>
-          <dt className="text-muted-foreground">Status</dt>
-          <dd>{billing.status ? STATUS_LABELS[billing.status] : billing.exempt ? 'No subscription needed' : 'Not subscribed'}</dd>
-          <dt className="text-muted-foreground">Access</dt>
-          <dd data-access={billing.access}>{ACCESS_LABELS[billing.access]}</dd>
+          <dt className="text-muted-foreground">{t('settings.webWorkspace.billing.plan')}</dt>
+          <dd>{billing.plan ? subscribedPlan(billing) : billing.status ? t('settings.webWorkspace.billing.otherPlan') : billing.exempt ? t('settings.webWorkspace.billing.included') : t('settings.webWorkspace.billing.noPlan')}</dd>
+          <dt className="text-muted-foreground">{t('settings.webWorkspace.billing.statusLabel')}</dt>
+          <dd>{billing.status ? t(STATUS_KEYS[billing.status]) : billing.exempt ? t('settings.webWorkspace.billing.noSubscriptionNeeded') : t('settings.webWorkspace.billing.notSubscribed')}</dd>
+          <dt className="text-muted-foreground">{t('settings.webWorkspace.billing.access')}</dt>
+          <dd data-access={billing.access}>{t(ACCESS_KEYS[billing.access])}</dd>
           {trial ? (
             <>
-              <dt className="text-muted-foreground">Trial ends</dt>
+              <dt className="text-muted-foreground">{t('settings.webWorkspace.billing.trialEnds')}</dt>
               <dd>{fullDate(trial.ends_at)}</dd>
-              <dt className="text-muted-foreground">Trial usage</dt>
+              <dt className="text-muted-foreground">{t('settings.webWorkspace.billing.trialUsage')}</dt>
               <dd>
                 <ul>
                   {(['tasks', 'pages', 'members'] as const).map((noun) => (
                     <li key={noun}>
-                      {trial[noun].used} of {trial[noun].limit} {noun}
+                      {t('settings.webWorkspace.billing.trialUsageItem', { used: trial[noun].used, limit: trial[noun].limit, noun: t(`settings.webWorkspace.billing.nouns.${noun}`) })}
                     </li>
                   ))}
                 </ul>
@@ -204,7 +214,7 @@ export function BillingPage() {
           ) : null}
           {renewal(billing) ? (
             <>
-              <dt className="text-muted-foreground">{billing.cancel_at_period_end ? 'Ends' : 'Renews'}</dt>
+              <dt className="text-muted-foreground">{billing.cancel_at_period_end ? t('settings.webWorkspace.billing.ends') : t('settings.webWorkspace.billing.renews')}</dt>
               <dd>{renewal(billing)}</dd>
             </>
           ) : null}
@@ -216,10 +226,10 @@ export function BillingPage() {
         ) : null}
       </SettingsCard>
       {billing.access !== 'full' ? (
-        <SettingsCard title="Choose a plan" description={billing.can_manage ? 'You pay through Stripe. You can change or cancel the plan at any time.' : undefined}>
+        <SettingsCard title={t('settings.webWorkspace.billing.choosePlanTitle')} description={billing.can_manage ? t('settings.webWorkspace.billing.choosePlanDescription') : undefined}>
           <PlanChooser plans={billing.plans} disabled={busy || waiting} onChoose={billing.can_manage ? (plan) => checkout.mutate(plan) : undefined} />
-          {billing.can_manage ? null : <p className="mt-3 text-sm text-muted-foreground">Only the workspace owner can choose a plan.</p>}
-          {waiting ? <p className="mt-3 text-xs text-muted-foreground">Waiting for Stripe to confirm the payment.</p> : null}
+          {billing.can_manage ? null : <p className="mt-3 text-sm text-muted-foreground">{t('settings.webWorkspace.billing.ownerOnly')}</p>}
+          {waiting ? <p className="mt-3 text-xs text-muted-foreground">{t('settings.webWorkspace.billing.waitingStripe')}</p> : null}
         </SettingsCard>
       ) : null}
     </>

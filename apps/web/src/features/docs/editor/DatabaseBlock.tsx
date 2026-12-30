@@ -12,6 +12,7 @@ import { useDatabase } from '../database/api'
 import { useDatabaseEnvValue } from '../database/context'
 import { DatabaseSurface } from '../database/DatabaseSurface'
 import { usePageEditorContext, type DatabaseBlockHost } from './pageEditorContext'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 /** Rows a table in a page shows before "Load more", and cards per board column before "Show more" (spec 3.5). */
 export const BLOCK_ROW_LIMIT = 25
@@ -27,6 +28,7 @@ const ISOLATED = { [ISOLATED_ATTR]: '' }
  * its margin or with the arrow keys, and Backspace deletes it then.
  */
 export function DatabaseBlockView({ block, editor }: DatabaseBlockViewProps) {
+  const { t } = useTranslation()
   const { databaseHost } = usePageEditorContext()
   const { databaseId, linkId } = block.props
   return (
@@ -39,7 +41,7 @@ export function DatabaseBlockView({ block, editor }: DatabaseBlockViewProps) {
       className="flex w-full min-w-0 flex-col py-1 font-sans text-sm wrap-normal [font-feature-settings:normal] [font-variant-ligatures:normal]"
     >
       {!databaseId ? (
-        <Notice>Database not found</Notice>
+        <Notice>{t('docs.editor.databaseNotFound')}</Notice>
       ) : !databaseHost ? (
         <DatabaseTitle databaseId={databaseId} linked={!!linkId} />
       ) : (
@@ -58,7 +60,7 @@ export function DatabaseBlockView({ block, editor }: DatabaseBlockViewProps) {
 /** `toExternalHTML`: a link to the database, as a Markdown export writes it. */
 export function DatabaseBlockExternalView({ block }: { block: { props: DatabaseBlockProps } }) {
   const { resolvePage } = usePageEditorContext()
-  const title = resolvePage(block.props.databaseId)?.title.trim() || 'Untitled'
+  const title = resolvePage(block.props.databaseId)?.title.trim() || i18n.t('docs.common.untitled')
   return (
     <p>
       <a href={`/docs/${block.props.databaseId}`}>{title}</a>
@@ -67,6 +69,7 @@ export function DatabaseBlockExternalView({ block }: { block: { props: DatabaseB
 }
 
 function DatabaseBlockBody({ host, blockId, databaseId, linkId, onShowOwnViews }: { host: DatabaseBlockHost; blockId: string; databaseId: string; linkId: string; onShowOwnViews: () => void }) {
+  const { t } = useTranslation()
   const query = useDatabase(host.workspaceId, databaseId)
   // Without a link this is the same query (one request, one cache entry).
   const viewsQuery = useDatabase(host.workspaceId, databaseId, linkId || null)
@@ -81,9 +84,9 @@ function DatabaseBlockBody({ host, blockId, databaseId, linkId, onShowOwnViews }
       <MissingDatabase workspaceId={host.workspaceId} databaseId={databaseId} />
     ) : (
       <Notice>
-        The database could not load.
+        {t('docs.editor.databaseCouldNotLoad')}
         <Button type="button" variant="outline" size="xs" onClick={() => void query.refetch()}>
-          Retry
+          {t('docs.common.retry')}
         </Button>
       </Notice>
     )
@@ -94,9 +97,9 @@ function DatabaseBlockBody({ host, blockId, databaseId, linkId, onShowOwnViews }
       <>
         <DatabaseTitle databaseId={databaseId} linked />
         <Notice>
-          {gone ? 'View not found' : 'The views could not load.'}
+          {gone ? t('docs.editor.viewNotFound') : t('docs.editor.viewsCouldNotLoad')}
           <Button type="button" variant="outline" size="xs" onClick={gone ? onShowOwnViews : () => void viewsQuery.refetch()}>
-            {gone ? "Show the database's own views" : 'Retry'}
+            {gone ? t('docs.editor.showOwnViews') : t('docs.common.retry')}
           </Button>
         </Notice>
       </>
@@ -134,9 +137,10 @@ function DatabaseBlockBody({ host, blockId, databaseId, linkId, onShowOwnViews }
 
 /** The database's own icon (only when set, as in Notion) and title; a click opens its full page; "↗" marks a linked view. */
 function DatabaseTitle({ databaseId, linked, title, icon }: { databaseId: string; linked: boolean; title?: string; icon?: string | null }) {
+  const { t } = useTranslation()
   const { resolvePage, onOpenPage } = usePageEditorContext()
   const page = resolvePage(databaseId)
-  const name = (title ?? page?.title ?? '').trim() || 'Untitled'
+  const name = (title ?? page?.title ?? '').trim() || t('docs.common.untitled')
   const emoji = icon !== undefined ? icon : page?.icon
   return (
     // The pill hangs 4 px into the margin, so the icon starts at the text edge.
@@ -152,16 +156,17 @@ function DatabaseTitle({ databaseId, linked, title, icon }: { databaseId: string
         </span>
       ) : null}
       <span className="truncate">{name}</span>
-      {linked ? <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-label="Linked view" /> : null}
+      {linked ? <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-label={t('docs.editor.linkedView')} /> : null}
     </button>
   )
 }
 
 /** A 404: the database is in the trash, or the viewer cannot read it (then its title stays hidden). */
 function MissingDatabase({ workspaceId, databaseId }: { workspaceId: string; databaseId: string }) {
+  const { t } = useTranslation()
   const trash = usePageTrash(workspaceId)
   const trashed = trash.data?.some((item) => item.id === databaseId)
-  return <Notice>{trashed ? 'Database in trash' : 'No access to this database'}</Notice>
+  return <Notice>{trashed ? t('docs.editor.databaseInTrash') : t('docs.editor.noAccessDatabase')}</Notice>
 }
 
 function Notice({ children }: { children: ReactNode }) {

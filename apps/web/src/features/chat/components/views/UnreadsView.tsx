@@ -21,12 +21,14 @@ import { Shortcut } from '@/shortcuts/Shortcut'
 import { MessagePreview } from './MessagePreview'
 import { useMarkAllReadWithUndo } from './useMarkAllReadWithUndo'
 import { useNearViewport } from '@/features/tasks/lib/useNearViewport'
+import { useTranslation } from '@/lib/i18n'
 
 /** The newest unread messages shown for each conversation; the rest is one click away. */
 const PREVIEW_LIMIT = 5
 
 /** One conversation's unread messages (the newest few of the loaded page), with "Mark as read" and a link to it. */
 function UnreadGroup({ conversation, state, people }: UnreadConversation & { people: readonly User[] }) {
+  const { t } = useTranslation()
   const { currentUserId } = useChatContext()
   const messages = useMessages(conversation.id)
   const markRead = useMarkRead()
@@ -49,7 +51,7 @@ function UnreadGroup({ conversation, state, people }: UnreadConversation & { peo
           <span className="truncate">{title}</span>
         </Link>
         <span className="shrink-0 text-xs text-muted-foreground">
-          {state.unreadCount} unread
+          {t('chat.views.unreads.unreadCount', { count: state.unreadCount })}
         </span>
         <Button
           type="button"
@@ -57,20 +59,20 @@ function UnreadGroup({ conversation, state, people }: UnreadConversation & { peo
           size="sm"
           className="ml-auto text-muted-foreground"
           disabled={markRead.isPending}
-          onClick={() => markRead.mutate(conversation.id, { onError: () => void toast.error('Could not mark as read. Try again.') })}
+          onClick={() => markRead.mutate(conversation.id, { onError: () => void toast.error(t('chat.views.unreads.markReadFailed')) })}
         >
-          Mark as read
+          {t('chat.views.unreads.markAsRead')}
         </Button>
       </div>
       {messages.isError ? (
         <p className="text-[0.8125rem] text-muted-foreground" role="alert">
-          Could not load these messages.{' '}
+          {t('chat.views.unreads.loadMessagesFailed')}{' '}
           <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => void messages.refetch()}>
-            Try again
+            {t('chat.views.unreads.retry')}
           </Button>
         </p>
       ) : (
-        <ol className="flex max-w-[90ch] flex-col gap-3" aria-label={`Unread messages in ${title}`}>
+        <ol className="flex max-w-[90ch] flex-col gap-3" aria-label={t('chat.views.unreads.unreadMessagesIn', { title })}>
           {shown.map((message) => (
             <li key={message.id}>
               <MessagePreview message={message} people={people} />
@@ -83,7 +85,7 @@ function UnreadGroup({ conversation, state, people }: UnreadConversation & { peo
           to={conversationPath(conversation.id)}
           className="self-start rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          {more} more unread {more === 1 ? 'message' : 'messages'}
+          {t('chat.views.unreads.moreUnreadMessages', { count: more })}
         </Link>
       ) : null}
     </section>
@@ -106,6 +108,7 @@ function ThreadGroup({
   channel: ConversationState | null
   people: readonly User[]
 }) {
+  const { t } = useTranslation()
   const { currentUserId } = useChatContext()
   const navigation = useChatNavigation()
   const href = useHref(threadPath(thread.conversationId, thread.root.id))
@@ -129,7 +132,7 @@ function ThreadGroup({
   }
 
   return (
-    <section ref={sectionRef} data-slot="unread-thread-group" aria-label={`Thread in ${title}`} className="flex flex-col gap-3 border-b px-4 py-3 max-[899px]:px-3">
+    <section ref={sectionRef} data-slot="unread-thread-group" aria-label={t('chat.views.unreads.threadIn', { title })} className="flex flex-col gap-3 border-b px-4 py-3 max-[899px]:px-3">
       <div className="flex min-w-0 items-center gap-2">
         <a
           href={href}
@@ -137,10 +140,10 @@ function ThreadGroup({
           className="flex min-w-0 items-center gap-2 rounded-sm text-[0.8125rem] font-semibold text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <ConversationIcon conversation={conversation} people={people} currentUserId={currentUserId} />
-          <span className="truncate">Thread in {title}</span>
+          <span className="truncate">{t('chat.views.unreads.threadIn', { title })}</span>
         </a>
         <span className="shrink-0 text-xs text-muted-foreground">
-          {thread.state.unreadReplies} unread {thread.state.unreadReplies === 1 ? 'reply' : 'replies'}
+          {t('chat.views.unreads.unreadReplies', { count: thread.state.unreadReplies })}
         </span>
         <Button
           type="button"
@@ -148,21 +151,21 @@ function ThreadGroup({
           size="sm"
           className="ml-auto text-muted-foreground"
           disabled={markThreadRead.isPending}
-          onClick={() => markThreadRead.mutate(thread.root.id, { onError: () => void toast.error('Could not mark as read. Try again.') })}
+          onClick={() => markThreadRead.mutate(thread.root.id, { onError: () => void toast.error(t('chat.views.unreads.markReadFailed')) })}
         >
-          Mark as read
+          {t('chat.views.unreads.markAsRead')}
         </Button>
       </div>
       <MessagePreview message={thread.root} people={people} clamp className="max-w-[90ch]" />
       {replies.isError ? (
         <p className="text-[0.8125rem] text-muted-foreground" role="alert">
-          Could not load these replies.{' '}
+          {t('chat.views.unreads.loadRepliesFailed')}{' '}
           <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => void replies.refetch()}>
-            Try again
+            {t('chat.views.unreads.retry')}
           </Button>
         </p>
       ) : (
-        <ol className="flex max-w-[90ch] flex-col gap-3 border-l-2 pl-3" aria-label={`Unread replies in the thread in ${title}`}>
+        <ol className="flex max-w-[90ch] flex-col gap-3 border-l-2 pl-3" aria-label={t('chat.views.unreads.unreadRepliesInThread', { title })}>
           {shown.map((message) => (
             <li key={message.id}>
               <MessagePreview message={message} people={people} />
@@ -176,7 +179,7 @@ function ThreadGroup({
           onClick={open}
           className="self-start rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          {more} more unread {more === 1 ? 'reply' : 'replies'}
+          {t('chat.views.unreads.moreUnreadReplies', { count: more })}
         </a>
       ) : null}
     </section>
@@ -188,6 +191,7 @@ function ThreadGroup({
  * muted conversation, newest activity first. "Mark all as read" also has `Shift+Esc` and offers Undo.
  */
 export function UnreadsView() {
+  const { t } = useTranslation()
   const { workspaceId } = useChatContext()
   const conversations = useConversations()
   const states = useConversationStates()
@@ -203,27 +207,27 @@ export function UnreadsView() {
       <PaneHeader className="max-[899px]:px-2">
         <ChatBackLink />
         <PaneTitle render={<h1 />} className="flex-1 text-sm">
-          Unreads
+          {t('chat.views.unreads.title')}
         </PaneTitle>
         {groups.length > 0 ? (
           <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={markAllRead}>
-            Mark all as read
+            {t('chat.views.unreads.markAllAsRead')}
             <Shortcut id="chat.markAllRead" className="max-[899px]:hidden" />
           </Button>
         ) : null}
       </PaneHeader>
       {failed ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-[0.8125rem] text-muted-foreground" role="alert">
-          Could not load your unread messages.
+          {t('chat.views.unreads.loadFailed')}
           <Button type="button" variant="outline" size="sm" onClick={() => void Promise.all([conversations.refetch(), states.refetch(), threads.refetch()])}>
-            Try again
+            {t('chat.views.unreads.retry')}
           </Button>
         </div>
       ) : loading ? (
         <div className="flex-1" />
       ) : groups.length === 0 ? (
         <div className="flex flex-1 flex-col p-6">
-          <EmptyState icon={TickCircle} title="You're all caught up" description="New messages and thread replies in your channels and direct messages show here." />
+          <EmptyState icon={TickCircle} title={t('chat.views.unreads.emptyTitle')} description={t('chat.views.unreads.emptyDescription')} />
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

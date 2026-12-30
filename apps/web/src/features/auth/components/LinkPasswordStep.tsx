@@ -4,6 +4,7 @@ import { ApiProblem } from '@orbit/api/problem'
 import { Button } from '@/components/ui/button'
 import { useLinkProviderSignIn, useProviderName } from '@/features/auth/api'
 import { AuthForm, AuthInput } from '@/features/auth/components/AuthForm'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * The password step when a provider account first connects to an existing Orbit account by its email.
@@ -18,16 +19,17 @@ export function LinkPasswordStep({ token, provider, email, onSignedIn, onTwoFact
   onTwoFactor: (token: string) => void
   onBack: (error: Error | null) => void
 }) {
+  const { t } = useTranslation()
   const link = useLinkProviderSignIn()
   const [password, setPassword] = useState('')
   const name = useProviderName()(provider)
   return (
     <AuthForm
-      title={`Connect ${name}`}
-      description={`An Orbit account for ${email} already exists. Enter its password to connect your ${name} account. You only do this once.`}
+      title={t('auth.linkProvider.title', { name })}
+      description={t('auth.linkProvider.description', { email, name })}
       error={link.error}
       pending={link.isPending}
-      submitLabel="Connect and sign in"
+      submitLabel={t('auth.linkProvider.submit')}
       onSubmit={async () => {
         try {
           const result = await link.mutateAsync({ password_token: token, password })
@@ -38,10 +40,10 @@ export function LinkPasswordStep({ token, provider, email, onSignedIn, onTwoFact
           throw error
         }
       }}
-      footer={<Button type="button" variant="link" className="h-auto p-0" onClick={() => onBack(null)}>Back</Button>}
+      footer={<Button type="button" variant="link" className="h-auto p-0" onClick={() => onBack(null)}>{t('auth.back')}</Button>}
     >
-      <AuthInput label="Email" value={email} />
-      <AuthInput label="Password" type="password" value={password} onChange={setPassword} />
+      <AuthInput label={t('auth.email')} value={email} />
+      <AuthInput label={t('auth.password')} type="password" value={password} onChange={setPassword} />
     </AuthForm>
   )
 }

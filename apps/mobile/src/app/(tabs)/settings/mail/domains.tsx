@@ -7,15 +7,17 @@ import { RouteSelect } from '../../../../components/settings/mail/DomainRoute'
 import { Note, SettingsCard, SettingsShell, WORKSPACE_NAV } from '../../../../components/settings/Shell'
 import { DIRECT, isMailDisabled, mailProblem } from '../../../../data/mail-settings'
 import { useDomainWrites, useMailboxList, useMailDomains, useMailProviders, useMailSendRoutes } from '../../../../hooks/mail-domains'
+import { useTranslation } from '../../../../i18n'
 import { Button, EmptyState, Input, LabelTip, Text } from '../../../../ui'
 
 /** The web's Settings → Mail → Domains: add a domain, publish its records, check them, catch-all, turn mail off, remove. */
 export default function MailDomainsScreen() {
+  const { t } = useTranslation()
   const manager = useMailManager()
   const domains = useMailDomains(manager)
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={manager ? () => domains.refetch() : undefined}>
-      <MailManagerGate title="Mail domains">
+    <SettingsShell title={t('mail.mobileSettings.common.settings')} nav={WORKSPACE_NAV} onRefresh={manager ? () => domains.refetch() : undefined}>
+      <MailManagerGate title={t('mail.mobileSettings.domains.title')}>
         <MailDomains />
       </MailManagerGate>
     </SettingsShell>
@@ -23,6 +25,7 @@ export default function MailDomainsScreen() {
 }
 
 function MailDomains() {
+  const { t } = useTranslation()
   const domains = useMailDomains()
   const mailboxes = useMailboxList()
   const providerList = useMailProviders('workspace')
@@ -57,15 +60,15 @@ function MailDomains() {
     <>
       {disabled ? (
         <View accessibilityRole="alert" className="gap-1 rounded-lg border border-border bg-card p-3">
-          <Text className="font-noto-medium text-[13px] text-foreground">Mail is off on this Orbit server</Text>
-          <Text className="text-[13px] leading-[19px] text-muted-foreground">An instance administrator can turn it on in Admin → Mail.</Text>
+          <Text className="font-noto-medium text-[13px] text-foreground">{t('mail.mobileSettings.domains.mailOffTitle')}</Text>
+          <Text className="text-[13px] leading-[19px] text-muted-foreground">{t('mail.mobileSettings.common.mailOffAdmin')}</Text>
         </View>
       ) : null}
-      <SettingsCard title="Add a domain" description="Orbit receives mail for the domain once its verification record is in the DNS.">
+      <SettingsCard title={t('mail.mobileSettings.domains.addTitle')} description={t('mail.mobileSettings.domains.addDescription')}>
         <View className="gap-3">
           <Input
-            label="Domain"
-            help="A domain belongs to one workspace. A subdomain of a domain of another workspace is refused."
+            label={t('mail.mobileSettings.domains.domainLabel')}
+            help={t('mail.mobileSettings.domains.domainHelp')}
             placeholder="example.com"
             autoCapitalize="none"
             autoCorrect={false}
@@ -82,31 +85,31 @@ function MailDomains() {
           />
           {providers.length > 0 ? (
             <View className="gap-1.5">
-              <LabelTip label="Receive mail" text="Through a provider, this server needs no open port 25. You can change it later." />
-              <RouteSelect label="Where the domain's mail arrives" value={route} providers={providers} disabled={disabled} onChange={setRoute} />
+              <LabelTip label={t('mail.mobileSettings.domains.receiveMail')} text={t('mail.mobileSettings.domains.receiveMailHelp')} />
+              <RouteSelect label={t('mail.mobileSettings.domains.arrivesLabel')} value={route} providers={providers} disabled={disabled} onChange={setRoute} />
             </View>
           ) : null}
           <View className="flex-row">
-            <Button label={create.isPending ? 'Adding…' : 'Add domain'} disabled={!name.trim() || create.isPending || disabled} onPress={submit} />
+            <Button label={create.isPending ? t('mail.mobileSettings.common.adding') : t('mail.mobileSettings.domains.addButton')} disabled={!name.trim() || create.isPending || disabled} onPress={submit} />
           </View>
-          {create.isError && !disabled ? <Note error>{mailProblem(create.error, 'The domain could not be added.')}</Note> : null}
-          {added && !create.isError ? <Note>{`${added.name} added. Publish its records below.`}</Note> : null}
+          {create.isError && !disabled ? <Note error>{mailProblem(create.error, t('mail.mobileSettings.domains.addFailed'))}</Note> : null}
+          {added && !create.isError ? <Note>{t('mail.mobileSettings.domains.addedNote', { name: added.name })}</Note> : null}
         </View>
       </SettingsCard>
       {domains.isPending ? (
-        <SettingsCard title="Domains">
-          <Note loading>Loading domains…</Note>
+        <SettingsCard title={t('mail.mobileSettings.domains.domainsTitle')}>
+          <Note loading>{t('mail.mobileSettings.domains.loading')}</Note>
         </SettingsCard>
       ) : null}
       {domains.isError ? (
-        <SettingsCard title="Domains">
+        <SettingsCard title={t('mail.mobileSettings.domains.domainsTitle')}>
           <View className="flex-row flex-wrap items-center gap-2">
-            <Note error>Domains could not be loaded.</Note>
-            <Button label="Retry" variant="ghost" size="sm" onPress={() => void domains.refetch()} />
+            <Note error>{t('mail.mobileSettings.domains.loadFailed')}</Note>
+            <Button label={t('mail.mobileSettings.common.retry')} variant="ghost" size="sm" onPress={() => void domains.refetch()} />
           </View>
         </SettingsCard>
       ) : null}
-      {domains.data?.length === 0 ? <EmptyState icon="global" title="No mail domains yet" description="Add a domain above, then publish its DNS records." /> : null}
+      {domains.data?.length === 0 ? <EmptyState icon="global" title={t('mail.mobileSettings.domains.emptyTitle')} description={t('mail.mobileSettings.domains.emptyDescription')} /> : null}
       {domains.data?.map((domain) => (
         <DomainCard
           key={domain.id}

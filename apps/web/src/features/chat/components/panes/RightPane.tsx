@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 import { useChatNavigation } from '@/features/chat/useChatNavigation'
+import { useTranslation } from '@/lib/i18n'
 
 interface RightPaneProps {
   title: string
@@ -17,6 +18,7 @@ interface RightPaneProps {
 
 /** The frame of a right pane: 48px header with the title and a close button, and Escape closes the pane. */
 function RightPane({ title, actions, children }: RightPaneProps) {
+  const { t } = useTranslation()
   const { closePane } = useChatNavigation()
   return (
     <section
@@ -35,8 +37,8 @@ function RightPane({ title, actions, children }: RightPaneProps) {
         <PaneTitle render={<h2 />}>{title}</PaneTitle>
         <div className="ml-auto flex items-center gap-2">
           {actions}
-          <Tip label="Close" side="bottom">
-            <Button variant="ghost" size="icon" aria-label={`Close ${title.toLowerCase()}`} onClick={closePane}>
+          <Tip label={t('chat.panes.rightPane.close')} side="bottom">
+            <Button variant="ghost" size="icon" aria-label={t('chat.panes.rightPane.closePane', { title: title.toLowerCase() })} onClick={closePane}>
               <Xmark className="size-5" />
             </Button>
           </Tip>
@@ -68,15 +70,16 @@ function RightPaneLoading() {
 
 /** A failed read: what failed, and "Try again". */
 function RightPaneError({ title, onRetry }: { title: string; onRetry: () => void }) {
+  const { t } = useTranslation()
   return (
     <Empty role="alert">
       <EmptyHeader>
         <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>Check your connection and try again.</EmptyDescription>
+        <EmptyDescription>{t('chat.panes.rightPane.checkConnection')}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" size="sm" onClick={onRetry}>
-          Try again
+          {t('chat.panes.rightPane.retry')}
         </Button>
       </EmptyContent>
     </Empty>

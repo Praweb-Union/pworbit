@@ -18,6 +18,7 @@ import { useComposerDock } from '@/features/mail/compose/useComposerDock'
 import { useMailTimeZone } from '@/features/mail/compose/useMailTimeZone'
 import { problemText } from '@/features/mail/mailLib'
 import { outboxStatus } from '@/features/mail/mailStatus'
+import { useTranslation } from '@/lib/i18n'
 
 const ROW =
   'flex w-full min-w-0 items-start gap-2 border-b px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset data-focused:shadow-[inset_2px_0_0_var(--primary)]'
@@ -43,6 +44,7 @@ export function DraftList({ drafts, focusedId, onFocus }: { drafts: MailDraft[] 
 }
 
 function DraftRow({ draft, focused, onFocus }: { draft: MailDraft; focused: boolean; onFocus: (id: string) => void }) {
+  const { t } = useTranslation()
   const { store } = useComposerDock()
   const remove = useDeleteDraft()
   const row = useFocusedRow(focused)
@@ -58,7 +60,7 @@ function DraftRow({ draft, focused, onFocus }: { draft: MailDraft; focused: bool
       role="button"
       tabIndex={0}
       className={cn(ROW, 'cursor-pointer hover:bg-foreground/[0.02]')}
-      aria-label={`Draft: ${draft.subject || '(no subject)'}`}
+      aria-label={t('mail.web.common.draftAria', { title: draft.subject || t('mail.web.common.noSubject') })}
       onClick={open}
       onKeyDown={(event) => {
         if (event.key === 'Enter' && event.target === event.currentTarget) open()
@@ -66,30 +68,38 @@ function DraftRow({ draft, focused, onFocus }: { draft: MailDraft; focused: bool
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-baseline gap-2">
-          <span className="shrink-0 text-[0.8125rem] font-semibold text-destructive">Draft</span>
+          <span className="shrink-0 text-[0.8125rem] font-semibold text-destructive">{t('mail.web.common.draft')}</span>
           <span className="min-w-0 truncate text-[0.8125rem] text-foreground">{recipientSummary(draft.to, draft.cc, draft.bcc)}</span>
           <span className="flex-1" />
           <span className="shrink-0 text-xs text-muted-foreground/70" title={new Date(draft.updated_at).toLocaleString()}>
             {relativeTime(draft.updated_at)}
           </span>
         </div>
-        <div className="truncate text-[0.8125rem] text-foreground">{draft.subject || '(no subject)'}</div>
+        <div className="truncate text-[0.8125rem] text-foreground">{draft.subject || t('mail.web.common.noSubject')}</div>
         <div className="truncate text-xs text-muted-foreground/70">{draftText(draft.body_html) || ' '}</div>
       </div>
-      <Tip label="Delete draft">
+      <Tip label={t('mail.web.common.deleteDraft')}>
         <Button
           type="button"
           variant="ghost"
           size="icon-xs"
           className="shrink-0 text-muted-foreground/70"
-          aria-label="Delete draft"
+          aria-label={t('mail.web.common.deleteDraft')}
           disabled={remove.isPending}
           onClick={async (event) => {
             event.stopPropagation()
-            if (!(await confirmAction({ title: 'Delete this draft?', description: 'Its text and files are deleted.', confirmLabel: 'Delete', danger: true }))) return
+            if (
+              !(await confirmAction({
+                title: t('mail.web.common.deleteDraftTitle'),
+                description: t('mail.web.common.deleteDraftDescription'),
+                confirmLabel: t('mail.web.actions.delete'),
+                danger: true,
+              }))
+            )
+              return
             remove.mutate(draft.id, {
               onSuccess: () => store.close(draft.id),
-              onError: (error) => toast.error(problemText(error, 'The draft could not be deleted.')),
+              onError: (error) => toast.error(problemText(error, t('mail.web.common.draftDeleteFailed'))),
             })
           }}
         >
@@ -133,24 +143,28 @@ function OutboundRow({
   focused: boolean
   onFocus: (id: string) => void
 }) {
+  const { t } = useTranslation()
   const { store } = useComposerDock()
   const cancel = useCancelOutbound()
   const timeZone = useMailTimeZone()
   const row = useFocusedRow(focused)
   const status = outboxStatus(item, now)
   const due = new Date(item.release_at)
-  const text = view === 'scheduled' && !item.hold_reason && due > now ? `Sends ${sendTimeLabel(due, now, timeZone, true)}` : status.text
+  const text =
+    view === 'scheduled' && !item.hold_reason && due > now
+      ? t('mail.web.sendLists.sends', { time: sendTimeLabel(due, now, timeZone, true) })
+      : status.text
   return (
     <div ref={row} data-slot="mail-outbound-row" data-focused={focused || undefined} className={ROW} onClick={() => onFocus(item.id)}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="min-w-0 truncate text-[0.8125rem] text-foreground">{recipientSummary(item.to, [], [])}</span>
-        <span className="truncate text-[0.8125rem] text-foreground">{item.subject || '(no subject)'}</span>
+        <span className="truncate text-[0.8125rem] text-foreground">{item.subject || t('mail.web.common.noSubject')}</span>
         <span className={cn('text-xs', status.problem ? 'text-destructive' : 'text-muted-foreground/70')} title={due.toLocaleString()}>
           {text}
         </span>
       </div>
       {status.canCancel ? (
-        <Tip label="It goes back to your drafts and opens">
+        <Tip label={t('mail.web.sendLists.cancelHint')}>
           <Button
             type="button"
             variant="outline"
@@ -163,13 +177,13 @@ function OutboundRow({
                 onError: (error) =>
                   toast.error(
                     error instanceof ApiProblem && error.code === 'already_sent'
-                      ? 'Too late: the message was already sent.'
-                      : problemText(error, 'The message could not be cancelled.'),
+                      ? t('mail.web.common.tooLateSent')
+                      : problemText(error, t('mail.web.sendLists.cancelFailed')),
                   ),
               })
             }
           >
-            Cancel send
+            {t('mail.web.actions.cancelSend')}
           </Button>
         </Tip>
       ) : null}

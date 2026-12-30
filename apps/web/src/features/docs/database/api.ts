@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { apiClient } from '@/api/client'
+import { i18n } from '@/lib/i18n'
 import { queryKeys } from '@/api/queryKeys'
 import {
   createDatabaseLink,
@@ -244,7 +245,7 @@ export function useUpdateValues(workspaceId: string, databaseId: string) {
     row: { id: ({ rowId }) => rowId, optimistic: (row, { values }) => ({ ...row, values: patchValues(row.values, values) }), reconcile: (_cached, row) => row },
     reconcile: (detail, row) => withTemplate(detail, row.id, () => row),
     reconcileRows: (data, request, row, _vars, context) => placeChangedRow(data, request, row.id, (cached) => ({ ...row, position: cached.position, preview: cached.preview }), context),
-    error: 'Could not save the value.',
+    error: i18n.t('docs.api.database.saveValueFailed'),
   })
 }
 
@@ -273,7 +274,7 @@ export function useUpdateRowTitle(workspaceId: string, databaseId: string) {
       withTemplate(detail, rowId, (row) => ({ ...row, title: page.title, version: page.version, updated_at: page.updated_at, updated_by: page.updated_by })),
     reconcileRows: (data, _request, page, { rowId }) =>
       patchRow(data, rowId, (row) => ({ ...row, title: page.title, version: page.version, updated_at: page.updated_at, updated_by: page.updated_by })),
-    error: 'Could not rename the row.',
+    error: i18n.t('docs.api.database.renameRowFailed'),
   })
 }
 
@@ -290,7 +291,7 @@ export function useCreateRow(workspaceId: string, databaseId: string) {
       return row
     },
     reconcile: (detail) => ({ ...detail, database: { ...detail.database, row_count: detail.database.row_count + 1 } }),
-    error: 'Could not add the row.',
+    error: i18n.t('docs.api.database.addRowFailed'),
   })
 }
 
@@ -323,7 +324,7 @@ export function useMoveRow(workspaceId: string, databaseId: string) {
       )
     },
     refetch: true,
-    error: 'Could not move the row.',
+    error: i18n.t('docs.api.database.moveRowFailed'),
   })
 }
 
@@ -340,15 +341,15 @@ export function useTrashRows(workspaceId: string, databaseId: string) {
     optimistic: (detail, { rows }) => ({ ...detail, database: { ...detail.database, row_count: Math.max(0, detail.database.row_count - rows.length) } }),
     rows: (data, _request, { rows }) => dropRows(data, new Set(rows.map((row) => row.id))),
     refetch: true,
-    error: 'Could not delete the rows.',
+    error: i18n.t('docs.api.database.deleteRowsFailed'),
   })
   const trash = (rows: TrashedRow[]) =>
     mutation.mutate(
       { rows },
       {
         onSuccess: () =>
-          toast.success(rows.length === 1 ? 'Row moved to the trash.' : `${rows.length} rows moved to the trash.`, {
-            action: { label: 'Undo', onClick: () => void restoreRows(queryClient, workspaceId, databaseId, rows) },
+          toast.success(i18n.t('docs.api.database.rowTrashed', { count: rows.length, formatted: rows.length.toLocaleString() }), {
+            action: { label: i18n.t('docs.api.database.undo'), onClick: () => void restoreRows(queryClient, workspaceId, databaseId, rows) },
           }),
       },
     )
@@ -363,7 +364,7 @@ async function restoreRows(queryClient: QueryClient, workspaceId: string, databa
     ),
   )
   const failed = results.find((result) => result.status === 'rejected')
-  if (failed) toast.error(databaseErrorMessage(failed.reason, 'Could not restore every row. Find them in the trash.'))
+  if (failed) toast.error(databaseErrorMessage(failed.reason, i18n.t('docs.api.database.restoreRowsFailed')))
   void queryClient.invalidateQueries({ queryKey: queryKeys.database(workspaceId, databaseId) })
   void queryClient.invalidateQueries({ queryKey: queryKeys.pages.trash(workspaceId) })
 }
@@ -382,7 +383,7 @@ export function useCreateProperty(workspaceId: string, databaseId: string) {
       views: source ? detail.views.map((view) => withCopiedColumn(view, source, property.id)) : detail.views,
     }),
     refetch: true,
-    error: 'Could not add the property.',
+    error: i18n.t('docs.api.database.addPropertyFailed'),
   })
 }
 
@@ -404,7 +405,7 @@ export function useUpdateProperty(workspaceId: string, databaseId: string) {
       ),
     }),
     refetch: true,
-    error: 'Could not change the property.',
+    error: i18n.t('docs.api.database.changePropertyFailed'),
   })
 }
 
@@ -435,7 +436,7 @@ export function useDeleteProperty(workspaceId: string, databaseId: string) {
     },
     optimistic: (detail, propertyId) => ({ ...detail, properties: detail.properties.filter((property) => property.id !== propertyId) }),
     refetch: true,
-    error: 'Could not delete the property.',
+    error: i18n.t('docs.api.database.deletePropertyFailed'),
   })
 }
 
@@ -451,7 +452,7 @@ export function useCreateView(workspaceId: string, databaseId: string, linkId?: 
       },
       reconcile: (detail, view) => ({ ...detail, views: [...detail.views, view] }),
       refetch: true,
-      error: 'Could not add the view.',
+      error: i18n.t('docs.api.database.addViewFailed'),
     },
     linkId,
   )
@@ -479,7 +480,7 @@ export function useUpdateView(workspaceId: string, databaseId: string, linkId?: 
     }),
     reconcile: (detail, saved) => ({ ...detail, views: detail.views.map((view) => (view.id === saved.id ? saved : view)) }),
     refetch: false,
-    error: 'Could not save the view.',
+    error: i18n.t('docs.api.database.saveViewFailed'),
   }, linkId)
 }
 
@@ -489,7 +490,7 @@ export function useDeleteView(workspaceId: string, databaseId: string, linkId?: 
       await deleteDatabaseView({ client: apiClient, path: { ...path, view_id: viewId }, ...(linkId ? { query: { link_id: linkId } } : {}), throwOnError: true })
     },
     optimistic: (detail, viewId) => ({ ...detail, views: detail.views.filter((view) => view.id !== viewId) }),
-    error: 'Could not delete the view.',
+    error: i18n.t('docs.api.database.deleteViewFailed'),
   }, linkId)
 }
 

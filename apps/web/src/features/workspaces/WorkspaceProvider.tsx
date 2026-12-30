@@ -10,6 +10,7 @@ import { OrbitUnavailable } from '@/components/common/OrbitUnavailable'
 import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { firstLoadFailed } from '@/lib/connection'
 import { useAuthOptions } from '@/features/auth/api'
+import { useTranslation } from '@/lib/i18n'
 const preferenceKey = 'orbit:selected_workspace'
 const emptyWorkspaces: WorkspaceRecord[] = []
 /** What an operator with no workspace can open: Admin and their own account settings. */
@@ -18,6 +19,7 @@ const operatorPages = /^\/(admin|profile)(\/|$)/
 const profilePages = /^\/profile(\/|$)/
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   const query = useWorkspaces()
   const location = useLocation()
   const navigate = useNavigate()
@@ -42,7 +44,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   // With workspaces from before, a refetch that lost the connection keeps the app on screen (the banner in the shell
   // tells the user); one the server refused does not.
-  if (firstLoadFailed(query)) return <OrbitUnavailable detail="Your workspaces could not be loaded." onRetry={() => void query.refetch()} />
+  if (firstLoadFailed(query)) return <OrbitUnavailable detail={t('profile.workspacesWeb.workspaceProvider.loadError')} onRetry={() => void query.refetch()} />
   if (query.data === undefined) return <LoadingScreen />
   if (!value) {
     // Operators (the root user, instance admins) are not customers: with no workspace they land in Admin, without

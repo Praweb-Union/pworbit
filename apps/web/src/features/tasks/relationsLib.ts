@@ -1,16 +1,17 @@
 import type { TaskRelationRecord } from '@orbit/api/generated/types.gen'
 import type { Task, TaskStatusDef } from '@/features/tasks/api/models'
+import { i18n } from '@/lib/i18n'
 
 /** What the picker chooses a task for. `blocked_by` is stored server-side as "the other task blocks this one". */
 export type RelationKind = 'duplicate' | 'blocks' | 'blocked_by' | 'related'
 export type RelationGroupKey = 'duplicate_of' | 'blocked_by' | 'blocks' | 'related' | 'duplicated_by'
 
 export const RELATION_GROUP_LABEL: Record<RelationGroupKey, string> = {
-  duplicate_of: 'Duplicate of',
-  blocked_by: 'Blocked by',
-  blocks: 'Blocks',
-  related: 'Related',
-  duplicated_by: 'Duplicated by',
+  get duplicate_of() { return i18n.t('tasks.task.relationDuplicateOf') },
+  get blocked_by() { return i18n.t('tasks.task.relationBlockedBy') },
+  get blocks() { return i18n.t('tasks.task.relationBlocks') },
+  get related() { return i18n.t('tasks.task.relationRelated') },
+  get duplicated_by() { return i18n.t('tasks.task.relationDuplicatedBy') },
 }
 
 const GROUP_ORDER: RelationGroupKey[] = ['duplicate_of', 'blocked_by', 'blocks', 'related', 'duplicated_by']
@@ -48,21 +49,23 @@ export function relatedTaskIds(relations: TaskRelationRecord[]): string[] {
 export function pickerTitle(kind: RelationKind, subject: string | number): string {
   switch (kind) {
     case 'duplicate':
-      return typeof subject === 'number' ? `Mark ${subject} tasks as duplicate of…` : `Mark ${subject} as duplicate of…`
+      return typeof subject === 'number'
+        ? i18n.t('tasks.task.pickerMarkDuplicateMany', { subject })
+        : i18n.t('tasks.task.pickerMarkDuplicate', { subject })
     case 'blocks':
-      return `${subject} blocks…`
+      return i18n.t('tasks.task.pickerBlocks', { subject })
     case 'blocked_by':
-      return `${subject} is blocked by…`
+      return i18n.t('tasks.task.pickerBlockedBy', { subject })
     case 'related':
-      return `Relate ${subject} to…`
+      return i18n.t('tasks.task.pickerRelated', { subject })
   }
 }
 
 export const ADD_RELATION_OPTIONS: Array<{ kind: RelationKind; label: string }> = [
-  { kind: 'blocks', label: 'Blocks…' },
-  { kind: 'blocked_by', label: 'Blocked by…' },
-  { kind: 'related', label: 'Related to…' },
-  { kind: 'duplicate', label: 'Mark as duplicate of…' },
+  { kind: 'blocks', get label() { return i18n.t('tasks.task.relationBlocksOption') } },
+  { kind: 'blocked_by', get label() { return i18n.t('tasks.task.relationBlockedByOption') } },
+  { kind: 'related', get label() { return i18n.t('tasks.task.relationRelatedOption') } },
+  { kind: 'duplicate', get label() { return i18n.t('tasks.task.relationDuplicateOption') } },
 ]
 
 /** Deduped picker rows: identifier, title or description contain the query; excluded ids and (optionally) duplicates dropped. */
@@ -93,11 +96,11 @@ export function pickerCandidates({ tasks, query, excludeIds, excludeDuplicates, 
 
 export function duplicateToastMessage(count: number, targetIdentifier: string): string {
   return count === 1
-    ? `Marked as duplicate of ${targetIdentifier}`
-    : `Marked ${count} tasks as duplicate of ${targetIdentifier}`
+    ? i18n.t('tasks.task.duplicateMarkedOne', { target: targetIdentifier })
+    : i18n.t('tasks.task.duplicateMarkedMany', { count, target: targetIdentifier })
 }
 
 export function duplicateErrorMessage(verb: 'mark' | 'unmark', error: unknown): string {
   const reason = error instanceof Error && error.message ? ` ${error.message}` : ''
-  return `Couldn't ${verb} as duplicate.${reason}`
+  return i18n.t(verb === 'mark' ? 'tasks.task.duplicateErrorMark' : 'tasks.task.duplicateErrorUnmark', { reason })
 }

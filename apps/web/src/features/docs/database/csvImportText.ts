@@ -1,31 +1,32 @@
 import type { DatabaseImportResult } from '@orbit/api/generated/types.gen'
 import { ApiProblem } from '@orbit/api/problem'
 import type { CsvTable } from '@orbit/database/csv'
+import { i18n } from '@/lib/i18n'
 
 /** The words for a failed import: a 422 names the row or column it is about. */
 export function csvImportErrorMessage(error: unknown, table: CsvTable): string {
   if (error instanceof ApiProblem) {
-    if (error.code === 'database_row_limit') return 'The rows do not fit: a database holds at most 50,000 rows.'
-    if (error.code === 'database_property_limit') return 'The new properties do not fit: a database holds at most 100 properties.'
-    if (error.code === 'page_locked') return 'This database is locked. Unlock it to add properties, or map every column to an existing property or Skip.'
-    if (error.status === 413) return 'The file is too large to import (5 MB at most).'
+    if (error.code === 'database_row_limit') return i18n.t('docs.api.csv.rowLimit')
+    if (error.code === 'database_property_limit') return i18n.t('docs.api.csv.propertyLimit')
+    if (error.code === 'page_locked') return i18n.t('docs.api.csv.locked')
+    if (error.status === 413) return i18n.t('docs.api.csv.fileTooLarge')
     if (error.status === 422) {
       const row = /^rows\[(\d+)\]/.exec(error.detail)
-      if (row) return `Row ${Number(row[1]) + 1} has more cells than the file has columns.`
+      if (row) return i18n.t('docs.api.csv.rowCells', { row: Number(row[1]) + 1 })
       const column = /^columns\[(\d+)\]/.exec(error.detail)
-      if (column) return `Column “${table.header[Number(column[1])] ?? ''}” cannot be imported this way. Choose another property for it.`
-      if (error.detail === 'columns') return 'Map one column to the title, and each property to one column at most.'
+      if (column) return i18n.t('docs.api.csv.columnImport', { name: table.header[Number(column[1])] ?? '' })
+      if (error.detail === 'columns') return i18n.t('docs.api.csv.mapColumns')
       return error.detail
     }
   }
-  return 'Could not import the CSV. Try again.'
+  return i18n.t('docs.api.csv.importFailed')
 }
 
 /** What an import did, in words ("Imported 12 rows. 3 new options."). */
 export function importSummary(result: DatabaseImportResult): string {
-  const parts = [`Imported ${result.created_rows.toLocaleString()} ${result.created_rows === 1 ? 'row' : 'rows'}.`]
-  if (result.created_options > 0) parts.push(`${result.created_options.toLocaleString()} new ${result.created_options === 1 ? 'option' : 'options'}.`)
-  if (result.cleared > 0) parts.push(`${result.cleared.toLocaleString()} ${result.cleared === 1 ? 'value' : 'values'} left empty.`)
-  if (result.values_truncated > 0) parts.push(`${result.values_truncated.toLocaleString()} long ${result.values_truncated === 1 ? 'value was' : 'values were'} cut.`)
+  const parts = [i18n.t('docs.api.csv.imported', { count: result.created_rows, formatted: result.created_rows.toLocaleString() })]
+  if (result.created_options > 0) parts.push(i18n.t('docs.api.csv.newOptions', { count: result.created_options, formatted: result.created_options.toLocaleString() }))
+  if (result.cleared > 0) parts.push(i18n.t('docs.api.csv.leftEmpty', { count: result.cleared, formatted: result.cleared.toLocaleString() }))
+  if (result.values_truncated > 0) parts.push(i18n.t('docs.api.csv.cut', { count: result.values_truncated, formatted: result.values_truncated.toLocaleString() }))
   return parts.join(' ')
 }

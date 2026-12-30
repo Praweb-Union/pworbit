@@ -7,6 +7,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { useRequestEmailChange } from '@/features/auth/api'
 import { CurrentPassword } from '@/features/auth/components/CurrentPassword'
+import { useTranslation } from '@/lib/i18n'
 
 /** A 401 is about the password or the sign-in, a 422 about the address; the rest shows under the form. */
 function errorPlace(error: unknown): 'password' | 'email' | 'form' | null {
@@ -21,27 +22,28 @@ function errorPlace(error: unknown): 'password' | 'email' | 'form' | null {
  * address; the email changes only once it is opened, so the dialog ends on "Check your inbox".
  */
 export function EmailChangeDialog({ currentEmail, hasPassword, onClose }: { currentEmail: string; hasPassword: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
   const request = useRequestEmailChange()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
   const emailId = useId()
   const place = errorPlace(request.error)
-  const detail = request.error instanceof ApiProblem ? request.error.detail : 'The email could not be changed.'
+  const detail = request.error instanceof ApiProblem ? request.error.detail : t('profile.web.emailChangeDialog.error')
 
   return (
     <Modal
-      title={sentTo ? 'Check your inbox' : 'Change your email'}
+      title={sentTo ? t('profile.web.emailChangeDialog.checkInbox') : t('profile.web.emailChangeDialog.title')}
       description={sentTo
-        ? `We sent a link to ${sentTo}. Open it within 60 minutes to finish the change. Until then, you sign in with ${currentEmail}.`
-        : 'We send a link to the new address. Your email changes when you open it.'}
+        ? t('profile.web.emailChangeDialog.sentDescription', { email: sentTo, currentEmail })
+        : t('profile.web.emailChangeDialog.description')}
       onClose={onClose}
       dismissible={!request.isPending}
       className="sm:max-w-120"
     >
       {sentTo ? (
         <DialogFooter>
-          <DialogClose render={<Button type="button" />}>Done</DialogClose>
+          <DialogClose render={<Button type="button" />}>{t('profile.web.emailChangeDialog.done')}</DialogClose>
         </DialogFooter>
       ) : (
         <form className="grid gap-4" onSubmit={(event) => {
@@ -51,16 +53,16 @@ export function EmailChangeDialog({ currentEmail, hasPassword, onClose }: { curr
         }}>
           <FieldGroup>
             <Field data-invalid={place === 'email' || undefined}>
-              <FieldLabel htmlFor={emailId}>New email</FieldLabel>
+              <FieldLabel htmlFor={emailId}>{t('profile.web.emailChangeDialog.newEmail')}</FieldLabel>
               <Input id={emailId} type="email" required autoFocus autoComplete="email" aria-invalid={place === 'email' || undefined} value={email} onChange={(event) => setEmail(event.target.value)} />
-              {place === 'email' ? <FieldError>{detail}</FieldError> : <FieldDescription>Now {currentEmail}.</FieldDescription>}
+              {place === 'email' ? <FieldError>{detail}</FieldError> : <FieldDescription>{t('profile.web.emailChangeDialog.now', { email: currentEmail })}</FieldDescription>}
             </Field>
-            <CurrentPassword returnTo="/profile" autoFocus={false} hasPassword={hasPassword} value={password} onChange={setPassword} error={place === 'password' ? request.error : null} fallback="The email could not be changed." />
+            <CurrentPassword returnTo="/profile" autoFocus={false} hasPassword={hasPassword} value={password} onChange={setPassword} error={place === 'password' ? request.error : null} fallback={t('profile.web.emailChangeDialog.error')} />
           </FieldGroup>
           {place === 'form' ? <p role="alert" className="text-[0.8125rem] text-destructive">{detail}</p> : null}
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="ghost" disabled={request.isPending} />}>Cancel</DialogClose>
-            <Button type="submit" disabled={request.isPending || !email.trim() || (hasPassword && !password)}>{request.isPending ? 'Sending…' : 'Send link'}</Button>
+            <DialogClose render={<Button type="button" variant="ghost" disabled={request.isPending} />}>{t('profile.web.emailChangeDialog.cancel')}</DialogClose>
+            <Button type="submit" disabled={request.isPending || !email.trim() || (hasPassword && !password)}>{request.isPending ? t('profile.web.emailChangeDialog.sending') : t('profile.web.emailChangeDialog.sendLink')}</Button>
           </DialogFooter>
         </form>
       )}

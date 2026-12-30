@@ -12,6 +12,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { useSetWorkspaceProfile, useWorkspaceProfile } from '@/features/profile/api'
 import { PROFILE_LIMITS, phoneValid } from '@/features/profile/profileLib'
 import { FieldGrid } from '@/features/settings/components/SettingsParts'
+import { useTranslation } from '@/lib/i18n'
 
 type Parts = { title: string; pronouns: string; phone: string; bio: string }
 
@@ -28,6 +29,7 @@ function trimmed(parts: Parts): Parts {
  * workspace see these in place of the account's. A new one starts from the account's details.
  */
 export function WorkspaceProfileCard({ workspace }: { workspace: WorkspaceRecord }) {
+  const { t } = useTranslation()
   const me = useCurrentUser().data
   const profile = useWorkspaceProfile(workspace.id)
   const setProfile = useSetWorkspaceProfile(workspace.id, me?.id ?? '')
@@ -70,30 +72,30 @@ export function WorkspaceProfileCard({ workspace }: { workspace: WorkspaceRecord
   return (
     <form onSubmit={save}>
       <SettingsCard
-        title={`Profile in ${workspace.name}`}
-        description="People in this workspace see these details in place of your title, pronouns, phone number and bio. Your name, picture and time zone stay the same in every workspace."
+        title={t('profile.web.workspaceProfileCard.title', { workspace: workspace.name })}
+        description={t('profile.web.workspaceProfileCard.description')}
         actions={on ? (
           <Button type="submit" variant="outline" disabled={!dirty || phoneInvalid || setProfile.isPending}>
-            {setProfile.isPending ? 'Saving…' : 'Save'}
+            {setProfile.isPending ? t('profile.web.workspaceProfileCard.saving') : t('profile.web.workspaceProfileCard.save')}
           </Button>
         ) : null}
       >
         <Label className="flex items-center gap-2">
           <Switch checked={on} disabled={setProfile.isPending} onCheckedChange={toggle} />
-          Use a separate profile in this workspace
+          {t('profile.web.workspaceProfileCard.useSeparate')}
         </Label>
         {on ? (
           <FieldGrid className="mt-4">
             <Field>
-              <FieldLabel htmlFor="workspace-profile-title">Title</FieldLabel>
+              <FieldLabel htmlFor="workspace-profile-title">{t('profile.web.workspaceProfileCard.titleLabel')}</FieldLabel>
               <Input id="workspace-profile-title" maxLength={PROFILE_LIMITS.title} value={form.title} onChange={(e) => set({ title: e.target.value })} />
             </Field>
             <Field>
-              <FieldLabel htmlFor="workspace-profile-pronouns">Pronouns</FieldLabel>
+              <FieldLabel htmlFor="workspace-profile-pronouns">{t('profile.web.workspaceProfileCard.pronouns')}</FieldLabel>
               <Input id="workspace-profile-pronouns" maxLength={PROFILE_LIMITS.pronouns} value={form.pronouns} onChange={(e) => set({ pronouns: e.target.value })} />
             </Field>
             <Field data-invalid={phoneInvalid || undefined}>
-              <FieldLabel htmlFor="workspace-profile-phone">Phone number</FieldLabel>
+              <FieldLabel htmlFor="workspace-profile-phone">{t('profile.web.workspaceProfileCard.phoneNumber')}</FieldLabel>
               <Input
                 id="workspace-profile-phone"
                 type="tel"
@@ -103,17 +105,17 @@ export function WorkspaceProfileCard({ workspace }: { workspace: WorkspaceRecord
                 value={form.phone}
                 onChange={(e) => set({ phone: e.target.value })}
               />
-              {phoneInvalid ? <FieldError>Use digits, spaces and + - ( ) . only.</FieldError> : null}
+              {phoneInvalid ? <FieldError>{t('profile.web.workspaceProfileCard.phoneInvalid')}</FieldError> : null}
             </Field>
             <Field className="min-[900px]:col-span-2">
-              <FieldLabel htmlFor="workspace-profile-bio">Bio</FieldLabel>
+              <FieldLabel htmlFor="workspace-profile-bio">{t('profile.web.workspaceProfileCard.bio')}</FieldLabel>
               <Textarea id="workspace-profile-bio" maxLength={PROFILE_LIMITS.bio} rows={3} value={form.bio} onChange={(e) => set({ bio: e.target.value })} />
             </Field>
           </FieldGrid>
         ) : null}
         {setProfile.isError ? (
           <p className="mt-2 text-xs text-destructive" role="alert">
-            {setProfile.error instanceof ApiProblem ? setProfile.error.detail : 'Your workspace profile could not be saved.'}
+            {setProfile.error instanceof ApiProblem ? setProfile.error.detail : t('profile.web.workspaceProfileCard.saveError')}
           </p>
         ) : null}
       </SettingsCard>

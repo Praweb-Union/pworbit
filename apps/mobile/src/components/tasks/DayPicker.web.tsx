@@ -1,15 +1,17 @@
 import { createElement } from 'react'
 
 import { fonts, useTheme } from '../../theme'
+import { useTranslation } from '../../i18n'
 
 const isoDay = (day: Date) => `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
 
 /** The browser's date field: the system picker has no web version (the web preview of the app). */
 export function DayPicker({ value, onPick }: { value: Date; onPick: (day: Date) => void; onCancel: () => void }) {
   const { colors, scheme } = useTheme()
+  const { t } = useTranslation()
   return createElement('input', {
     type: 'date',
-    'aria-label': 'Due date',
+    'aria-label': t('tasks.mobile.dueDate'),
     defaultValue: isoDay(value),
     onChange: (event: { target: { value: string } }) => {
       const [year, month, day] = event.target.value.split('-').map(Number)

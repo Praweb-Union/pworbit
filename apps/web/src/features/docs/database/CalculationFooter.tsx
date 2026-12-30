@@ -12,6 +12,7 @@ import { CALCULATION_LABELS, calculationsFor, formatCalculation, type Calculatio
 import { filterTypeOf } from '@orbit/database/formula/values'
 import type { DatabaseCalculation, Property, ViewConfig } from '@orbit/database/types'
 import { useDatabaseEnv } from './context'
+import { useTranslation } from '@/lib/i18n'
 
 interface CalculationFooterProps {
   columns: { property: Property; width: number }[]
@@ -23,13 +24,14 @@ interface CalculationFooterProps {
 
 /** The table's footer (spec P2 4.5): one calculation per column, chosen from a menu; a change is a view change. */
 export function CalculationFooter({ columns, results, config, onConfig }: CalculationFooterProps) {
+  const { t } = useTranslation()
   const setCalculation = (propertyId: string, fn: DatabaseCalculation | null) => {
     const { [propertyId]: _replaced, ...rest } = config.calculations
     onConfig({ ...config, calculations: fn ? { ...rest, [propertyId]: fn } : rest })
   }
   return (
     <div role="rowgroup" className="sticky bottom-0 z-10 bg-background">
-      <div role="row" aria-label="Calculations" className="group/footer flex h-[33px] text-sm text-muted-foreground">
+      <div role="row" aria-label={t('docs.db.calc.calculations')} className="group/footer flex h-[33px] text-sm text-muted-foreground">
         {columns.map(({ property, width }) => (
           <div key={property.id} role="gridcell" className="flex shrink-0" style={{ width }}>
             <CalculationCell property={property} result={results?.[property.id]} fn={config.calculations[property.id] ?? null} onChange={(fn) => setCalculation(property.id, fn)} />
@@ -48,6 +50,7 @@ interface CalculationCellProps {
 }
 
 function CalculationCell({ property, result: raw, fn, onChange }: CalculationCellProps) {
+  const { t } = useTranslation()
   const { ctx } = useDatabaseEnv()
   const [open, setOpen] = useState(false)
   const result = fn && raw ? formatCalculation(property, fn, raw, ctx) : null
@@ -57,7 +60,7 @@ function CalculationCell({ property, result: raw, fn, onChange }: CalculationCel
         render={
           <button
             type="button"
-            aria-label={fn ? `${property.name}: ${CALCULATION_LABELS[fn].name} ${result?.value ?? '…'}` : `Calculate ${property.name}`}
+            aria-label={fn ? `${property.name}: ${CALCULATION_LABELS[fn].name} ${result?.value ?? '…'}` : t('docs.db.calc.calculateFor', { name: property.name })}
             className="flex min-w-0 flex-1 items-center justify-end gap-1.5 px-2 outline-none hover:bg-muted/60 focus-visible:bg-muted/60 aria-expanded:bg-muted/60"
           />
         }
@@ -68,14 +71,14 @@ function CalculationCell({ property, result: raw, fn, onChange }: CalculationCel
             <span className="truncate text-foreground tabular-nums">{result?.value ?? '…'}</span>
           </>
         ) : (
-          <span className={cn('truncate text-xs', !open && 'hover-fine:opacity-0 hover-fine:group-hover/footer:opacity-100')}>Calculate</span>
+          <span className={cn('truncate text-xs', !open && 'hover-fine:opacity-0 hover-fine:group-hover/footer:opacity-100')}>{t('docs.db.calc.calculate')}</span>
         )}
       </DropdownMenuTrigger>
       {open ? (
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuRadioGroup value={fn ?? 'none'} onValueChange={(value: string) => onChange(value === 'none' ? null : (value as DatabaseCalculation))}>
             <DropdownMenuRadioItem value="none" closeOnClick>
-              None
+              {t('docs.db.calc.none')}
             </DropdownMenuRadioItem>
             <DropdownMenuSeparator />
             {calculationsFor(filterTypeOf(property)).map((option) => (

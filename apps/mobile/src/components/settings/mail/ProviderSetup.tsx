@@ -6,17 +6,13 @@ import type { MailProviderSetup } from '@orbit/api/generated/types.gen'
 import type { MailProviderView, ProviderScope } from '../../../data/mail-domains-api'
 import type { MailSendRouteView } from '../../../data/mail-sending-api'
 import { useMailSendRoutes } from '../../../hooks/mail-domains'
+import { useTranslation } from '../../../i18n'
 import { useTheme } from '../../../theme'
 import { Button, Icon, LabelTip, Text } from '../../../ui'
 import { CopyButton } from './DomainRecords'
+import { secretLabel } from './mailI18n'
 import { ProviderSendRouteForm } from './SendRouteForm'
 import { RouteCreatedDialog } from './SendRouteList'
-
-const SECRET_LABELS: Record<string, string> = {
-  signing_secret: 'Signing secret',
-  basic_user: 'User name',
-  basic_password: 'Password',
-}
 
 /** One value to paste at the provider, with a copy button. */
 function CopyRow({ label, value }: { label: string; value: string }) {
@@ -38,6 +34,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
  * secrets Orbit made, which only the create answer has. With `provider`: **Also send through this provider**.
  */
 export function ProviderSetup({ setup, generated, provider, scope }: { setup: MailProviderSetup; generated?: Record<string, string> | null; provider?: MailProviderView; scope?: ProviderScope }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const secrets = Object.entries(generated ?? {})
   return (
@@ -46,14 +43,14 @@ export function ProviderSetup({ setup, generated, provider, scope }: { setup: Ma
         <View accessibilityRole="alert" className="gap-1 rounded-lg border border-border bg-card p-3">
           <View className="flex-row items-center gap-1.5">
             <Icon name="danger" size={16} color={colors.foreground} />
-            <Text className="min-w-0 flex-1 font-noto-medium text-[13px] text-foreground">Copy these now. Orbit does not show them again.</Text>
+            <Text className="min-w-0 flex-1 font-noto-medium text-[13px] text-foreground">{t('mail.mobileSettings.providerSetup.copyNow')}</Text>
           </View>
-          <Text className="text-[12px] leading-[17px] text-muted-foreground">If you lose them, remove the provider and add it again.</Text>
+          <Text className="text-[12px] leading-[17px] text-muted-foreground">{t('mail.mobileSettings.providerSetup.loseThem')}</Text>
         </View>
       ) : null}
-      <CopyRow label="Webhook URL" value={setup.webhook_url} />
+      <CopyRow label={t('mail.mobileSettings.providerSetup.webhookUrl')} value={setup.webhook_url} />
       {secrets.map(([name, value]) => (
-        <CopyRow key={name} label={SECRET_LABELS[name] ?? name} value={value} />
+        <CopyRow key={name} label={secretLabel(t, name)} value={value} />
       ))}
       <View className="gap-1.5">
         {setup.steps.map((step, index) => (
@@ -66,8 +63,8 @@ export function ProviderSetup({ setup, generated, provider, scope }: { setup: Ma
       {setup.worker_script ? (
         <View className="gap-1">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="font-noto-medium text-[12px] text-muted-foreground">Email Worker script</Text>
-            <CopyButton text={setup.worker_script} label="Script" />
+            <Text className="font-noto-medium text-[12px] text-muted-foreground">{t('mail.mobileSettings.providerSetup.emailWorkerScript')}</Text>
+            <CopyButton text={setup.worker_script} label={t('mail.mobileSettings.common.script')} />
           </View>
           <ScrollView nestedScrollEnabled className="max-h-72 rounded-md border border-border bg-muted/40">
             <Text selectable className="p-2 font-mono text-[12px] leading-[17px]">
@@ -83,6 +80,7 @@ export function ProviderSetup({ setup, generated, provider, scope }: { setup: Ma
 
 /** **Also send through this provider**, or the route that already does. */
 function ProviderSendRoute({ provider, scope }: { provider: MailProviderView; scope: ProviderScope }) {
+  const { t } = useTranslation()
   const routes = useMailSendRoutes(scope)
   const [adding, setAdding] = useState(false)
   const [created, setCreated] = useState<MailSendRouteView | null>(null)
@@ -93,13 +91,13 @@ function ProviderSendRoute({ provider, scope }: { provider: MailProviderView; sc
   return (
     <View className="gap-2 border-t border-border pt-3">
       <LabelTip
-        label={route ? `Also sends mail through the route ${route.name}` : 'Send mail too'}
+        label={route ? t('mail.mobileSettings.providerSetup.alsoSendsThrough', { name: route.name }) : t('mail.mobileSettings.providerSetup.sendMailToo')}
         className="font-noto-medium text-[13px] text-foreground"
-        text="A send route with the same account, so your domains can send through this provider. Orbit asks only for what the provider does not have yet."
+        text={t('mail.mobileSettings.providerSetup.sendRouteHelp')}
       />
       {route ? null : (
         <View className="flex-row">
-          <Button label="Also send through this provider" variant="outline" size="sm" onPress={() => setAdding(true)} />
+          <Button label={t('mail.mobileSettings.providerSetup.alsoSendThrough')} variant="outline" size="sm" onPress={() => setAdding(true)} />
         </View>
       )}
       {adding ? <ProviderSendRouteForm scope={scope} provider={provider} onClose={() => setAdding(false)} onCreated={setCreated} /> : null}

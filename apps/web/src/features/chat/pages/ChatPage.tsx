@@ -42,8 +42,16 @@ import { homeConversation, orbitLinkTarget, PANE_WIDTH, paneLayout, rightPaneOf,
 import { openedByPointer, useElementWidth, useInputModality, useIsPhone } from './useChatViewport'
 import { loadFailed } from '@/lib/connection'
 import { useIsGuest } from '@/features/workspaces/permissions'
+import { useTranslation } from '@/lib/i18n'
 
-const PANE_LABEL: Record<RightPane['kind'], string> = { thread: 'Thread', search: 'Search', members: 'Members', pins: 'Pinned messages', files: 'Files', threads: 'Threads' }
+const PANE_LABEL: Record<RightPane['kind'], string> = {
+  thread: 'chat.page.pane.thread',
+  search: 'chat.page.pane.search',
+  members: 'chat.page.pane.members',
+  pins: 'chat.page.pane.pins',
+  files: 'chat.page.pane.files',
+  threads: 'chat.page.pane.threads',
+}
 
 /** The content of the right pane. Each pane brings its own 48px header, close button and accessible name. */
 function PaneContent({ conversationId, pane }: { conversationId: string; pane: RightPane }) {
@@ -69,6 +77,7 @@ function PaneContent({ conversationId, pane }: { conversationId: string; pane: R
  * and it never animates out.
  */
 function InlinePane({ width, onResize, children }: { width: number; onResize: (width: number) => void; children: ReactNode }) {
+  const { t } = useTranslation()
   const [fade] = useState(openedByPointer)
   return (
     <div
@@ -77,7 +86,7 @@ function InlinePane({ width, onResize, children }: { width: number; onResize: (w
       className="relative flex min-h-0 shrink-0 flex-col border-l bg-background motion-reduce:transition-none data-fade:transition-opacity data-fade:duration-150 data-fade:ease-out data-fade:starting:opacity-0"
       style={{ width }}
     >
-      <ResizeHandle edge="left" width={width} range={PANE_WIDTH} label="Resize the right pane" onResize={onResize} />
+      <ResizeHandle edge="left" width={width} range={PANE_WIDTH} label={t('chat.page.resizePane')} onResize={onResize} />
       {children}
     </div>
   )
@@ -85,6 +94,7 @@ function InlinePane({ width, onResize, children }: { width: number; onResize: (w
 
 /** A pane as a sheet from the right: on a phone, and when the window cannot fit the pane beside the message column. */
 function PaneSheet({ conversationId, pane, onClose }: { conversationId: string | null; pane: RightPane | null; onClose: () => void }) {
+  const { t } = useTranslation()
   // the last pane stays rendered while the sheet plays its exit
   const key = pane && conversationId ? `${conversationId}:${JSON.stringify(pane)}` : null
   const [kept, setKept] = useState<{ key: string; conversationId: string; pane: RightPane } | null>(null)
@@ -98,7 +108,7 @@ function PaneSheet({ conversationId, pane, onClose }: { conversationId: string |
     >
       <SideSheetContent
         side="right"
-        aria-label={kept ? PANE_LABEL[kept.pane.kind] : 'Pane'}
+        aria-label={kept ? t(PANE_LABEL[kept.pane.kind]) : t('chat.page.pane.generic')}
         className="w-[min(420px,100vw)] border-l bg-card pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]"
       >
         {kept ? <PaneContent conversationId={kept.conversationId} pane={kept.pane} /> : null}
@@ -170,6 +180,7 @@ function ChatCommands() {
  * Nothing here is transformed or animated except the opacity of a pane that the pointer opened.
  */
 export function ChatPage() {
+  const { t } = useTranslation()
   const location = useChatLocation()
   const theme = useCustomTheme()
   const navigation = useChatNavigation()
@@ -210,10 +221,12 @@ export function ChatPage() {
     createTask: guest ? undefined : (message: ChatMessage) => {
       const source = conversations.data?.find((candidate) => candidate.id === message.conversationId)
       const text = decodeMentions(message.body, people ?? [], conversations.data ?? [])
-      const where = source && source.kind !== 'dm' ? `a message in #${source.name}` : 'a direct message'
+      const where = source && source.kind !== 'dm'
+        ? t('chat.page.createTask.whereChannel', { name: source.name })
+        : t('chat.page.createTask.whereDm')
       openNewTask({
         title: taskTitleFromMessage(text),
-        description: `Created from [${where}](${window.location.origin}${messagePath(message)}).`,
+        description: t('chat.page.createTask.description', { where, url: `${window.location.origin}${messagePath(message)}` }),
       })
     },
   }
@@ -233,7 +246,7 @@ export function ChatPage() {
   const sheetPane = conversation && urlPane && !fits && urlPane.kind !== 'thread' ? urlPane : null
   const browseAction = (
     <Button type="button" onClick={() => setBrowseOpen(true)}>
-      Browse channels
+      {t('chat.page.browseChannels')}
     </Button>
   )
 
@@ -246,9 +259,9 @@ export function ChatPage() {
     main = (
       <Pane>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-[0.8125rem] text-muted-foreground" role="alert">
-          Could not load chat.
+          {t('chat.page.loadFailed')}
           <Button type="button" variant="outline" size="sm" onClick={() => void conversations.refetch()}>
-            Try again
+            {t('chat.page.tryAgain')}
           </Button>
         </div>
       </Pane>
@@ -261,9 +274,9 @@ export function ChatPage() {
       <Pane>
         <div className="flex flex-1 flex-col p-6">
           {guest ? (
-            <EmptyState icon={Message} title="No conversations yet" description="As a guest, you see only the channels that you are added to. Ask a channel manager to add you to a channel." />
+            <EmptyState icon={Message} title={t('chat.page.empty.title')} description={t('chat.page.empty.guest')} />
           ) : (
-            <EmptyState icon={Message} title="No conversations yet" description="Join a channel to start reading and writing messages." action={browseAction} />
+            <EmptyState icon={Message} title={t('chat.page.empty.title')} description={t('chat.page.empty.member')} action={browseAction} />
           )}
         </div>
       </Pane>
@@ -274,12 +287,8 @@ export function ChatPage() {
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={Lock}
-            title="This conversation is not available"
-            description={
-              guest
-                ? 'It is private or it does not exist. Select a conversation in the sidebar, or ask a channel manager to add you.'
-                : 'It is private or it does not exist. You can find every public channel in Browse channels.'
-            }
+            title={t('chat.page.unavailable.title')}
+            description={guest ? t('chat.page.unavailable.guest') : t('chat.page.unavailable.member')}
             action={guest ? undefined : browseAction}
           />
         </div>

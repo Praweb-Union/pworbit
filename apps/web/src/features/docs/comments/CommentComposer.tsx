@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Tip } from '@/components/common/Tip'
 import { CommentEditor } from './CommentEditor'
+import { useTranslation } from '@/lib/i18n'
 
 export type AnyCommentEditor = BlockNoteEditor<any, any, any>
 
@@ -39,6 +40,7 @@ export function CommentComposer({
   label: string
   className?: string
 }) {
+  const { t } = useTranslation()
   const submitTitle = useShortcutTitle('detail.sendComment', submitLabel)
   const isEmpty = useEditorState({ editor, selector: ({ editor }) => editor.isEmpty })
   const [busy, setBusy] = useState(false)
@@ -96,7 +98,7 @@ export function CommentComposer({
                   variant="ghost"
                   size="icon-xs"
                   className="size-7 text-muted-foreground"
-                  aria-label="Mention someone"
+                  aria-label={t('docs.comments.mentionSomeone')}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={openMentionPicker}
                 />
@@ -104,13 +106,13 @@ export function CommentComposer({
             >
               <AtSign className="size-4" />
             </TooltipTrigger>
-            <TooltipContent>Mention someone</TooltipContent>
+            <TooltipContent>{t('docs.comments.mentionSomeone')}</TooltipContent>
           </Tooltip>
         ) : null}
         <span className="flex-1" />
         {onCancel ? (
           <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onCancel}>
-            Cancel
+            {t('docs.common.cancel')}
           </Button>
         ) : null}
         <Tip label={submitTitle}>

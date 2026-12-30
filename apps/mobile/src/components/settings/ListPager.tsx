@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native'
 import { useTheme } from '../../theme'
 import { Icon, Text } from '../../ui'
 import { Select } from './Shell'
+import { useTranslation } from '../../i18n'
 
 const PAGE_SIZES = [10, 25, 50, 100].map((size) => ({ value: String(size), label: String(size) }))
 
@@ -24,18 +25,19 @@ type PagerState = ReturnType<typeof usePagedList>['pager']
 
 /** The web's list footer: the row range, the page size and the previous and next buttons. */
 export function ListPager({ total, page, lastPage, perPage, setPage, setPerPage }: PagerState) {
+  const { t } = useTranslation()
   const firstRow = total === 0 ? 0 : (page - 1) * perPage + 1
   return (
     <View className="min-h-11 flex-row items-center justify-between px-4">
       <View className="flex-row items-center gap-3">
-        <Text className="text-[11px] text-muted-foreground/70">{`${firstRow}-${Math.min(page * perPage, total)} of ${total}`}</Text>
+        <Text className="text-[11px] text-muted-foreground/70">{t('settings.mobileCore.listPager.range', { start: firstRow, end: Math.min(page * perPage, total), total })}</Text>
         <View className="w-16">
-          <Select label="Items per page" size="sm" value={String(perPage)} options={PAGE_SIZES} onChange={(value) => { setPerPage(Number(value)); setPage(1) }} />
+          <Select label={t('settings.mobileCore.listPager.itemsPerPage')} size="sm" value={String(perPage)} options={PAGE_SIZES} onChange={(value) => { setPerPage(Number(value)); setPage(1) }} />
         </View>
       </View>
       <View className="flex-row items-center gap-1">
-        <PageButton previous label="Previous page" disabled={page <= 1} onPress={() => setPage(page - 1)} />
-        <PageButton label="Next page" disabled={page >= lastPage} onPress={() => setPage(page + 1)} />
+        <PageButton previous label={t('settings.mobileCore.listPager.previousPage')} disabled={page <= 1} onPress={() => setPage(page - 1)} />
+        <PageButton label={t('settings.mobileCore.listPager.nextPage')} disabled={page >= lastPage} onPress={() => setPage(page + 1)} />
       </View>
     </View>
   )

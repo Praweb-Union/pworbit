@@ -20,15 +20,16 @@ import {
   type CustomTheme,
 } from '@/lib/customTheme'
 import { writeClipboard } from '@/lib/clipboard'
+import { useTranslation } from '@/lib/i18n'
 
 /** The colours the fields start from when the user edits the Orbit default. */
 const CUSTOM_BASE: CustomTheme = { sidebar: '#1f1f23', selected: '#34343b', accent: '#f2458f', chat: '#26262b' }
 
-const COLOR_FIELDS: readonly { key: keyof CustomTheme; label: string; hint: string }[] = [
-  { key: 'sidebar', label: 'Sidebar', hint: 'The app sidebar' },
-  { key: 'selected', label: 'Selected', hint: 'The open row in a list' },
-  { key: 'accent', label: 'Accent', hint: 'Unread, badges, mentions' },
-  { key: 'chat', label: 'Pages', hint: 'Every page, menus, dialogs' },
+const COLOR_FIELDS: readonly { key: keyof CustomTheme; labelKey: string; hintKey: string }[] = [
+  { key: 'sidebar', labelKey: 'profile.web.customTheme.colorSidebar', hintKey: 'profile.web.customTheme.colorSidebarHint' },
+  { key: 'selected', labelKey: 'profile.web.customTheme.colorSelected', hintKey: 'profile.web.customTheme.colorSelectedHint' },
+  { key: 'accent', labelKey: 'profile.web.customTheme.colorAccent', hintKey: 'profile.web.customTheme.colorAccentHint' },
+  { key: 'chat', labelKey: 'profile.web.customTheme.colorPages', hintKey: 'profile.web.customTheme.colorPagesHint' },
 ]
 
 /**
@@ -70,6 +71,7 @@ export function CustomThemeDialog({
 }
 
 function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave: (theme: CustomTheme | null) => void }) {
+  const { t } = useTranslation()
   const [theme, setTheme] = useState<CustomTheme | null>(value)
   // Changes when the colours come from a preset or a pasted code, so the hex fields take the new values.
   const [revision, setRevision] = useState(0)
@@ -96,7 +98,7 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
       <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section aria-labelledby={presetsId} className="grid content-start gap-2">
           <h3 id={presetsId} className="text-xs font-medium text-muted-foreground">
-            Presets
+            {t('profile.web.customTheme.presets')}
           </h3>
           <div role="group" aria-labelledby={presetsId} className="grid grid-cols-3 gap-x-2 gap-y-2.5">
             <PresetButton name="Orbit" theme={null} pressed={theme === null} onSelect={() => replace(null)} />
@@ -117,14 +119,14 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
 
           <section aria-labelledby={colorsId} className="grid gap-2">
             <h3 id={colorsId} className="text-xs font-medium text-muted-foreground">
-              Colours
+              {t('profile.web.customTheme.colours')}
             </h3>
             <div className="grid gap-1.5">
               {COLOR_FIELDS.map((field) => (
                 <ColorField
                   key={`${field.key}-${revision}`}
-                  label={field.label}
-                  hint={field.hint}
+                  label={t(field.labelKey)}
+                  hint={t(field.hintKey)}
                   value={colors[field.key]}
                   onChange={(color) => {
                     setTheme({ ...colors, [field.key]: color })
@@ -137,7 +139,7 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
 
           <Field data-invalid={codeError || undefined} className="gap-1.5">
             <FieldLabel htmlFor={codeId} className="items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              Share code <InfoTip text="Paste a code that someone shared, or copy yours." />
+              {t('profile.web.customTheme.shareCode')} <InfoTip text={t('profile.web.customTheme.shareCodeTip')} />
             </FieldLabel>
             <InputGroup>
               <InputGroupInput
@@ -158,11 +160,11 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   size="icon-xs"
-                  aria-label="Copy share code"
+                  aria-label={t('profile.web.customTheme.copyShareCode')}
                   onClick={() => {
                     void writeClipboard(serializeCustomTheme(colors)).then(
-                      () => toast.success('Share code copied'),
-                      () => toast.error('Could not copy the share code.'),
+                      () => toast.success(t('profile.web.customTheme.shareCodeCopied')),
+                      () => toast.error(t('profile.web.customTheme.shareCodeCopyError')),
                     )
                   }}
                 >
@@ -171,16 +173,16 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
               </InputGroupAddon>
             </InputGroup>
             {codeError ? (
-              <FieldError id={`${codeId}-hint`}>A code is four hex colours, for example #3f0e40,#1164a3,#ecb22e,#ffffff.</FieldError>
+              <FieldError id={`${codeId}-hint`}>{t('profile.web.customTheme.shareCodeError')}</FieldError>
             ) : null}
           </Field>
         </div>
       </div>
 
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('profile.web.customTheme.cancel')}</DialogClose>
         <Button type="submit" disabled={codeError}>
-          Save theme
+          {t('profile.web.customTheme.saveTheme')}
         </Button>
       </DialogFooter>
     </form>
@@ -249,6 +251,7 @@ export function CustomThemeSwatch({ theme, className }: { theme: CustomTheme | n
 
 /** One colour: the system colour picker on the swatch, what the colour is for, and a hex field for exact values. */
 function ColorField({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (color: string) => void }) {
+  const { t } = useTranslation()
   const [text, setText] = useState(value)
   const id = useId()
   const invalid = normalizeHex(text) === null
@@ -259,7 +262,7 @@ function ColorField({ label, hint, value, onChange }: { label: string; hint: str
         className="relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-md border border-input has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         style={{ backgroundColor: value }}
       >
-        <span className="sr-only">Pick the colour: {label}</span>
+        <span className="sr-only">{t('profile.web.customTheme.pickColour', { label })}</span>
         <input
           type="color"
           value={value}
@@ -295,6 +298,7 @@ function ColorField({ label, hint, value, onChange }: { label: string; hint: str
 
 /** A small copy of chat with the theme on it: every state the four colours touch. */
 function ThemePreview({ theme }: { theme: CustomTheme | null }) {
+  const { t } = useTranslation()
   return (
     <div
       data-slot="chat-theme-preview"
@@ -303,7 +307,7 @@ function ThemePreview({ theme }: { theme: CustomTheme | null }) {
       style={customThemeVariables(theme)}
     >
       <div className="flex w-[132px] shrink-0 flex-col gap-px border-r border-border bg-background p-1.5 text-foreground/80" style={customSidebarVariables(theme)}>
-        <span className="px-2 pt-1 pb-2 text-xs font-semibold text-foreground">Chat</span>
+        <span className="px-2 pt-1 pb-2 text-xs font-semibold text-foreground">{t('profile.web.customTheme.previewChat')}</span>
         <PreviewRow name="news" unread />
         <PreviewRow name="general" selected />
         <PreviewRow name="design" count={3} />
@@ -315,17 +319,17 @@ function ThemePreview({ theme }: { theme: CustomTheme | null }) {
           general
         </span>
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 p-2.5">
-          <PreviewMessage name="Maya">The build is green again.</PreviewMessage>
+          <PreviewMessage name="Maya">{t('profile.web.customTheme.previewMessage')}</PreviewMessage>
           <span className="flex items-center gap-1 text-[0.625rem] font-semibold text-primary">
             <span className="size-1.5 bg-primary" />
-            New
+            {t('profile.web.customTheme.previewNew')}
             <span className="h-px flex-1 bg-primary" />
           </span>
           <PreviewMessage name="Tom">
-            Thanks <span className="rounded-sm bg-primary/10 px-0.5 font-medium text-primary dark:bg-primary/20">@Maya</span>
+            {t('profile.web.customTheme.previewThanks')} <span className="rounded-sm bg-primary/10 px-0.5 font-medium text-primary dark:bg-primary/20">@Maya</span>
           </PreviewMessage>
           <span className="mt-auto flex h-7 shrink-0 items-center justify-between rounded-md border border-input px-2 text-xs text-muted-foreground dark:bg-input/30">
-            Message
+            {t('profile.web.customTheme.previewInput')}
             <span className="size-3 rounded-[3px] bg-primary" />
           </span>
         </div>

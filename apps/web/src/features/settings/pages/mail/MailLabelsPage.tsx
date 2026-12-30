@@ -9,6 +9,7 @@ import { useMailLabels } from '@/features/mail/api/queries'
 import { SettingsRow } from '@/features/settings/components/SettingsParts'
 import { LABEL_COLORS, LabelColorPicker, LabelPill } from '@/features/tasks/components/TaskLabels'
 import { useCan } from '@/features/workspaces/permissions'
+import { useTranslation } from '@/lib/i18n'
 import { MailManagersOnly } from './MailDomainsPage'
 import { mailProblem } from './mailSettingsLib'
 
@@ -19,6 +20,7 @@ function LabelForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
   onSubmit: (name: string, color: string) => Promise<void>
   onCancel?: () => void
 }) {
+  const { t } = useTranslation()
   const [name, setName] = useState(initial?.name ?? '')
   const [color, setColor] = useState(initial?.color ?? LABEL_COLORS[0]!)
   async function submit(event: FormEvent) {
@@ -34,11 +36,11 @@ function LabelForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
   }
   return (
     <form className="flex w-full flex-wrap items-center gap-3" onSubmit={(event) => void submit(event)}>
-      <Input className="w-full max-w-[260px]" aria-label="Label name" placeholder="Label name" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} autoFocus={Boolean(initial)} />
+      <Input className="w-full max-w-[260px]" aria-label={t('mail.webSettings.labels.name')} placeholder={t('mail.webSettings.labels.name')} maxLength={80} value={name} onChange={(event) => setName(event.target.value)} autoFocus={Boolean(initial)} />
       <LabelColorPicker value={color} onChange={setColor} />
       <div className="flex gap-2">
         <Button type="submit" disabled={!name.trim() || pending}>{submitLabel}</Button>
-        {onCancel ? <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button> : null}
+        {onCancel ? <Button type="button" variant="ghost" onClick={onCancel}>{t('mail.webSettings.common.cancel')}</Button> : null}
       </div>
     </form>
   )
@@ -46,11 +48,13 @@ function LabelForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
 
 /** The workspace's mail labels: create, rename, recolor, delete. Every member can put them on the threads they read. */
 export function MailLabelsPage() {
-  if (!useCan('mail.manage')) return <MailManagersOnly title="Mail labels" />
+  const { t } = useTranslation()
+  if (!useCan('mail.manage')) return <MailManagersOnly title={t('mail.webSettings.pageTitles.mailLabels')} />
   return <MailLabels />
 }
 
 function MailLabels() {
+  const { t } = useTranslation()
   const labels = useMailLabels()
   const create = useCreateMailLabel()
   const update = useUpdateMailLabel()
@@ -59,26 +63,31 @@ function MailLabels() {
   const sorted = [...(labels.data ?? [])].sort((a, b) => a.name.localeCompare(b.name))
 
   async function deleteLabel(label: MailLabel) {
-    if (!await confirmAction({ title: `Delete ${label.name}?`, description: 'The label is removed from every thread that has it. You cannot undo this.', confirmLabel: 'Delete', danger: true })) return
+    if (!await confirmAction({
+      title: t('mail.webSettings.labels.deleteTitle', { name: label.name }),
+      description: t('mail.webSettings.labels.deleteDescription'),
+      confirmLabel: t('mail.webSettings.common.delete'),
+      danger: true,
+    })) return
     remove.mutate(label.id)
   }
 
   return (
-    <SettingsCard title="Mail labels" description="Labels for mail threads, the same for everyone in the workspace." flush>
+    <SettingsCard title={t('mail.webSettings.labels.title')} description={t('mail.webSettings.labels.description')} flush>
       <div className="flex flex-col divide-y">
         <SettingsRow>
-          <LabelForm submitLabel="Create label" pending={create.isPending} onSubmit={async (name, color) => { await create.mutateAsync({ name, color }) }} />
+          <LabelForm submitLabel={t('mail.webSettings.labels.create')} pending={create.isPending} onSubmit={async (name, color) => { await create.mutateAsync({ name, color }) }} />
         </SettingsRow>
-        {create.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{mailProblem(create.error, 'The label could not be created.')}</SettingsRow> : null}
-        {labels.isPending ? <SettingsRow>Loading labels…</SettingsRow> : null}
-        {labels.isError ? <SettingsRow role="alert">Labels could not be loaded.</SettingsRow> : null}
-        {labels.isSuccess && sorted.length === 0 ? <SettingsRow className="text-muted-foreground">No labels yet.</SettingsRow> : null}
+        {create.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{mailProblem(create.error, t('mail.webSettings.labels.createError'))}</SettingsRow> : null}
+        {labels.isPending ? <SettingsRow>{t('mail.webSettings.labels.loading')}</SettingsRow> : null}
+        {labels.isError ? <SettingsRow role="alert">{t('mail.webSettings.labels.loadError')}</SettingsRow> : null}
+        {labels.isSuccess && sorted.length === 0 ? <SettingsRow className="text-muted-foreground">{t('mail.webSettings.labels.empty')}</SettingsRow> : null}
         {sorted.map((label) => editingId === label.id
           ? (
               <SettingsRow key={label.id}>
                 <LabelForm
                   initial={label}
-                  submitLabel="Save"
+                  submitLabel={t('mail.webSettings.common.save')}
                   pending={update.isPending}
                   onCancel={() => setEditingId(undefined)}
                   onSubmit={async (name, color) => { await update.mutateAsync({ labelId: label.id, name, color }); setEditingId(undefined) }}
@@ -88,12 +97,12 @@ function MailLabels() {
           : (
               <SettingsRow key={label.id}>
                 <div className="min-w-0 flex-1"><LabelPill label={label} /></div>
-                <Button variant="ghost" type="button" aria-label={`Edit ${label.name}`} onClick={() => { update.reset(); setEditingId(label.id) }}>Edit</Button>
-                <Button variant="ghost" type="button" aria-label={`Delete ${label.name}`} disabled={remove.isPending} onClick={() => void deleteLabel(label)}>Delete</Button>
+                <Button variant="ghost" type="button" aria-label={t('mail.webSettings.labels.editAria', { name: label.name })} onClick={() => { update.reset(); setEditingId(label.id) }}>{t('mail.webSettings.common.edit')}</Button>
+                <Button variant="ghost" type="button" aria-label={t('mail.webSettings.labels.deleteAria', { name: label.name })} disabled={remove.isPending} onClick={() => void deleteLabel(label)}>{t('mail.webSettings.common.delete')}</Button>
               </SettingsRow>
             ))}
-        {update.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{mailProblem(update.error, 'The label could not be saved.')}</SettingsRow> : null}
-        {remove.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{mailProblem(remove.error, 'The label could not be deleted.')}</SettingsRow> : null}
+        {update.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{mailProblem(update.error, t('mail.webSettings.labels.saveError'))}</SettingsRow> : null}
+        {remove.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{mailProblem(remove.error, t('mail.webSettings.labels.deleteError'))}</SettingsRow> : null}
       </div>
     </SettingsCard>
   )

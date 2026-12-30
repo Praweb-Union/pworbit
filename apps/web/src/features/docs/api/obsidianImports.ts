@@ -13,17 +13,18 @@ import type {
 import { ApiProblem } from '@orbit/api/problem'
 import { queryKeys } from '@/api/queryKeys'
 import { isActiveImport, isFinalImport } from './notionImports'
+import { i18n } from '@/lib/i18n'
 
 /** How often an import that is still working is polled. */
 export const OBSIDIAN_IMPORT_POLL_MS = 2000
 
 const SKIPPED_LABELS: Record<keyof ObsidianSkippedFiles, [one: string, many: string]> = {
-  system: ['settings or system file (.obsidian/, .trash/)', 'settings and system files (.obsidian/, .trash/)'],
-  canvas: ['canvas', 'canvases'],
-  csv: ['CSV file', 'CSV files'],
-  unreferenced: ['file no note links to', 'files no note links to'],
-  too_large: ['file over the upload limit', 'files over the upload limit'],
-  duplicates: ['file whose name differs only in letter case', 'files whose names differ only in letter case'],
+  system: ['docs.api.obsidian.skippedSystemOne', 'docs.api.obsidian.skippedSystemMany'],
+  canvas: ['docs.api.obsidian.skippedCanvasOne', 'docs.api.obsidian.skippedCanvasMany'],
+  csv: ['docs.api.obsidian.skippedCsvOne', 'docs.api.obsidian.skippedCsvMany'],
+  unreferenced: ['docs.api.obsidian.skippedUnreferencedOne', 'docs.api.obsidian.skippedUnreferencedMany'],
+  too_large: ['docs.api.obsidian.skippedTooLargeOne', 'docs.api.obsidian.skippedTooLargeMany'],
+  duplicates: ['docs.api.obsidian.skippedDuplicatesOne', 'docs.api.obsidian.skippedDuplicatesMany'],
 }
 
 /** The skipped files as "2 canvases" parts (zero counts left out) and their total. */
@@ -31,7 +32,7 @@ export function skippedSummary(skipped: ObsidianSkippedFiles): { total: number; 
   const entries = (Object.keys(SKIPPED_LABELS) as (keyof ObsidianSkippedFiles)[]).filter((kind) => skipped[kind] > 0)
   return {
     total: entries.reduce((sum, kind) => sum + skipped[kind], 0),
-    parts: entries.map((kind) => `${skipped[kind]} ${SKIPPED_LABELS[kind][skipped[kind] === 1 ? 0 : 1]}`),
+    parts: entries.map((kind) => `${skipped[kind]} ${i18n.t(SKIPPED_LABELS[kind][skipped[kind] === 1 ? 0 : 1])}`),
   }
 }
 
@@ -40,27 +41,27 @@ export function obsidianImportErrorMessage(error: unknown): string {
   if (error instanceof ApiProblem) {
     switch (error.code) {
       case 'import_in_progress':
-        return 'You already have an import running. Wait for it to finish or cancel it.'
+        return i18n.t('docs.api.notion.importInProgress')
       case 'obsidian_archive_too_large':
-        return 'The file is larger than the server’s upload limit. Remove large attachments from the vault and zip it again.'
+        return i18n.t('docs.api.obsidian.tooLarge')
       case 'obsidian_archive_invalid':
-        return 'Upload the vault as one .zip file.'
+        return i18n.t('docs.api.obsidian.zipOnly')
       case 'obsidian_import_too_large':
-        return 'An import can contain at most 5,000 pages. Select fewer notes.'
+        return i18n.t('docs.api.obsidian.importTooLarge')
       case 'obsidian_import_state_conflict':
-        return 'This import changed in the meantime (it may have expired or been cancelled).'
+        return i18n.t('docs.api.notion.stateConflict')
       case 'obsidian_import_not_found':
-        return 'This import no longer exists.'
+        return i18n.t('docs.api.notion.notFound')
       case 'page_not_found':
-        return 'The destination page no longer exists. Choose another one.'
+        return i18n.t('docs.api.notion.pageNotFound')
       case 'teamspace_not_found':
-        return 'The destination teamspace no longer exists. Choose another one.'
+        return i18n.t('docs.api.notion.teamspaceNotFound')
     }
-    if (error.status === 413) return 'The file is larger than the server’s upload limit.'
-    if (error.status === 422) return 'The request was not valid. Check your input and try again.'
+    if (error.status === 413) return i18n.t('docs.api.obsidian.uploadTooLarge')
+    if (error.status === 422) return i18n.t('docs.api.notion.invalidRequest')
   }
-  if (error instanceof UploadUnreachable) return 'The server could not be reached. Check your connection and try again.'
-  return 'Something went wrong. Try again.'
+  if (error instanceof UploadUnreachable) return i18n.t('docs.api.obsidian.unreachable')
+  return i18n.t('docs.api.notion.somethingWrong')
 }
 
 
@@ -73,10 +74,10 @@ function uploadProblem(request: XMLHttpRequest): ApiProblem {
   // The body limit in front of the route answers 413 without a problem document.
   return new ApiProblem({
     type: 'about:blank',
-    title: 'Request failed',
+    title: i18n.t('docs.api.obsidian.requestFailed'),
     status: request.status,
     code: 'http_error',
-    detail: 'The server could not complete the request.',
+    detail: i18n.t('docs.api.obsidian.requestIncomplete'),
     instance: new URL(request.responseURL || 'http://localhost/').pathname,
     request_id: request.getResponseHeader('x-request-id') ?? 'unknown',
   })
@@ -97,7 +98,7 @@ export function uploadObsidianArchive(workspaceId: string, file: File, options: 
 export function uploadImportArchive<T>(url: string, file: File, { onProgress, signal }: UploadOptions = {}): Promise<T> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new DOMException('The upload was cancelled.', 'AbortError'))
+      reject(new DOMException(i18n.t('docs.api.obsidian.uploadCancelled'), 'AbortError'))
       return
     }
     const request = new XMLHttpRequest()
@@ -112,8 +113,8 @@ export function uploadImportArchive<T>(url: string, file: File, { onProgress, si
       if (request.status === 201) resolve(request.response as T)
       else reject(uploadProblem(request))
     }
-    request.onerror = () => reject(new UploadUnreachable('The server could not be reached.'))
-    request.onabort = () => reject(new DOMException('The upload was cancelled.', 'AbortError'))
+    request.onerror = () => reject(new UploadUnreachable(i18n.t('docs.api.obsidian.unreachableShort')))
+    request.onabort = () => reject(new DOMException(i18n.t('docs.api.obsidian.uploadCancelled'), 'AbortError'))
     signal?.addEventListener('abort', () => request.abort(), { once: true })
     const body = new FormData()
     body.append('file', file)

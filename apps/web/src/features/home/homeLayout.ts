@@ -2,12 +2,10 @@
 export const HOME_SECTIONS = ['overdue', 'week', 'inbox', 'pages', 'docs'] as const
 export type HomeSectionId = (typeof HOME_SECTIONS)[number]
 
-export const HOME_SECTION_LABELS: Record<HomeSectionId, string> = {
-  overdue: 'Overdue',
-  week: 'Due this week',
-  inbox: 'Unread in Inbox',
-  pages: 'Pages',
-  docs: 'Recently updated docs',
+import { i18n } from '@/lib/i18n'
+
+export function homeSectionLabel(id: HomeSectionId): string {
+  return i18n.t(`tasks.home.sections.${id}`)
 }
 
 export type HomeSection = { id: string; hidden: boolean }
@@ -19,13 +17,8 @@ export const DEFAULT_HOME_LAYOUT: HomeLayout = { start_page: 'home', columns: 2,
 export const START_PAGES = ['home', 'tasks', 'docs', 'chat', 'mail', 'inbox'] as const
 export type StartPage = (typeof START_PAGES)[number]
 
-export const START_PAGE_LABELS: Record<StartPage, string> = {
-  home: 'Home',
-  tasks: 'Tasks',
-  docs: 'Docs',
-  chat: 'Chat',
-  mail: 'Mail',
-  inbox: 'Activity',
+export function startPageLabel(page: StartPage): string {
+  return i18n.t(`tasks.home.startPages.${page}`)
 }
 
 /** The page to open on: this device's choice when it has one, else the user's. A page this app cannot open is Home. */

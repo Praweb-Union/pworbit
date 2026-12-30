@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { apiClient } from '@/api/client'
 import { getHomeLayout, putHomeLayout } from '@orbit/api/generated/sdk.gen'
 import { queryKeys } from '@/api/queryKeys'
+import { i18n } from '@/lib/i18n'
 import { DEFAULT_HOME_LAYOUT, sectionsToSave, type HomeLayout } from './homeLayout'
 
 /** The signed-in user's Home layout, stored on the server so that it follows the user to every browser and the app.
@@ -33,7 +34,7 @@ export function useHomeLayout() {
       if (context && queryClient.getQueryData(queryKeys.homeLayout) === context.shown) {
         queryClient.setQueryData(queryKeys.homeLayout, context.previous ?? DEFAULT_HOME_LAYOUT)
       }
-      toast.error('Could not save the Home layout. Try again.')
+      toast.error(i18n.t('tasks.home.customize.saveFailed'))
     },
     // The last save to end reads the server's layout, so saves that end out of order cannot leave an old one
     onSettled: () => {

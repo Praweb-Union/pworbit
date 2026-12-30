@@ -10,19 +10,21 @@ import { useGithubSettings } from '../../../hooks/workspace-settings'
 import { useOrbit } from '../../../orbit-context'
 import { errorMessage } from '../../../session-context'
 import { Button, Input, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /** The workspace's GitHub App: register it, then install it on repositories (both on GitHub, in the browser). */
 export default function GithubScreen() {
+  const { t } = useTranslation()
   const query = useGithubSettings()
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={() => query.refetch()}>
+    <SettingsShell title={t('settings.mobileWorkspace.settingsTitle')} nav={WORKSPACE_NAV} onRefresh={() => query.refetch()}>
       {query.isError ? (
-        <SettingsCard title="GitHub">
-          <Body>GitHub settings are not available.</Body>
+        <SettingsCard title={t('settings.mobileWorkspace.github.title')}>
+          <Body>{t('settings.mobileWorkspace.github.settingsUnavailable')}</Body>
         </SettingsCard>
       ) : query.data === undefined ? (
-        <SettingsCard title="GitHub">
-          <Body>Loading GitHub settings.</Body>
+        <SettingsCard title={t('settings.mobileWorkspace.github.title')}>
+          <Body>{t('settings.mobileWorkspace.github.loadingSettings')}</Body>
         </SettingsCard>
       ) : (
         <Github settings={query.data} refetch={query.refetch} />
@@ -32,6 +34,7 @@ export default function GithubScreen() {
 }
 
 function Github({ settings, refetch }: { settings: GithubWorkspaceSettings; refetch: () => Promise<unknown> }) {
+  const { t } = useTranslation()
   const { client, session, workspaceId } = useOrbit()
   const [organization, setOrganization] = useState('')
   // GitHub's manifest flow takes a form POST. The app cannot post one into the system browser, so it opens the web
@@ -62,7 +65,7 @@ function Github({ settings, refetch }: { settings: GithubWorkspaceSettings; refe
   }
 
   return (
-    <SettingsCard title="GitHub" description={`Manage the GitHub App for this workspace. Connect repositories to projects in each project's settings. ${settings.app_slug ? "After installation, open a project's settings to select a repository and issue label." : 'Register a GitHub App from Orbit. GitHub will return you to this workspace.'}`}>
+    <SettingsCard title={t('settings.mobileWorkspace.github.title')} description={settings.app_slug ? t('settings.mobileWorkspace.github.descriptionInstalled') : t('settings.mobileWorkspace.github.descriptionNotInstalled')}>
       {!settings.app_slug ? (
         <View className="items-start gap-2">
           {settings.can_manage ? (
@@ -70,40 +73,40 @@ function Github({ settings, refetch }: { settings: GithubWorkspaceSettings; refe
               {Platform.OS === 'web' ? (
                 // the web's `Label` (leading-none) above the field, 6px apart
                 <View className="self-stretch gap-1.5">
-                  <Text className="font-noto-medium text-[14px] leading-[14px]">GitHub organization (optional)</Text>
-                  <Input accessibilityLabel="GitHub organization (optional)" value={organization} onChangeText={setOrganization} placeholder="Leave blank for a personal App" autoCapitalize="none" autoCorrect={false} />
+                  <Text className="font-noto-medium text-[14px] leading-[14px]">{t('settings.mobileWorkspace.github.organizationLabel')}</Text>
+                  <Input accessibilityLabel={t('settings.mobileWorkspace.github.organizationLabel')} value={organization} onChangeText={setOrganization} placeholder={t('settings.mobileWorkspace.github.organizationPlaceholder')} autoCapitalize="none" autoCorrect={false} />
                 </View>
               ) : null}
-              {!settings.key_configured ? <Text className="text-[12px] leading-[16px] text-destructive">Orbit is not ready to register a GitHub App yet. Ask the Orbit administrator to set the app key.</Text> : null}
-              <Button label="Register GitHub App" disabled={!settings.key_configured || register.isPending} onPress={() => register.mutate()} />
-              {register.isError ? <Text className="text-[12px] leading-[16px] text-destructive">{errorMessage(register.error) || 'App registration could not start.'}</Text> : null}
+              {!settings.key_configured ? <Text className="text-[12px] leading-[16px] text-destructive">{t('settings.mobileWorkspace.github.notReady')}</Text> : null}
+              <Button label={t('settings.mobileWorkspace.github.registerApp')} disabled={!settings.key_configured || register.isPending} onPress={() => register.mutate()} />
+              {register.isError ? <Text className="text-[12px] leading-[16px] text-destructive">{errorMessage(register.error) || t('settings.mobileWorkspace.github.registrationFailed')}</Text> : null}
             </>
           ) : (
-            <Body muted>Ask a workspace owner or admin to register the App.</Body>
+            <Body muted>{t('settings.mobileWorkspace.github.askOwnerToRegister')}</Body>
           )}
         </View>
       ) : (
         <View className="items-start gap-3">
           {settings.needs_recreate ? (
             <View className="self-stretch items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2.5">
-              <Body>This GitHub App is from an older Orbit version. Upgrade it to review pull requests in Orbit.</Body>
+              <Body>{t('settings.mobileWorkspace.github.oldApp')}</Body>
               {settings.can_manage ? (
                 <>
                   <UpgradeGithubApp keyConfigured={settings.key_configured} refetch={refetch} />
-                  <Text className="text-[12px] leading-[16px] text-muted-foreground">You can also re-create the App. You must then install it again and connect each project to its repository again.</Text>
-                  <Button label="Re-create GitHub App" variant="outline" disabled={!settings.key_configured || register.isPending} onPress={() => register.mutate()} />
+                  <Text className="text-[12px] leading-[16px] text-muted-foreground">{t('settings.mobileWorkspace.github.recreateNote')}</Text>
+                  <Button label={t('settings.mobileWorkspace.github.recreateApp')} variant="outline" disabled={!settings.key_configured || register.isPending} onPress={() => register.mutate()} />
                 </>
               ) : (
-                <Body muted>Ask a workspace owner or admin to upgrade it.</Body>
+                <Body muted>{t('settings.mobileWorkspace.github.askOwnerToUpgrade')}</Body>
               )}
             </View>
           ) : null}
-          <Body>App: {settings.app_slug}</Body>
-          {settings.can_manage && settings.install_url ? <Button label="Install or change repositories" variant="outline" onPress={() => void install(settings.install_url!)} /> : null}
+          <Body>{t('settings.mobileWorkspace.github.appLabel', { slug: settings.app_slug })}</Body>
+          {settings.can_manage && settings.install_url ? <Button label={t('settings.mobileWorkspace.github.installOrChange')} variant="outline" onPress={() => void install(settings.install_url!)} /> : null}
           <View className="self-stretch">
-            <Text className="mb-2 font-noto-medium text-[14px] leading-[20px]">Installed repositories</Text>
+            <Text className="mb-2 font-noto-medium text-[14px] leading-[20px]">{t('settings.mobileWorkspace.github.installedRepositories')}</Text>
             {settings.repositories.length > 0 ? (
-              <View accessibilityLabel="Installed repositories" className="gap-2">
+              <View accessibilityLabel={t('settings.mobileWorkspace.github.installedRepositories')} className="gap-2">
                 {settings.repositories.map((item) => (
                   <View key={`${item.installation_id}:${item.repository}`} className="rounded-md border border-border px-3 py-2">
                     <Body>{item.repository}</Body>
@@ -111,7 +114,7 @@ function Github({ settings, refetch }: { settings: GithubWorkspaceSettings; refe
                 ))}
               </View>
             ) : (
-              <Body muted>No repositories installed yet.</Body>
+              <Body muted>{t('settings.mobileWorkspace.github.noRepositories')}</Body>
             )}
           </View>
         </View>
@@ -120,11 +123,9 @@ function Github({ settings, refetch }: { settings: GithubWorkspaceSettings; refe
   )
 }
 
-const PERMISSIONS = 'Contents: read and write, Pull requests: read and write, Issues: read, Checks: read, Commit statuses: read, Metadata: read'
-const EVENTS = 'Issues, Pull request, Pull request review, Pull request review comment, Pull request review thread, Check suite, Check run, Status'
-
 /** Adds the OAuth client to an app from before PR review, so its installations and project connections stay. */
 function UpgradeGithubApp({ keyConfigured, refetch }: { keyConfigured: boolean; refetch: () => Promise<unknown> }) {
+  const { t } = useTranslation()
   const { client, session, workspaceId } = useOrbit()
   const [clientId, setClientId] = useState('')
   const [clientSecret, setClientSecret] = useState('')
@@ -133,12 +134,12 @@ function UpgradeGithubApp({ keyConfigured, refetch }: { keyConfigured: boolean; 
     onSuccess: () => refetch(),
   })
   const steps = [
-    "On GitHub, open the App's settings.",
-    `Add this callback URL: ${session.server.replace(/\/+$/, '')}/api/v1/integrations/github/user/callback`,
-    `Under Permissions, set ${PERMISSIONS}.`,
-    `Subscribe to these events: ${EVENTS}.`,
-    'Generate a new client secret. Paste it and the Client ID here.',
-    'On each installation, accept the new permissions.',
+    t('settings.mobileWorkspace.github.stepOpenSettings'),
+    t('settings.mobileWorkspace.github.stepCallbackUrl', { url: `${session.server.replace(/\/+$/, '')}/api/v1/integrations/github/user/callback` }),
+    t('settings.mobileWorkspace.github.stepPermissions', { permissions: t('settings.mobileWorkspace.github.permissionsList') }),
+    t('settings.mobileWorkspace.github.stepEvents', { events: t('settings.mobileWorkspace.github.eventsList') }),
+    t('settings.mobileWorkspace.github.stepClientSecret'),
+    t('settings.mobileWorkspace.github.stepAcceptPermissions'),
   ]
   return (
     <View className="self-stretch gap-2">
@@ -147,12 +148,12 @@ function UpgradeGithubApp({ keyConfigured, refetch }: { keyConfigured: boolean; 
           <Body key={step}>{`${index + 1}. ${step}`}</Body>
         ))}
       </View>
-      <Input label="Client ID" value={clientId} onChangeText={setClientId} autoCapitalize="none" autoCorrect={false} />
-      <Input label="Client secret" value={clientSecret} onChangeText={setClientSecret} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+      <Input label={t('settings.mobileWorkspace.github.clientId')} value={clientId} onChangeText={setClientId} autoCapitalize="none" autoCorrect={false} />
+      <Input label={t('settings.mobileWorkspace.github.clientSecret')} value={clientSecret} onChangeText={setClientSecret} secureTextEntry autoCapitalize="none" autoCorrect={false} />
       <View className="items-start">
-        <Button label="Upgrade GitHub App" disabled={!keyConfigured || save.isPending || !clientId.trim() || !clientSecret.trim()} onPress={() => save.mutate()} />
+        <Button label={t('settings.mobileWorkspace.github.upgradeApp')} disabled={!keyConfigured || save.isPending || !clientId.trim() || !clientSecret.trim()} onPress={() => save.mutate()} />
       </View>
-      {save.isError ? <Text className="text-[12px] leading-[16px] text-destructive">{errorMessage(save.error) || 'The App could not be upgraded.'}</Text> : null}
+      {save.isError ? <Text className="text-[12px] leading-[16px] text-destructive">{errorMessage(save.error) || t('settings.mobileWorkspace.github.upgradeFailed')}</Text> : null}
     </View>
   )
 }

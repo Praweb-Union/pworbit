@@ -3,6 +3,7 @@ import type { Cycle, Milestone, StatusCategory, Task, TaskStatusDef } from '@/fe
 import { cycleName, cycleTiming, planningProgress, targetDay } from '@/features/tasks/planningLib'
 import { isClosedCategory } from '@/features/tasks/taskMeta'
 import type { TaskGroup } from '@/features/views/grouping'
+import { i18n } from '@/lib/i18n'
 
 export type ZoomPreset = 'week' | 'month' | 'quarter'
 export const ZOOM_PRESETS: Record<ZoomPreset, number> = { week: 44, month: 16, quarter: 5 }
@@ -270,7 +271,7 @@ export function isSameEdit(task: TaskDates, edit: DateEdit): boolean {
 
 export function spanLabel(span: { start: Date; end: Date }): string {
   const days = differenceInCalendarDays(span.end, span.start) + 1
-  const dayText = `${days} ${days === 1 ? 'day' : 'days'}`
+  const dayText = i18n.t('tasks.timeline.spanDays', { count: days })
   if (days === 1) return `${format(span.start, 'MMM d')} · ${dayText}`
   return `${format(span.start, 'MMM d')} → ${format(span.end, 'MMM d')} · ${dayText}`
 }

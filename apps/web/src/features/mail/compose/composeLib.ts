@@ -1,5 +1,9 @@
 // The composer's rules, without React: pre-send checks (§9.1 U5), message size and file links (§5.9), the
 // recipient line and fields, send-later times, and where the signature sits in the text.
+import { i18n } from '@/lib/i18n'
+
+/** The locale for dates in the current interface language. */
+const dateLocale = () => (i18n.language?.startsWith('ru') ? 'ru-RU' : 'en-US')
 
 export type Recipient = string | { address: string; name?: string | null }
 
@@ -64,7 +68,10 @@ function distinctRecipients(input: Pick<PreSendInput, 'to' | 'cc' | 'bcc'>): str
   })
 }
 
-const people = (addresses: readonly string[]) => (addresses.length === 1 ? addresses[0] : `${addresses.length} people`)
+const people = (addresses: readonly string[]) =>
+  addresses.length === 1
+    ? addresses[0]
+    : i18n.t('mail.web.composeLib.peopleCount', { count: addresses.length, defaultValue: `${addresses.length} people` })
 
 /**
  * Checks shown above Send (not a dialog); sending again sends anyway. In the order: a missing attachment, an empty
@@ -75,11 +82,21 @@ export function preSendWarnings(input: PreSendInput): Warning[] {
   const warnings: Warning[] = []
   const recipients = distinctRecipients(input)
   if (ATTACHMENT_WORD.test(input.text) && input.fileCount === 0 && input.mode !== 'forward_attached') {
-    warnings.push({ kind: 'missing_attachment', message: 'You mention an attachment, but no file is attached.' })
+    warnings.push({
+      kind: 'missing_attachment',
+      message: i18n.t('mail.web.composeLib.missingAttachment', { defaultValue: 'You mention an attachment, but no file is attached.' }),
+    })
   }
-  if (input.subject.trim() === '') warnings.push({ kind: 'empty_subject', message: 'The subject is empty.' })
+  if (input.subject.trim() === '') {
+    warnings.push({ kind: 'empty_subject', message: i18n.t('mail.web.composeLib.emptySubject', { defaultValue: 'The subject is empty.' }) })
+  }
   const placeholder = PLACEHOLDER.exec(input.text)?.[0] ?? PLACEHOLDER.exec(input.subject)?.[0]
-  if (placeholder) warnings.push({ kind: 'placeholder', message: `${placeholder} is still a placeholder.` })
+  if (placeholder) {
+    warnings.push({
+      kind: 'placeholder',
+      message: i18n.t('mail.web.composeLib.placeholder', { placeholder, defaultValue: `${placeholder} is still a placeholder.` }),
+    })
+  }
 
   if (input.threadAddresses && input.threadAddresses.length > 0) {
     const domains = new Set(input.workspaceDomains.map((domain) => domain.toLowerCase()))
@@ -90,14 +107,29 @@ export function preSendWarnings(input: PreSendInput): Warning[] {
       if (outside.length > 0) {
         warnings.push({
           kind: 'new_outside_recipient',
-          message: `${people(outside)} ${outside.length === 1 ? 'is' : 'are'} outside the workspace. This thread had only workspace addresses.`,
+          message:
+            outside.length === 1
+              ? i18n.t('mail.web.composeLib.outsideOne', {
+                  who: people(outside),
+                  defaultValue: `${people(outside)} is outside the workspace. This thread had only workspace addresses.`,
+                })
+              : i18n.t('mail.web.composeLib.outsideMany', {
+                  who: people(outside),
+                  defaultValue: `${people(outside)} are outside the workspace. This thread had only workspace addresses.`,
+                }),
           addresses: outside,
         })
       }
     }
   }
   if (input.mode === 'reply_all' && recipients.length > REPLY_ALL_LIMIT) {
-    warnings.push({ kind: 'reply_all_over_10', message: `Reply all goes to ${recipients.length} people.` })
+    warnings.push({
+      kind: 'reply_all_over_10',
+      message: i18n.t('mail.web.composeLib.replyAllOver', {
+        count: recipients.length,
+        defaultValue: `Reply all goes to ${recipients.length} people.`,
+      }),
+    })
   }
   const entries = new Map(input.suppressed.map((entry) => [lower(entry.address), entry]))
   const suppressed = recipients.filter((address) => entries.has(lower(address)))
@@ -110,8 +142,14 @@ export function preSendWarnings(input: PreSendInput): Warning[] {
       kind: 'suppressed',
       message:
         suppressed.length === 1
-          ? `${details[0]}. Orbit will skip it.`
-          : `${suppressed.length} recipients are on the suppression list. Orbit will skip them.`,
+          ? i18n.t('mail.web.composeLib.suppressedOne', {
+              detail: details[0],
+              defaultValue: `${details[0]}. Orbit will skip it.`,
+            })
+          : i18n.t('mail.web.composeLib.suppressedMany', {
+              count: suppressed.length,
+              defaultValue: `${suppressed.length} recipients are on the suppression list. Orbit will skip them.`,
+            }),
       addresses: suppressed,
       details: suppressed.length === 1 ? undefined : details,
     })
@@ -119,19 +157,27 @@ export function preSendWarnings(input: PreSendInput): Warning[] {
   return warnings
 }
 
-const SUPPRESSION_REASONS: Record<string, string> = {
-  hard_bounce: 'the address does not take mail',
-  complaint: 'marked the mail as spam',
-  manual: 'added by an admin',
+/** Why an address is suppressed, in the current language (`''` for a reason this version does not know). */
+function suppressionReason(reason: string): string {
+  switch (reason) {
+    case 'hard_bounce':
+      return i18n.t('mail.web.composeLib.reasonHardBounce', { defaultValue: 'the address does not take mail' })
+    case 'complaint':
+      return i18n.t('mail.web.composeLib.reasonComplaint', { defaultValue: 'marked the mail as spam' })
+    case 'manual':
+      return i18n.t('mail.web.composeLib.reasonManual', { defaultValue: 'added by an admin' })
+    default:
+      return ''
+  }
 }
 
 /** Why and since when an address is suppressed: "Bounced on Nov 3, 2026: the address does not take mail". */
 export function suppressionText(entry: Pick<SuppressedRecipient, 'reason' | 'since'>, timeZone?: string): string {
   const since = new Date(entry.since)
-  const reason = SUPPRESSION_REASONS[entry.reason]
-  if (Number.isNaN(since.getTime()) || !reason) return 'Bounced before'
-  const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone }).format(since)
-  return `Bounced on ${date}: ${reason}`
+  const reason = suppressionReason(entry.reason)
+  if (Number.isNaN(since.getTime()) || !reason) return i18n.t('mail.web.composeLib.bouncedBefore', { defaultValue: 'Bounced before' })
+  const date = new Intl.DateTimeFormat(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric', timeZone }).format(since)
+  return i18n.t('mail.web.composeLib.bouncedOn', { date, reason, defaultValue: `Bounced on ${date}: ${reason}` })
 }
 
 // Size and file links
@@ -176,8 +222,12 @@ export function suggestLinks(files: readonly SizedFile[], limit: number, bodyByt
  * can: a forwarded file and an image in the text must travel with the message.
  */
 export function linkRefusal(file: { source_attachment_id?: string | null; content_id?: string | null }): string | null {
-  if (file.source_attachment_id) return 'A forwarded file travels with the message.'
-  if (file.content_id?.trim()) return 'An image in the text travels with the message.'
+  if (file.source_attachment_id) {
+    return i18n.t('mail.web.composeLib.linkForwarded', { defaultValue: 'A forwarded file travels with the message.' })
+  }
+  if (file.content_id?.trim()) {
+    return i18n.t('mail.web.composeLib.linkInline', { defaultValue: 'An image in the text travels with the message.' })
+  }
   return null
 }
 
@@ -255,9 +305,16 @@ export function draftText(html: string): string {
 
 /** The one-line recipients of an inline reply: "To Andras +2". */
 export function recipientSummary(to: readonly Recipient[], cc: readonly Recipient[], bcc: readonly Recipient[]): string {
-  const [label, list] = to.length > 0 ? ['To', to] : cc.length > 0 ? ['Cc', cc] : bcc.length > 0 ? ['Bcc', bcc] : [null, []]
+  const [label, list] =
+    to.length > 0
+      ? [i18n.t('mail.web.compose.to', { defaultValue: 'To' }), to]
+      : cc.length > 0
+        ? [i18n.t('mail.web.compose.cc', { defaultValue: 'Cc' }), cc]
+        : bcc.length > 0
+          ? [i18n.t('mail.web.compose.bcc', { defaultValue: 'Bcc' }), bcc]
+          : [null, []]
   const first = list[0]
-  if (!label || first === undefined) return 'No recipients'
+  if (!label || first === undefined) return i18n.t('mail.web.composeLib.noRecipients', { defaultValue: 'No recipients' })
   const name = typeof first === 'string' ? '' : (first.name?.trim().split(/\s+/)[0] ?? '')
   const others = to.length + cc.length + bcc.length - 1
   return `${label} ${name || addressOf(first)}${others > 0 ? ` +${others}` : ''}`
@@ -357,8 +414,20 @@ export function sendLaterPresets(now: Date, timeZone: string): { label: string; 
   const today = wallClock(now, timeZone)
   const toMonday = ((8 - today.weekday) % 7) || 7
   return [
-    { label: `Tomorrow ${SEND_LATER_HOUR}:00`, at: zonedTime(today.year, today.month, today.day + 1, SEND_LATER_HOUR, timeZone) },
-    { label: `Monday ${SEND_LATER_HOUR}:00`, at: zonedTime(today.year, today.month, today.day + toMonday, SEND_LATER_HOUR, timeZone) },
+    {
+      label: i18n.t('mail.web.composeLib.tomorrowAt', {
+        hour: SEND_LATER_HOUR,
+        defaultValue: `Tomorrow ${SEND_LATER_HOUR}:00`,
+      }),
+      at: zonedTime(today.year, today.month, today.day + 1, SEND_LATER_HOUR, timeZone),
+    },
+    {
+      label: i18n.t('mail.web.composeLib.mondayAt', {
+        hour: SEND_LATER_HOUR,
+        defaultValue: `Monday ${SEND_LATER_HOUR}:00`,
+      }),
+      at: zonedTime(today.year, today.month, today.day + toMonday, SEND_LATER_HOUR, timeZone),
+    },
   ]
 }
 
@@ -398,9 +467,19 @@ export function sendTimeLabel(at: Date, now: Date, timeZone: string, midSentence
   const today = dayIn(now, timeZone)
   const dayNumber = (value: CalendarDay) => Date.UTC(value.year, value.month - 1, value.day) / 86_400_000
   const days = dayNumber(day) - dayNumber(today)
-  if (days === 0) return `${midSentence ? 'today' : 'Today'} ${time}`
-  if (days === 1) return `${midSentence ? 'tomorrow' : 'Tomorrow'} ${time}`
-  const date = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric', year: day.year === today.year ? undefined : 'numeric' }).format(at)
+  if (days === 0) {
+    const dayWord = midSentence
+      ? i18n.t('mail.web.composeLib.todayLower', { defaultValue: 'today' })
+      : i18n.t('mail.web.composeLib.today', { defaultValue: 'Today' })
+    return `${dayWord} ${time}`
+  }
+  if (days === 1) {
+    const dayWord = midSentence
+      ? i18n.t('mail.web.composeLib.tomorrowLower', { defaultValue: 'tomorrow' })
+      : i18n.t('mail.web.composeLib.tomorrow', { defaultValue: 'Tomorrow' })
+    return `${dayWord} ${time}`
+  }
+  const date = new Intl.DateTimeFormat(dateLocale(), { timeZone, weekday: 'short', month: 'short', day: 'numeric', year: day.year === today.year ? undefined : 'numeric' }).format(at)
   return `${date}, ${time}`
 }
 
@@ -477,16 +556,16 @@ export function signatureStart(lines: readonly string[], signature: readonly str
 export function notReadyText(reason: string | null | undefined): string {
   switch (reason) {
     case 'domain_unverified':
-      return 'The domain of this address is not verified yet.'
+      return i18n.t('mail.web.composeLib.notReadyDomainUnverified', { defaultValue: 'The domain of this address is not verified yet.' })
     case 'inbound_not_live':
-      return 'Mail for this domain does not arrive at Orbit yet.'
+      return i18n.t('mail.web.composeLib.notReadyInbound', { defaultValue: 'Mail for this domain does not arrive at Orbit yet.' })
     case 'dkim_inactive':
-      return 'The DKIM record of this domain is not active yet.'
+      return i18n.t('mail.web.composeLib.notReadyDkim', { defaultValue: 'The DKIM record of this domain is not active yet.' })
     case 'no_route':
-      return 'This domain has no send route.'
+      return i18n.t('mail.web.composeLib.notReadyNoRoute', { defaultValue: 'This domain has no send route.' })
     case 'mailbox_suspended':
-      return 'This mailbox is suspended.'
+      return i18n.t('mail.web.composeLib.notReadySuspended', { defaultValue: 'This mailbox is suspended.' })
     default:
-      return 'This address cannot send yet.'
+      return i18n.t('mail.web.composeLib.notReadyDefault', { defaultValue: 'This address cannot send yet.' })
   }
 }

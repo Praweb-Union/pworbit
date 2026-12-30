@@ -16,27 +16,29 @@ import { Button, EmptyState, ErrorView, Icon, type IconName, IconButton, Loading
 import { ImageViewer, useOpenFile } from './Message'
 import { useMessageText } from './MessageList'
 import { AvatarStack, ChatSidePane, MessageByline } from './Pane'
+import { useTranslation } from '../../i18n'
 
-const LOOK: Record<ConversationList, { title: string; icon: IconName; empty: string; description: string }> = {
-  threads: { title: 'Threads', icon: 'messages2', empty: 'No threads yet', description: 'Reply to a message to start one.' },
-  pins: { title: 'Pinned messages', icon: 'pinTack', empty: 'No pinned messages', description: 'Pin a message to keep it here.' },
+const LOOK: Record<ConversationList, { title: 'chat.mobile.threads' | 'chat.mobile.pinnedMessages' | 'chat.mobile.files'; icon: IconName; empty: 'chat.mobile.noThreadsTitle' | 'chat.mobile.noPinnedTitle' | 'chat.mobile.noFilesTitle'; description: 'chat.mobile.noThreadsDescription' | 'chat.mobile.noPinnedDescription' | 'chat.mobile.noFilesDescription' }> = {
+  threads: { title: 'chat.mobile.threads', icon: 'messages2', empty: 'chat.mobile.noThreadsTitle', description: 'chat.mobile.noThreadsDescription' },
+  pins: { title: 'chat.mobile.pinnedMessages', icon: 'pinTack', empty: 'chat.mobile.noPinnedTitle', description: 'chat.mobile.noPinnedDescription' },
   // the web says "Drop a file", which a phone cannot do
-  files: { title: 'Files', icon: 'folder', empty: 'No files yet', description: 'Attach a file in the conversation to share it.' },
+  files: { title: 'chat.mobile.files', icon: 'folder', empty: 'chat.mobile.noFilesTitle', description: 'chat.mobile.noFilesDescription' },
 }
 
 /** The web's Threads, Pinned messages and Files side panes as screens. Jump opens the message where it is. */
 export function ConversationListScreen({ conversationId, kind }: { conversationId: string; kind: ConversationList }) {
+  const { t } = useTranslation()
   const list = useConversationList(conversationId, kind)
   const look = LOOK[kind]
 
   return (
-    <ChatSidePane title={look.title}>
+    <ChatSidePane title={t(look.title)}>
       {list.isError ? (
         <ErrorView error={list.error} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
         <LoadingView />
       ) : list.data.length === 0 || (kind === 'files' && list.data.every((message) => message.attachments.length === 0)) ? (
-        <EmptyState icon={look.icon} title={look.empty} description={look.description} />
+        <EmptyState icon={look.icon} title={t(look.empty)} description={t(look.description)} />
       ) : kind === 'files' ? (
         <Files conversationId={conversationId} messages={list.data} onRefresh={() => list.refetch()} />
       ) : (
@@ -56,8 +58,9 @@ const jumpTo = (conversationId: string, message: MessageRecord) => router.dismis
 
 /** The body as the web `MessageBody` shows it in a pane, flattened to text. */
 function Body({ message, maxHeight }: { message: MessageRecord; maxHeight?: number }) {
+  const { t } = useTranslation()
   const words = useMessageText()
-  if (message.deleted) return <Text className="text-[14px] leading-[21px] italic text-muted-foreground">Message deleted.</Text>
+  if (message.deleted) return <Text className="text-[14px] leading-[21px] italic text-muted-foreground">{t('chat.mobile.messageDeleted')}</Text>
   const text = words.text(message.body)
   const media = messageMediaLabel(message)
   if (!text && media) return <Text className="text-[13px] leading-[19px] text-muted-foreground">{media}</Text>
@@ -70,6 +73,7 @@ function Body({ message, maxHeight }: { message: MessageRecord; maxHeight?: numb
 
 /** A pinned message: byline, body, then Jump and (for a member of a live conversation) Unpin. */
 function PinRow({ message, conversationId, onUnpinned }: { message: MessageRecord; conversationId: string; onUnpinned: () => void }) {
+  const { t } = useTranslation()
   const { user } = useOrbit()
   const words = useMessageText()
   const run = useChatWrite()
@@ -77,15 +81,15 @@ function PinRow({ message, conversationId, onUnpinned }: { message: MessageRecor
   // a reader of a public channel who has not joined can look, but not change the pins
   const canUnpin = Boolean(conversation?.member_ids.includes(user.id) && !conversation.archived)
   const unpin = async () => {
-    if (await run('Could not unpin the message', (client, workspaceId) => chat.setPinned(client, workspaceId, message.id, false))) onUnpinned()
+    if (await run(t('chat.mobile.unpinMessageError'), (client, workspaceId) => chat.setPinned(client, workspaceId, message.id, false))) onUnpinned()
   }
   return (
     <View className="gap-1 rounded-lg p-2">
       <MessageByline message={message} author={words.nameOf(message.author_id)} />
       <Body message={message} />
       <View className="-ml-2 flex-row items-center gap-1">
-        <Button label="Jump" variant="ghost" size="xs" onPress={() => jumpTo(conversationId, message)} />
-        {canUnpin ? <Button label="Unpin" variant="ghost" size="xs" onPress={() => void unpin()} /> : null}
+        <Button label={t('chat.mobile.jump')} variant="ghost" size="xs" onPress={() => jumpTo(conversationId, message)} />
+        {canUnpin ? <Button label={t('chat.mobile.unpin')} variant="ghost" size="xs" onPress={() => void unpin()} /> : null}
       </View>
     </View>
   )
@@ -93,10 +97,11 @@ function PinRow({ message, conversationId, onUnpinned }: { message: MessageRecor
 
 /** A thread of the conversation: its root (the first lines), then who replied, how many and when, which opens it. */
 function ThreadRow({ root }: { root: MessageRecord }) {
+  const { t } = useTranslation()
   const words = useMessageText()
   const people = usePeople()
   const repliers = root.reply_user_ids.slice(0, 3).flatMap((id) => people.find((person) => person.id === id) ?? [])
-  const replies = root.reply_count === 1 ? '1 reply' : `${root.reply_count} replies`
+  const replies = t('chat.mobile.replyCount', { count: root.reply_count })
   return (
     <View className="gap-1 rounded-lg p-2">
       <MessageByline message={root} author={words.nameOf(root.author_id)} />
@@ -104,7 +109,7 @@ function ThreadRow({ root }: { root: MessageRecord }) {
       <Body message={root} maxHeight={112} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Open thread, ${replies}`}
+        accessibilityLabel={t('chat.mobile.openThreadAria', { replies })}
         onPress={() => router.push(`/chat/thread/${root.id}`)}
         className="-ml-2 h-7 max-w-full flex-row items-center gap-2 self-start rounded-md px-2.5 active:bg-muted"
       >
@@ -112,7 +117,7 @@ function ThreadRow({ root }: { root: MessageRecord }) {
         <Text className="font-noto-medium text-[12.8px] leading-[18px]">{replies}</Text>
         {root.last_reply_at ? (
           <Text numberOfLines={1} className="shrink text-[12.8px] leading-[18px] text-muted-foreground">
-            Last reply {relativeAgo(root.last_reply_at)}
+            {t('chat.mobile.lastReplyTime', { time: relativeAgo(root.last_reply_at) })}
           </Text>
         ) : null}
       </Pressable>
@@ -127,6 +132,7 @@ interface SharedFile {
 
 /** The web `FilesPane`: images as a 3-column grid, other files as rows, newest first. */
 function Files({ conversationId, messages, onRefresh }: { conversationId: string; messages: readonly MessageRecord[]; onRefresh: () => Promise<unknown> }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const words = useMessageText()
   const image = useServerImage()
@@ -142,16 +148,16 @@ function Files({ conversationId, messages, onRefresh }: { conversationId: string
   return (
     <ScrollView contentContainerClassName="p-2 gap-3" refreshControl={<PullRefresh onRefresh={onRefresh} />}>
       {images.length > 0 ? (
-        <View accessibilityLabel="Images">
-          <Text className="px-2 py-1 text-[12px] leading-[16px] text-muted-foreground">Images</Text>
+        <View accessibilityLabel={t('chat.mobile.images')}>
+          <Text className="px-2 py-1 text-[12px] leading-[16px] text-muted-foreground">{t('chat.mobile.images')}</Text>
           <View className="flex-row flex-wrap gap-1 px-2">
             {images.map(({ file, message }) => (
               <View key={file.id} className="overflow-hidden rounded-md border border-border" style={{ width: cell, height: cell }}>
-                <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Open image ${file.file_name}`} onPress={() => setViewing(file)} className="flex-1">
+                <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('chat.mobile.openImage', { name: file.file_name })} onPress={() => setViewing(file)} className="flex-1">
                   <Image source={image(file.url)} className="flex-1" resizeMode="cover" />
                 </Pressable>
                 <View className="absolute right-1 bottom-1 rounded-md bg-secondary">
-                  <IconButton icon="chat" label={`Go to the message with ${file.file_name}`} size={24} iconSize={12} color={colors.secondaryForeground} onPress={() => jumpTo(conversationId, message)} />
+                  <IconButton icon="chat" label={t('chat.mobile.goToMessageWith', { name: file.file_name })} size={24} iconSize={12} color={colors.secondaryForeground} onPress={() => jumpTo(conversationId, message)} />
                 </View>
               </View>
             ))}
@@ -159,26 +165,26 @@ function Files({ conversationId, messages, onRefresh }: { conversationId: string
         </View>
       ) : null}
       {others.length > 0 ? (
-        <View accessibilityLabel="Other files">
-          <Text className="px-2 py-1 text-[12px] leading-[16px] text-muted-foreground">Files</Text>
+        <View accessibilityLabel={t('chat.mobile.otherFiles')}>
+          <Text className="px-2 py-1 text-[12px] leading-[16px] text-muted-foreground">{t('chat.mobile.files')}</Text>
           {others.map(({ file, message }) => (
             <View key={file.id} className="flex-row items-center gap-2 rounded-lg px-2 py-1.5">
               <Icon name="docs" size={20} color={colors.mutedForeground} />
               <View className="flex-1 min-w-0">
                 <Text numberOfLines={1} className="font-noto-medium text-[14px] leading-[20px]">
-                  {file.deleted ? 'Deleted file' : file.file_name}
+                  {file.deleted ? t('chat.mobile.deletedFile') : file.file_name}
                 </Text>
                 <Text numberOfLines={1} className="text-[12px] leading-[16px] text-muted-foreground">
                   {file.deleted ? file.file_name : fileSize(file.size_bytes)} · {words.nameOf(message.author_id)} · {relativeAgo(message.created_at)}
                 </Text>
               </View>
-              <IconButton icon="chat" label={`Go to the message with ${file.file_name}`} size={28} iconSize={16} color={colors.foreground} onPress={() => jumpTo(conversationId, message)} />
+              <IconButton icon="chat" label={t('chat.mobile.goToMessageWith', { name: file.file_name })} size={28} iconSize={16} color={colors.foreground} onPress={() => jumpTo(conversationId, message)} />
               {file.deleted ? null : opening === file.id ? (
                 <View className="size-7 items-center justify-center">
                   <Spinner />
                 </View>
               ) : (
-                <IconButton icon="download" label={`Download ${file.file_name}`} size={28} iconSize={16} color={colors.foreground} onPress={() => void open(file)} />
+                <IconButton icon="download" label={t('chat.mobile.downloadFile', { name: file.file_name })} size={28} iconSize={16} color={colors.foreground} onPress={() => void open(file)} />
               )}
             </View>
           ))}

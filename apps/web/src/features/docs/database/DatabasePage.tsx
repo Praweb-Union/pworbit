@@ -5,6 +5,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useDatabase } from './api'
 import { useDatabaseEnvValue } from './context'
 import { DatabaseSurface } from './DatabaseSurface'
+import { useTranslation } from '@/lib/i18n'
 
 interface DatabasePageProps {
   workspaceId: string
@@ -19,6 +20,7 @@ interface DatabasePageProps {
 
 /** A database page (spec 7.1): the page header above the database's views, in one scroller both ways. */
 export function DatabasePage({ workspaceId, databaseId, locked, cover, title }: DatabasePageProps) {
+  const { t } = useTranslation()
   const query = useDatabase(workspaceId, databaseId)
   const env = useDatabaseEnvValue(workspaceId, databaseId, locked)
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
@@ -55,9 +57,9 @@ export function DatabasePage({ workspaceId, databaseId, locked, cover, title }: 
         {header(
           query.isError ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              The database could not load.
+              {t('docs.editor.databaseCouldNotLoad')}
               <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-                Retry
+                {t('docs.common.retry')}
               </Button>
             </div>
           ) : (

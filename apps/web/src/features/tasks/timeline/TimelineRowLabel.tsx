@@ -14,6 +14,7 @@ import { PriorityPicker } from '../components/PriorityPicker'
 import { StatusPicker } from '../components/StatusPicker'
 import { TaskStatusIcon } from '../components/TaskStatusIcon'
 import type { TimelineRow } from './timelineLib'
+import { useTranslation } from '@/lib/i18n'
 
 /** Left-pane cell for a timeline row: group header, "No dates" toggle, or task (its status, priority and assignees
  *  change in place; the rest of the row opens it). */
@@ -28,6 +29,7 @@ export function TimelineRowLabel({ row, statuses, users, properties, groupContex
   /** Scrolls the timeline to this task's bar; only for tasks with dates. */
   onReveal?: () => void
 }) {
+  const { t } = useTranslation()
   if (row.kind === 'group') {
     // a milestone's own counts cover all its tasks, also the ones the filters hide
     const milestone = row.group.field === 'milestone' ? groupContext.milestones.find((item) => item.id === row.group.value) : undefined
@@ -47,7 +49,7 @@ export function TimelineRowLabel({ row, statuses, users, properties, groupContex
       <LabelCell fill="row">
         <CellButton className="pr-3 pl-6 text-xs text-muted-foreground hover:text-foreground" aria-expanded={row.open} onClick={() => onToggle(row.key, !row.open)}>
           <DisclosureChevron open={row.open} />
-          No dates ({row.count})
+          {t('tasks.timeline.noDates', { count: row.count })}
         </CellButton>
       </LabelCell>
     )
@@ -62,7 +64,7 @@ export function TimelineRowLabel({ row, statuses, users, properties, groupContex
       <CellButton className="pr-3 text-foreground" onClick={() => onOpen(row.task.id)}>
         {has('status') ? <span className="hidden max-[899px]:contents"><TaskStatusIcon status={statuses.find((status) => status.id === row.task.statusId)} /></span> : null}
         {has('id') ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.task.identifier}</span> : null}
-        <span className="min-w-0 flex-1 truncate">{row.task.title || 'Untitled'}</span>
+        <span className="min-w-0 flex-1 truncate">{row.task.title || t('tasks.timeline.untitled')}</span>
       </CellButton>
       {has('assignee') ? (
         <AssigneePicker
@@ -74,12 +76,12 @@ export function TimelineRowLabel({ row, statuses, users, properties, groupContex
       ) : null}
       {onReveal ? (
         // overlays the row end on hover, so it never costs the title any width
-        <Tip label="Show on timeline">
+        <Tip label={t('tasks.timeline.showOnTimeline')}>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={`Show ${row.task.identifier} on the timeline`}
+            aria-label={t('tasks.timeline.showOnTimelineNamed', { identifier: row.task.identifier })}
             // the row-hover fill plus a soft left fade, so the title it covers fades out under it
             className={cn('absolute right-2', has('assignee') && 'right-10', 'bg-[color-mix(in_oklch,var(--foreground)_3%,var(--background))] text-muted-foreground opacity-0 shadow-[-12px_0_8px_-2px_color-mix(in_oklch,var(--foreground)_3%,var(--background))] group-hover/row:opacity-100 focus-visible:opacity-100')}
             onClick={onReveal}

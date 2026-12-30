@@ -12,16 +12,18 @@ import { useNotifications, usePages, usePeople } from '../../queries'
 import { errorMessage } from '../../session-context'
 import { Button, CountBadge, EmptyState, ErrorView, HeaderTitle, Icon, LoadingView, PaneHeader, PullRefresh, SafeAreaView, StatusIcon, Text } from '../../ui'
 import { useTheme } from '../../theme'
+import { useTranslation } from '../../i18n'
 
 type Tab = 'all' | 'unread' | 'mentions'
-const TABS: { value: Tab; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'unread', label: 'Unread' },
-  { value: 'mentions', label: 'Mentions' },
+const TABS: { value: Tab; labelKey: 'chat.mobile.tabAll' | 'chat.mobile.tabUnread' | 'chat.mobile.tabMentions' }[] = [
+  { value: 'all', labelKey: 'chat.mobile.tabAll' },
+  { value: 'unread', labelKey: 'chat.mobile.tabUnread' },
+  { value: 'mentions', labelKey: 'chat.mobile.tabMentions' },
 ]
 
 /** The web's Activity page: underline tabs and 56px rows. */
 export default function ActivityScreen() {
+  const { t } = useTranslation()
   const { client, workspaceId } = useOrbit()
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<Tab>('all')
@@ -50,7 +52,7 @@ export default function ActivityScreen() {
   const markAll = useMutation({
     mutationFn: () => api.markAllNotificationsRead(client, workspaceId),
     onSettled: refreshInbox,
-    onError: (error) => Alert.alert('Could not mark all read', errorMessage(error)),
+    onError: (error) => Alert.alert(t('chat.mobile.markAllReadError'), errorMessage(error)),
   })
   const all = notifications.data ?? []
   const unreadCount = all.filter((item) => !item.read_at).length
@@ -59,10 +61,10 @@ export default function ActivityScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <HeaderTitle>Activity</HeaderTitle>
+        <HeaderTitle>{t('chat.mobile.activity')}</HeaderTitle>
         {unreadCount > 0 ? <CountBadge count={unreadCount} /> : null}
         <View className="flex-1" />
-        <Button label={markAll.isPending ? 'Marking…' : 'Mark all read'} variant="ghost" disabled={unreadCount === 0 || markAll.isPending} onPress={() => markAll.mutate()} />
+        <Button label={markAll.isPending ? t('chat.mobile.marking') : t('chat.mobile.markAllRead')} variant="ghost" disabled={unreadCount === 0 || markAll.isPending} onPress={() => markAll.mutate()} />
       </PaneHeader>
       <View accessibilityRole="tablist" className="min-h-10 flex-row items-end gap-1.5 px-3 border-b border-border">
         {TABS.map((item) => {
@@ -75,7 +77,7 @@ export default function ActivityScreen() {
               onPress={() => setTab(item.value)}
               className="h-[33px] justify-start pt-[5px]"
             >
-              <Text className={`font-noto-medium text-[13px] px-2.5 ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>{item.label}</Text>
+              <Text className={`font-noto-medium text-[13px] px-2.5 ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>{t(item.labelKey)}</Text>
               <View className={`absolute left-0 right-0 -bottom-px h-0.5 ${selected ? 'bg-foreground' : ''}`} />
             </Pressable>
           )
@@ -93,17 +95,24 @@ export default function ActivityScreen() {
           keyExtractor={(item) => item.id}
           contentContainerClassName={items.length === 0 ? 'grow' : undefined}
           refreshControl={<PullRefresh onRefresh={() => notifications.refetch()} />}
-          ListEmptyComponent={<EmptyState icon="inbox" title="You're all caught up" description="Assignments and mentions appear here." />}
+          ListEmptyComponent={<EmptyState icon="inbox" title={t('chat.mobile.allCaughtUp')} description={t('chat.mobile.activityEmptyDescription')} />}
           renderItem={({ item }) => {
             const actor = people.find((person) => person.id === item.actor_user_id)
             const page = item.page_id ? pages.data?.find((entry) => entry.id === item.page_id) : undefined
             const copy = notificationCopy(item, page?.title, actor?.name)
             const unread = !item.read_at
             const status = notificationTaskStatus(item)
+            const ariaLabel = status
+              ? unread
+                ? t('chat.mobile.activityAriaUnreadStatus', { title: copy.title, status: status.name })
+                : t('chat.mobile.activityAriaStatus', { title: copy.title, status: status.name })
+              : unread
+                ? t('chat.mobile.activityAriaUnread', { title: copy.title })
+                : t('chat.mobile.activityAria', { title: copy.title })
             return (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${unread ? 'Unread. ' : ''}${copy.title}${status ? `. Status: ${status.name}` : ''}`}
+                accessibilityLabel={ariaLabel}
                 onPress={() => {
                   if (unread) markRead.mutate(item.id)
                   const target = notificationTarget(item)
@@ -111,7 +120,7 @@ export default function ActivityScreen() {
                 }}
                 className="min-h-14 flex-row items-center gap-2.5 px-3 py-1.5 border-b border-border active:bg-muted"
               >
-                <View className="w-2 items-center">{unread ? <View accessibilityLabel="Unread" className="size-2 rounded-full bg-primary" /> : null}</View>
+                <View className="w-2 items-center">{unread ? <View accessibilityLabel={t('chat.mobile.unread')} className="size-2 rounded-full bg-primary" /> : null}</View>
                 <View className="size-7 rounded-full items-center justify-center bg-muted">
                   {/* an import notice is the user's own: the import glyph, not their initial */}
                   {item.import_id ? (

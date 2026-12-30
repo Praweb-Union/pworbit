@@ -6,12 +6,14 @@ import { MessageBody } from '@/features/chat/components/messages/MessageBody'
 import { fullTimestamp, messageTime } from '@/features/chat/lib/time'
 import type { User } from '@/features/workspaces/models'
 import { ProfileTrigger } from '@/components/common/ProfileTrigger'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * A message as the Unreads and Threads views show it: avatar, author, time and the rendered body. `clamp` keeps it to
  * two lines and takes it out of the pointer's way, for a row that is one link as a whole.
  */
 export function MessagePreview({ message, people, clamp = false, className }: { message: Message; people: readonly User[]; clamp?: boolean; className?: string }) {
+  const { t } = useTranslation()
   const author = people.find((person) => person.id === message.authorId)
   const bot = message.bot ?? null
   return (
@@ -22,7 +24,7 @@ export function MessagePreview({ message, people, clamp = false, className }: { 
           <BotAvatar bot={bot} size={28} />
         </span>
       ) : (
-        <ProfileTrigger userId={clamp ? null : author?.id} name={author?.name ?? 'Unknown'} kind="avatar" tabIndex={-1} className="mt-0.5 flex shrink-0 self-start max-[899px]:mt-0">
+        <ProfileTrigger userId={clamp ? null : author?.id} name={author?.name ?? t('chat.views.common.unknown')} kind="avatar" tabIndex={-1} className="mt-0.5 flex shrink-0 self-start max-[899px]:mt-0">
           <UserAvatar user={author} name="?" size={28} />
         </ProfileTrigger>
       )}
@@ -34,8 +36,8 @@ export function MessagePreview({ message, people, clamp = false, className }: { 
               <BotBadge />
             </>
           ) : (
-            <ProfileTrigger userId={clamp ? null : author?.id} name={author?.name ?? 'Unknown'} className="truncate text-[0.8125rem] font-semibold text-foreground">
-              {author?.name ?? 'Unknown'}
+            <ProfileTrigger userId={clamp ? null : author?.id} name={author?.name ?? t('chat.views.common.unknown')} className="truncate text-[0.8125rem] font-semibold text-foreground">
+              {author?.name ?? t('chat.views.common.unknown')}
             </ProfileTrigger>
           )}
           <time className="shrink-0 text-xs text-muted-foreground" dateTime={new Date(message.createdAt).toISOString()} title={fullTimestamp(message.createdAt)}>
@@ -43,7 +45,7 @@ export function MessagePreview({ message, people, clamp = false, className }: { 
           </time>
         </div>
         {message.deleted ? (
-          <p className="text-[0.8125rem] text-muted-foreground italic">This message was deleted</p>
+          <p className="text-[0.8125rem] text-muted-foreground italic">{t('chat.views.message.deleted')}</p>
         ) : (
           <div className="min-w-0 text-[0.8125rem] in-data-clamp:max-h-10 in-data-clamp:overflow-hidden max-[899px]:text-sm">
             <MessageBody message={message} />

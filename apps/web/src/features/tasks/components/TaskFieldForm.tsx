@@ -7,12 +7,14 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LabelColorPicker } from '@/features/tasks/components/TaskLabels'
 import { FIELD_KINDS, hasOptions, newFieldKinds, nextOptionColor } from '@/features/tasks/fieldsLib'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * Name, kind and (for select kinds) options of a gallery field. An existing field keeps its kind: the stored values
  * would not fit another one. A new field cannot be a second time tracking field of the `gallery`.
  */
 function TaskFieldForm({ initial, gallery = [], submitLabel, pending, onSubmit }: { initial?: TaskField; gallery?: readonly TaskField[]; submitLabel: string; pending: boolean; onSubmit: (body: TaskFieldBody) => Promise<void> }) {
+  const { t } = useTranslation()
   const kinds = initial ? FIELD_KINDS : newFieldKinds(gallery)
   const [name, setName] = useState(initial?.name ?? '')
   const [kind, setKind] = useState<TaskFieldKind>(initial?.kind ?? 'text')
@@ -36,9 +38,9 @@ function TaskFieldForm({ initial, gallery = [], submitLabel, pending, onSubmit }
   return (
     <form className="flex w-full flex-col gap-3" onSubmit={(event) => void submit(event)}>
       <div className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3">
-        <Input className="w-full" aria-label="Field name" placeholder="Field name, e.g. Customer" maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoFocus />
+        <Input className="w-full" aria-label={t('tasks.task.fieldName')} placeholder={t('tasks.task.fieldNamePlaceholder')} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoFocus />
         <Select items={kinds.map((item) => ({ value: item.kind, label: item.label }))} value={kind} disabled={Boolean(initial)} onValueChange={(value) => value && setKind(value as TaskFieldKind)}>
-          <SelectTrigger aria-label="Field type" className="w-full">
+          <SelectTrigger aria-label={t('tasks.task.fieldType')} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -51,9 +53,9 @@ function TaskFieldForm({ initial, gallery = [], submitLabel, pending, onSubmit }
           {options.map((option, index) => (
             <div key={option.id ?? `new-${index}`} className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
-                <button type="button" aria-label={`Color of ${option.name || 'option'}`} aria-expanded={colorOf === index} className="size-4 shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" style={{ backgroundColor: option.color }} onClick={() => setColorOf(colorOf === index ? null : index)} />
-                <Input className="h-8 min-w-0 flex-1" aria-label={`Option ${index + 1}`} placeholder="Option name" maxLength={100} value={option.name} onChange={(event) => change(index, { name: event.target.value })} />
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${option.name || 'option'}`} onClick={() => setOptions(options.filter((_, at) => at !== index))}>
+                <button type="button" aria-label={t('tasks.task.colorOfOption', { name: option.name || t('tasks.task.optionFallback') })} aria-expanded={colorOf === index} className="size-4 shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" style={{ backgroundColor: option.color }} onClick={() => setColorOf(colorOf === index ? null : index)} />
+                <Input className="h-8 min-w-0 flex-1" aria-label={t('tasks.task.optionNumber', { number: index + 1 })} placeholder={t('tasks.task.optionName')} maxLength={100} value={option.name} onChange={(event) => change(index, { name: event.target.value })} />
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={t('tasks.task.removeOption', { name: option.name || t('tasks.task.optionFallback') })} onClick={() => setOptions(options.filter((_, at) => at !== index))}>
                   <X className="size-3.5" />
                 </Button>
               </div>
@@ -62,9 +64,9 @@ function TaskFieldForm({ initial, gallery = [], submitLabel, pending, onSubmit }
           ))}
           <Button type="button" variant="ghost" className="-ml-2 self-start text-muted-foreground" disabled={options.length >= 100} onClick={() => setOptions([...options, { name: '', color: nextOptionColor(options) }])}>
             <Plus className="size-3.5" />
-            Add option
+            {t('tasks.task.addOption')}
           </Button>
-          {!optionsValid ? <p className="m-0 text-xs text-destructive" role="alert">Each option needs a name, and no two options can have the same name.</p> : null}
+          {!optionsValid ? <p className="m-0 text-xs text-destructive" role="alert">{t('tasks.task.optionsInvalid')}</p> : null}
         </div>
       ) : null}
       <div className="flex justify-end">

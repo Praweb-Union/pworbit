@@ -19,6 +19,7 @@ import { CellView, OptionPill } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { PROPERTY_TYPES } from './propertyMeta'
 import { cachedRows, loadPage, useRowPages } from './rowsApi'
+import { useTranslation } from '@/lib/i18n'
 
 const COLUMN_WIDTH = 260
 /** Cards each column loads before "Show more"; a column can hold all 50,000 rows. */
@@ -76,6 +77,7 @@ const cellKey = (cell: Cell) => JSON.stringify([cell.group, cell.lane])
  * placeholder shows among the others.
  */
 export function DatabaseBoard(props: DatabaseBoardProps) {
+  const { t } = useTranslation()
   const { database, config, counts, request, pins, created, onConfig, onAddCard, onOpenRow, filtered, onClearFilters, editRowId, onEditRowShown, pageSize = PAGE, viewId = '' } = props
   const { workspaceId, databaseId, canEditValues, canEditSchema, ctx } = useDatabaseEnv()
   const queryClient = useQueryClient()
@@ -94,8 +96,8 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
     const choices = database.properties.filter(groupable)
     return (
       <div className="flex min-h-40 flex-col items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-        Choose a property to group by
-        <span className="text-xs">A board groups its cards by a Status, Select, Multi-select or Person property.</span>
+        {t('docs.board.chooseGroup')}
+        <span className="text-xs">{t('docs.board.groupByHint')}</span>
         <div className="flex max-w-xl flex-wrap justify-center gap-1.5">
           {choices.map((choice) => {
             const Icon = PROPERTY_TYPES[choice.type].icon
@@ -107,9 +109,9 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
             )
           })}
           {canEditSchema ? (
-            <Button type="button" variant="outline" size="sm" disabled={createProperty.isPending} onClick={() => createProperty.mutate({ name: 'Status', type: 'status' })}>
+            <Button type="button" variant="outline" size="sm" disabled={createProperty.isPending} onClick={() => createProperty.mutate({ name: t('docs.board.statusName'), type: 'status' })}>
               <Add />
-              Add a Status property
+              {t('docs.board.addStatus')}
             </Button>
           ) : null}
         </div>
@@ -249,7 +251,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label={`${name(property, group)} group options`}
+              aria-label={t('docs.board.groupOptions', { name: name(property, group) })}
               className="text-muted-foreground hover-fine:opacity-0 hover-fine:group-hover/header:opacity-100 aria-expanded:opacity-100"
             />
           }
@@ -259,17 +261,17 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
         <DropdownMenuContent align="end" className="w-40">
           <DropdownMenuItem onClick={() => setHidden(group, true)}>
             <EyeSlash />
-            Hide group
+            {t('docs.board.hideGroup')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {canEditValues && !laneProperty ? (
-        <Tip label="Add a card">
+        <Tip label={t('docs.board.addCard')}>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={`Add a card to ${name(property, group)}`}
+            aria-label={t('docs.board.addCardTo', { name: name(property, group) })}
             className="text-muted-foreground hover-fine:opacity-0 hover-fine:group-hover/header:opacity-100"
             onClick={() => onAddCard({ values: newCardValues({ group: group.id, lane: null }), after: cardAfter(ordered(), cellRows, 0, ''), at: 'top' })}
           >
@@ -290,7 +292,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
     const placeholder = <div data-board-placeholder className="min-h-10 rounded-md border border-dashed border-primary/40 bg-primary/10" style={{ height: cardHeight }} />
     return (
       <>
-        {sorted && cardDrag && sameCell(cardDrag.from, cell) ? <p className="px-1 pb-1 text-xs text-muted-foreground">Remove sorts to reorder cards</p> : null}
+        {sorted && cardDrag && sameCell(cardDrag.from, cell) ? <p className="px-1 pb-1 text-xs text-muted-foreground">{t('docs.board.removeSorts')}</p> : null}
         <div className="flex min-h-10 flex-col gap-1.5 px-0.5 pb-1">
           {list.map((row) => (
             <div key={row.id} className="contents">
@@ -318,7 +320,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
           {placeholderIndex !== null && placeholderIndex >= others.length ? placeholder : null}
           {pages.hasNext ? (
             <Button type="button" variant="ghost" size="sm" className="justify-start text-muted-foreground" disabled={pages.loading} onClick={pages.loadMore}>
-              Show {Math.min(page, pages.total - cellRows.length)} more
+              {t('docs.board.showMore', { count: Math.min(page, pages.total - cellRows.length) })}
             </Button>
           ) : null}
           {canEditValues ? (
@@ -333,7 +335,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
               }}
             >
               <Add />
-              New
+              {t('docs.db.newRow.new')}
             </Button>
           ) : null}
         </div>
@@ -366,8 +368,8 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
           <GroupLabel property={owner} group={group} />
           <span className="text-xs text-muted-foreground tabular-nums">{group.count}</span>
           <span className="flex-1" />
-          <Tip label="Show group">
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={`Show ${name(owner, group)}`} className="text-muted-foreground" onClick={() => onShow(group)}>
+          <Tip label={t('docs.board.showGroup')}>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={t('docs.toolbar.show', { name: name(owner, group) })} className="text-muted-foreground" onClick={() => onShow(group)}>
               <Eye />
             </Button>
           </Tip>
@@ -380,9 +382,9 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
     <div className="flex flex-col gap-2 pb-4">
       {counts?.total === 0 && filtered ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          No results
+          {t('docs.view.noResults')}
           <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-            Clear filters
+            {t('docs.view.clearFilters')}
           </Button>
         </div>
       ) : null}
@@ -402,7 +404,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
                 {header(group)}
               </div>
             ))}
-            {hidden.length > 0 ? hiddenList('Hidden groups', property, hidden, (group) => setHidden(group, false)) : null}
+            {hidden.length > 0 ? hiddenList(t('docs.board.hiddenGroups'), property, hidden, (group) => setHidden(group, false)) : null}
           </div>
           {lanes
             .filter((lane) => !lane.hidden)
@@ -415,7 +417,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={`${closed ? 'Expand' : 'Collapse'} ${name(laneProperty, lane)}`}
+                      aria-label={t(closed ? 'docs.tree.expandTitle' : 'docs.tree.collapseTitle', { title: name(laneProperty, lane) })}
                       aria-expanded={!closed}
                       className="text-muted-foreground"
                       onClick={() => setCollapsed(closed ? collapsed.filter((id) => id !== lane.id) : [...collapsed, lane.id])}
@@ -424,12 +426,12 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
                     </Button>
                     <GroupLabel property={laneProperty} group={lane} />
                     <span className="text-xs text-muted-foreground tabular-nums">{lane.count}</span>
-                    <Tip label="Hide group">
+                    <Tip label={t('docs.board.hideGroup')}>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        aria-label={`Hide ${name(laneProperty, lane)}`}
+                        aria-label={t('docs.board.hideGroupName', { name: name(laneProperty, lane) })}
                         className="text-muted-foreground hover-fine:opacity-0 hover-fine:group-hover/lane:opacity-100"
                         onClick={() => setLaneHidden(lane, true)}
                       >
@@ -459,7 +461,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
                 </section>
               )
             })}
-          {hiddenLanes.length > 0 ? <div className="pt-2">{hiddenList('Hidden sub-groups', laneProperty, hiddenLanes, (lane) => setLaneHidden(lane, false))}</div> : null}
+          {hiddenLanes.length > 0 ? <div className="pt-2">{hiddenList(t('docs.board.hiddenSubGroups'), laneProperty, hiddenLanes, (lane) => setLaneHidden(lane, false))}</div> : null}
         </div>
       ) : (
         <div className="flex items-start gap-3" aria-busy={moveRow.isPending || updateValues.isPending} {...columnZone}>
@@ -480,7 +482,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
               </section>
             ))
           })}
-          {hidden.length > 0 ? hiddenList('Hidden groups', property, hidden, (group) => setHidden(group, false)) : null}
+          {hidden.length > 0 ? hiddenList(t('docs.board.hiddenGroups'), property, hidden, (group) => setHidden(group, false)) : null}
         </div>
       )}
     </div>
@@ -542,15 +544,16 @@ function useCollapsedLanes(key: string): [(string | null)[], (ids: (string | nul
 
 /** A group's label: its option pill, its member, a checkbox, or "No <property>". */
 function GroupLabel({ property, group }: { property: LaneProperty; group: Pick<BoardGroup, 'id'> }) {
+  const { t } = useTranslation()
   const { users } = useDatabaseEnv()
-  if (group.id === null) return <span className="truncate text-sm text-muted-foreground">No {property.name}</span>
+  if (group.id === null) return <span className="truncate text-sm text-muted-foreground">{t('docs.board.noGroup', { name: property.name })}</span>
   switch (property.type) {
     case 'person': {
       const user = users.get(group.id)
       return (
         <span className="flex min-w-0 items-center gap-1.5 text-sm">
           <UserAvatar user={user} name={user ? undefined : '?'} size={18} />
-          <span className="truncate">{user?.name ?? 'Former member'}</span>
+          <span className="truncate">{user?.name ?? t('docs.common.formerMember')}</span>
         </span>
       )
     }
@@ -558,7 +561,7 @@ function GroupLabel({ property, group }: { property: LaneProperty; group: Pick<B
       return (
         <span className="flex min-w-0 items-center gap-1.5 text-sm">
           <Checkbox checked={group.id === 'true'} disabled tabIndex={-1} aria-hidden="true" />
-          <span className="truncate">{group.id === 'true' ? 'Checked' : 'Unchecked'}</span>
+          <span className="truncate">{group.id === 'true' ? t('docs.filterBar.checked') : t('docs.filterBar.unchecked')}</span>
         </span>
       )
     default:
@@ -610,6 +613,7 @@ function Card({ row, title, properties, dragging, draggable, editing, onEditShow
 
 /** The title field of a new card: Enter or leaving saves, Esc keeps "Untitled". */
 function CardTitleInput({ row, onDone }: { row: Row; onDone: () => void }) {
+  const { t } = useTranslation()
   const { workspaceId, databaseId } = useDatabaseEnv()
   const updateTitle = useUpdateRowTitle(workspaceId, databaseId)
   const [title, setTitle] = useState(row.title)
@@ -621,8 +625,8 @@ function CardTitleInput({ row, onDone }: { row: Row; onDone: () => void }) {
   return (
     <input
       autoFocus
-      aria-label="Card title"
-      placeholder="Untitled"
+      aria-label={t('docs.board.cardTitle')}
+      placeholder={t('docs.common.untitled')}
       className="w-full bg-transparent font-medium outline-none placeholder:text-muted-foreground"
       value={title}
       onClick={(event) => event.stopPropagation()}

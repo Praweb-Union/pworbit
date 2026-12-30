@@ -5,6 +5,7 @@ import { useMoveToProject } from '@/features/tasks/useMoveToProject'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { projectOption } from './pickerOptions'
 import { ProjectChip } from './TaskPropertyChips'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * Project chip that opens a searchable list to move the task to another project in place. The task gets the new project's next
@@ -12,16 +13,17 @@ import { ProjectChip } from './TaskPropertyChips'
  */
 export function ProjectPicker({ task, projects, className }: { task: Pick<Task, 'id' | 'version' | 'projectId'>; projects: Project[]; className?: string }) {
   const { workspace } = useWorkspace()
+  const { t } = useTranslation()
   const moveToProject = useMoveToProject(workspace.id)
   const project = projects.find((item) => item.id === task.projectId)
   if (projects.length < 2) return <ProjectChip project={project} className={className} />
   return (
     <div className={className} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <SearchPicker
-        label="Move to project"
-        tip="Move to project"
-        placeholder="Move to project…"
-        emptyText="No projects match"
+        label={t('tasks.task.moveToProject')}
+        tip={t('tasks.task.moveToProject')}
+        placeholder={t('tasks.task.moveToProjectPlaceholder')}
+        emptyText={t('tasks.task.noProjectsMatch')}
         options={projects.map(projectOption)}
         selected={[task.projectId]}
         onSelect={(id) => {
@@ -29,7 +31,7 @@ export function ProjectPicker({ task, projects, className }: { task: Pick<Task, 
           if (target && id !== task.projectId) moveToProject([task], target)
         }}
         trigger={
-          <Button type="button" variant="link" className="h-auto min-w-0 p-0 text-[length:inherit] font-normal" aria-label={`Project: ${project?.name ?? 'none'}`}>
+          <Button type="button" variant="link" className="h-auto min-w-0 p-0 text-[length:inherit] font-normal" aria-label={t('tasks.task.projectAria', { name: project?.name ?? t('tasks.task.noneWord') })}>
             <ProjectChip project={project} className="hover:text-foreground" />
           </Button>
         }

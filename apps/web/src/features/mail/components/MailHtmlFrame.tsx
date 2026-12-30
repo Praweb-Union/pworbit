@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useViewUrl } from '@/features/mail/api/queries'
 import { backgroundBehind, FRAME_MIN_HEIGHT, frameMessage, frameThemeMessage } from '@/features/mail/mailLib'
 import { useTheme } from '@/lib/themeContext'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * A message's HTML in a sandboxed frame (spec §6.5). Without `allow-same-origin` the frame has an opaque origin: it
@@ -28,6 +29,7 @@ export function MailHtmlFrame({
   /** How many remote images the view removed, once the frame says. */
   onBlockedImages?: (count: number) => void
 }) {
+  const { t } = useTranslation()
   const view = useViewUrl(messageId, loadImages)
   const frame = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(FRAME_MIN_HEIGHT)
@@ -81,9 +83,9 @@ export function MailHtmlFrame({
   if (view.isError) {
     return (
       <div role="alert" className="flex items-center gap-3 rounded-md border px-3 py-2 text-[0.8125rem] text-muted-foreground">
-        The message could not be shown.
+        {t('mail.web.frame.messageUnavailable')}
         <Button variant="outline" size="sm" onClick={() => void view.refetch()}>
-          Try again
+          {t('mail.web.common.tryAgain')}
         </Button>
       </div>
     )

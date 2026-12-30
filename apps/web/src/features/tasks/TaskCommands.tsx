@@ -28,19 +28,20 @@ import { focusTaskRow, focusedTaskId, useTaskTarget } from '@/shortcuts/taskTarg
 import { useCommand } from '@/shortcuts/useCommand'
 import { writeClipboard } from '@/lib/clipboard'
 import { switchWorkspaceHref } from '@/features/workspaces/navigation'
+import { useTranslation } from '@/lib/i18n'
 
 type TaskField = 'status' | 'priority' | 'assignee' | 'labels' | 'dueDate' | 'project' | 'milestone' | 'cycle' | 'estimate'
 
-const FIELD_TITLE: Record<TaskField, string> = {
-  status: 'Change status',
-  priority: 'Change priority',
-  assignee: 'Change assignee',
-  labels: 'Change labels',
-  dueDate: 'Set due date',
-  project: 'Move to project',
-  milestone: 'Change milestone',
-  cycle: 'Change cycle',
-  estimate: 'Set estimate',
+const FIELD_TITLE_KEY: Record<TaskField, string> = {
+  status: 'tasks.task.changeStatus',
+  priority: 'tasks.task.changePriority',
+  assignee: 'tasks.task.changeAssignee',
+  labels: 'tasks.task.changeLabels',
+  dueDate: 'tasks.task.setDueDate',
+  project: 'tasks.task.moveToProject',
+  milestone: 'tasks.task.changeMilestone',
+  cycle: 'tasks.task.changeCycle',
+  estimate: 'tasks.task.setEstimate',
 }
 
 interface TaskCommandsProps {
@@ -57,6 +58,7 @@ interface TaskCommandsProps {
  *  row, the row under the pointer, or the open task. A property command opens one list of options for all of them. */
 export function TaskCommands({ tasks, users, labels, statuses, groupContext, currentUserId }: TaskCommandsProps) {
   const { workspace } = useWorkspace()
+  const { t } = useTranslation()
   const { getTargetIds, openTaskId, setSelected, pointer } = useTaskTarget()
   const bulkTasks = useBulkTasks(workspace.id)
   const trashTasks = useTrashTasks(workspace.id)
@@ -84,7 +86,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
   const oneProject = () => available() && sharedProjectId(targets()) !== null
   // one task only: these have no form for several tasks
   const single = () => targets().length === 1
-  const copy = (text: string, done: string) => void writeClipboard(text).then(() => toast(done), () => toast.error('Could not copy to the clipboard.'))
+  const copy = (text: string, done: string) => void writeClipboard(text).then(() => toast(done), () => toast.error(t('tasks.task.couldNotCopy')))
 
   useCommand('task.setStatus', open('status'), { available })
   useCommand('task.setPriority', open('priority'), { available })
@@ -97,8 +99,8 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
   useCommand('task.setEstimate', showsTaskProperty(workspace, 'estimate') ? open('estimate') : null, { available })
   useCommand('task.moveToProject', open('project'), { available: () => available() && projects.length > 1 })
   useCommand('task.assignMe', () => mutate(assignUpdates(targets(), currentUserId)), { available })
-  useCommand('task.copyId', () => copy(targets()[0].identifier, 'Copied task ID'), { available: single })
-  useCommand('task.copyLink', () => copy(`${window.location.origin}${switchWorkspaceHref(taskPath(targets()[0]), '', workspace.id)}`, 'Copied task link'), { available: single })
+  useCommand('task.copyId', () => copy(targets()[0].identifier, t('tasks.task.copiedTaskId')), { available: single })
+  useCommand('task.copyLink', () => copy(`${window.location.origin}${switchWorkspaceHref(taskPath(targets()[0]), '', workspace.id)}`, t('tasks.task.copiedTaskLink')), { available: single })
   // the open task has its own trash action, which also closes the page
   useCommand('task.trash', openTaskId ? null : async () => {
     if (await trashTasks(targets())) setSelected([])
@@ -118,7 +120,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
       if (focusedTaskId() !== row) focusTaskRow(row, pointer)
     }, 50)
   }
-  const scope = menuTasks.length === 1 ? menuTasks[0].identifier : `${menuTasks.length} tasks`
+  const scope = menuTasks.length === 1 ? menuTasks[0].identifier : t('tasks.task.tasksCount', { count: menuTasks.length })
 
   if (menu.field === 'dueDate') {
     return (
@@ -143,21 +145,21 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
   const cycleGroups = cyclePickerGroups(cycles)
   const cycleItem = (cycle: Cycle) => (
     <CommandItem key={cycle.id} value={`${cycleName(cycle)} ${cycle.number}`} data-checked={menuTasks.every((task) => task.cycleId === cycle.id)} onSelect={() => choose(cycleUpdates(menuTasks, cycle))}>
-      <span className="flex-1 truncate">{cycleName(cycle)}{cycleTiming(cycle) === 'current' ? ' · Current' : ''}</span>
+      <span className="flex-1 truncate">{cycleName(cycle)}{cycleTiming(cycle) === 'current' ? t('tasks.task.currentCycleSuffix') : ''}</span>
       <span className="text-xs text-muted-foreground tabular-nums">{cycleDates(cycle)}</span>
     </CommandItem>
   )
   const typedEstimate = parseEstimate(search)
 
   return (
-    <CommandDialog open onOpenChange={(next) => { if (!next) close() }} title={FIELD_TITLE[menu.field]} description={scope} className="flex max-h-[60vh] flex-col sm:max-w-md">
+    <CommandDialog open onOpenChange={(next) => { if (!next) close() }} title={t(FIELD_TITLE_KEY[menu.field])} description={scope} className="flex max-h-[60vh] flex-col sm:max-w-md">
       <Command className="min-h-0 bg-transparent p-0">
         <div className="px-3 pt-2.5 pb-1">
           <span className="rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{scope}</span>
         </div>
-        <CommandInput autoFocus placeholder={menu.field === 'estimate' ? 'Points…' : `${FIELD_TITLE[menu.field]}…`} value={search} onValueChange={setSearch} />
+        <CommandInput autoFocus placeholder={menu.field === 'estimate' ? t('tasks.task.estimatePlaceholder') : t('tasks.task.commandInputPlaceholder', { title: t(FIELD_TITLE_KEY[menu.field]) })} value={search} onValueChange={setSearch} />
         <CommandList className="mx-1.5 mt-1 mb-1.5 max-h-none min-h-0 flex-1 rounded-lg bg-background p-1 ring-1 ring-border">
-          <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">No match</CommandEmpty>
+          <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">{t('tasks.task.noMatch')}</CommandEmpty>
           {menu.field === 'status' ? statusOptions.map((group) => (
             <CommandItem key={group.key} value={group.label} data-checked={statusKeys.has(group.key)} onSelect={() => choose(statusUpdates(menuTasks, statuses, group.value))}>
               <GroupIcon group={group} context={groupContext} />
@@ -184,7 +186,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
           )) : null}
           {menu.field === 'milestone' ? (
             <>
-              <CommandItem value="No milestone" data-checked={menuTasks.every((task) => !task.milestoneId)} onSelect={() => choose(milestoneUpdates(menuTasks, null))}>No milestone</CommandItem>
+              <CommandItem value="No milestone" data-checked={menuTasks.every((task) => !task.milestoneId)} onSelect={() => choose(milestoneUpdates(menuTasks, null))}>{t('tasks.task.noMilestone')}</CommandItem>
               {milestones.map((milestone) => (
                 <CommandItem key={milestone.id} value={milestone.name} data-checked={menuTasks.every((task) => task.milestoneId === milestone.id)} onSelect={() => choose(milestoneUpdates(menuTasks, milestone))}>
                   {milestone.name}
@@ -194,9 +196,9 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
           ) : null}
           {menu.field === 'cycle' ? (
             <>
-              <CommandItem value="No cycle" data-checked={menuTasks.every((task) => !task.cycleId)} onSelect={() => choose(cycleUpdates(menuTasks, null))}>No cycle</CommandItem>
+              <CommandItem value="No cycle" data-checked={menuTasks.every((task) => !task.cycleId)} onSelect={() => choose(cycleUpdates(menuTasks, null))}>{t('tasks.task.noCycle')}</CommandItem>
               {cycleGroups.open.map(cycleItem)}
-              {cycleGroups.past.length > 0 ? <CommandGroup heading="Past cycles">{cycleGroups.past.map(cycleItem)}</CommandGroup> : null}
+              {cycleGroups.past.length > 0 ? <CommandGroup heading={t('tasks.task.pastCycles')}>{cycleGroups.past.map(cycleItem)}</CommandGroup> : null}
             </>
           ) : null}
           {menu.field === 'estimate' ? (
@@ -204,7 +206,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
               {typedEstimate !== null && !(ESTIMATE_OPTIONS as readonly number[]).includes(typedEstimate) ? (
                 <CommandItem value={search} onSelect={() => choose(estimateUpdates(menuTasks, typedEstimate))}>{estimateLabel(typedEstimate)}</CommandItem>
               ) : null}
-              <CommandItem value="No estimate" data-checked={menuTasks.every((task) => task.estimate == null)} onSelect={() => choose(estimateUpdates(menuTasks, null))}>No estimate</CommandItem>
+              <CommandItem value="No estimate" data-checked={menuTasks.every((task) => task.estimate == null)} onSelect={() => choose(estimateUpdates(menuTasks, null))}>{t('tasks.task.noEstimate')}</CommandItem>
               {ESTIMATE_OPTIONS.map((points) => (
                 <CommandItem key={points} value={`${points} ${estimateLabel(points)}`} data-checked={menuTasks.every((task) => task.estimate === points)} onSelect={() => choose(estimateUpdates(menuTasks, points))}>
                   {estimateLabel(points)}

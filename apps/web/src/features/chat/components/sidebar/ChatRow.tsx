@@ -4,6 +4,7 @@ import { ArrowLeft } from 'reicon-react'
 import { cn } from 'cn'
 import { buttonVariants } from '@/components/ui/button'
 import { CHAT_PATH } from '@/features/chat/chatRoutes'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * A 32px row of the chat sidebar: a link (`ChatRowLink`) and, at its end, actions and the unread marker or count.
@@ -65,11 +66,12 @@ export function CountBadge({ count, className }: { count: number; className?: st
 
 /** Phones only: back from a conversation, a view or a thread to the chat list. */
 export function ChatBackLink({ className }: { className?: string }) {
+  const { t } = useTranslation()
   return (
     <Link
       data-slot="chat-back-link"
       to={CHAT_PATH}
-      aria-label="Back to conversations"
+      aria-label={t('chat.sidebar.backToConversations')}
       className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'hidden text-muted-foreground max-[899px]:inline-flex', className)}
     >
       <ArrowLeft className="size-5" />

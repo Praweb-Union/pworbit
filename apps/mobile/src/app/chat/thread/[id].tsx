@@ -15,6 +15,7 @@ import { useOrbit } from '../../../orbit-context'
 import { useConversations, usePeople } from '../../../queries'
 import { useTheme } from '../../../theme'
 import { ErrorView, Icon, IconButton, LoadingView, KeyboardSpace, SafeAreaView, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /**
  * A thread in full view, as the web's `/chat/:id/thread/:messageId` on a phone: the root, its replies, and a composer
@@ -24,6 +25,7 @@ export default function ThreadScreen() {
   // `?message=`: a reply to show (a search result), loaded and highlighted
   const { id: rootId, message: target } = useLocalSearchParams<{ id: string; message?: string }>()
   const { client, workspaceId, user, session } = useOrbit()
+  const { t } = useTranslation()
   const [actions, setActions] = useState(false)
   const queryClient = useQueryClient()
   const { colors } = useTheme()
@@ -90,10 +92,10 @@ export default function ThreadScreen() {
       {/* the web's full-view `ThreadHeader`: Back, "#channel › Thread · “first line”", follow and `…` */}
       <View className="h-12 flex-row items-center gap-1 px-3">
         {/* unlike the conversation header, the thread's Back and `…` are not muted on the web */}
-        <IconButton icon="back" label="Back" size={32} iconSize={20} color={colors.foreground} onPress={close} />
+        <IconButton icon="back" label={t('chat.mobile.back')} size={32} iconSize={20} color={colors.foreground} onPress={close} />
         <View className="flex-1 min-w-0 flex-row items-center gap-1.5">
           {where ? (
-            <Pressable accessibilityRole="link" accessibilityLabel={`Show in ${where}`} onPress={showInConversation} className="shrink-0">
+            <Pressable accessibilityRole="link" accessibilityLabel={t('chat.mobile.showIn', { where })} onPress={showInConversation} className="shrink-0">
               <Text numberOfLines={1} className="font-noto-semibold text-[13px] leading-[19px]">
                 {where}
               </Text>
@@ -106,20 +108,20 @@ export default function ThreadScreen() {
             </View>
           ) : null}
           <Text accessibilityRole="header" numberOfLines={1} className="font-noto-semibold text-[13px] leading-[19px] shrink">
-            Thread
+            {t('chat.mobile.threadTitle')}
             {rootLine ? <Text className="font-noto text-[13px] text-muted-foreground"> · “{rootLine}”</Text> : null}
           </Text>
         </View>
         <IconButton
           icon={following ? 'bell' : 'bellOff'}
-          label={following ? 'Unfollow thread' : 'Follow thread'}
+          label={following ? t('chat.mobile.unfollowThread') : t('chat.mobile.followThread')}
           size={32}
           iconSize={20}
           color={following ? colors.primary : colors.mutedForeground}
           disabled={!root}
-          onPress={() => void run(following ? 'Could not unfollow the thread' : 'Could not follow the thread', (client, workspaceId) => chat.followThread(client, workspaceId, rootId, !following))}
+          onPress={() => void run(following ? t('chat.mobile.unfollowThreadError') : t('chat.mobile.followThreadError'), (client, workspaceId) => chat.followThread(client, workspaceId, rootId, !following))}
         />
-        <IconButton icon="more" label="Thread actions" size={32} iconSize={20} color={colors.foreground} disabled={!conversationId} onPress={() => setActions(true)} />
+        <IconButton icon="more" label={t('chat.mobile.threadActions')} size={32} iconSize={20} color={colors.foreground} disabled={!conversationId} onPress={() => setActions(true)} />
       </View>
       <KeyboardSpace className="flex-1">
         {!thread.data || !root || seeking ? (
@@ -144,7 +146,7 @@ export default function ThreadScreen() {
                   <MessageItem message={root} groupStart handlers={handlers} />
                   <View accessibilityRole="header" className="flex-row items-center gap-3 px-4 py-2">
                     <Text className="font-noto-medium text-[12px] leading-[16px] text-muted-foreground">
-                      {root.reply_count} {root.reply_count === 1 ? 'reply' : 'replies'}
+                      {t('chat.mobile.replyCount', { count: root.reply_count })}
                     </Text>
                     <View className="flex-1 h-px bg-border" />
                   </View>
@@ -153,16 +155,16 @@ export default function ThreadScreen() {
             }
           />
         )}
-        {root && member && !conversation?.archived ? <Composer state={composer} placeholder="Reply…" nameOf={handlers.nameOf} alsoSendTo={conversation?.kind === 'dm' ? 'this conversation' : where} /> : null}
+        {root && member && !conversation?.archived ? <Composer state={composer} placeholder={t('chat.mobile.replyPlaceholder')} nameOf={handlers.nameOf} alsoSendTo={conversation?.kind === 'dm' ? t('chat.mobile.thisConversation') : where} /> : null}
       </KeyboardSpace>
       {sheet}
       <ActionSheet
         visible={actions}
         onClose={() => setActions(false)}
         items={[
-          { key: 'copy', label: Platform.OS === 'web' ? 'Copy link' : 'Copy or share link', icon: 'copy', onPress: copyLink },
-          { key: 'show', label: `Show in ${where}`, icon: 'chat', onPress: showInConversation },
-          { key: 'close', label: 'Close thread', icon: 'x', onPress: close },
+          { key: 'copy', label: Platform.OS === 'web' ? t('chat.mobile.copyLink') : t('chat.mobile.copyOrShareLink'), icon: 'copy', onPress: copyLink },
+          { key: 'show', label: t('chat.mobile.showIn', { where }), icon: 'chat', onPress: showInConversation },
+          { key: 'close', label: t('chat.mobile.closeThread'), icon: 'x', onPress: close },
         ]}
       />
     </SafeAreaView>

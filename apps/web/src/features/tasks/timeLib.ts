@@ -1,4 +1,5 @@
 import { parseDuration } from '@orbit/api/duration'
+import { i18n } from '@/lib/i18n'
 
 /** Today in the local timezone as `YYYY-MM-DD` (not UTC: late in the evening, UTC is already tomorrow). */
 export function todayLocalDate(now: Date = new Date()): string {
@@ -70,7 +71,7 @@ export function takeSpend(blocks: readonly unknown[]): { blocks: unknown[]; spen
         continue
       }
       const minutes = parseDuration(match[1]!)
-      if (minutes === null) throw new Error(`Could not read “${match[1]}” in /spend. Use 1h 30m, 90m or 1.5h, up to 24h.`)
+      if (minutes === null) throw new Error(i18n.t('tasks.task.spendReadError', { value: match[1] }))
       const spend = { minutes, ...(match[2] ? { workedOn: match[2] } : {}) }
       const rest = lines.filter((_, other) => other !== lineIndex)
       if (rest.every((other) => !other.trim())) return { blocks: blocks.filter((_, other) => other !== index), spend }

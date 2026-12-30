@@ -3,23 +3,25 @@ import type { ReactNode } from 'react'
 import { Alert, ScrollView, View } from 'react-native'
 
 import { alpha, useTheme } from '../../theme'
+import { i18n, useTranslation } from '../../i18n'
 import { EmptyState, IconButton, LoadingView, PaneHeader, SafeAreaView, Text } from '../../ui'
 
 const backToTrash = () => (router.canGoBack() ? router.back() : router.navigate('/tasks/trash'))
 
 /** A read-only preview of a trashed record: back to the trash, the red trash banner, then the record. */
 export function TrashPreview({ title, banner, error, loading, gone, children }: { title: string; banner?: ReactNode; error?: string | null; loading?: boolean; gone?: 'task' | 'project'; children?: ReactNode }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back to trash" color={alpha(colors.mutedForeground, 0.7)} onPress={backToTrash} />
+        <IconButton icon="back" label={t('tasks.mobile.backToTrash')} color={alpha(colors.mutedForeground, 0.7)} onPress={backToTrash} />
         <Text numberOfLines={1} className="font-noto-semibold text-[13px] flex-1 min-w-0">
-          {title ? `Trash / ${title}` : 'Trash'}
+          {title ? t('tasks.mobile.trashWithTitle', { title }) : t('tasks.mobile.trash')}
         </Text>
       </PaneHeader>
       {gone ? (
-        <EmptyState icon="trash" title={`This ${gone} is not in the trash`} description="It was restored or deleted forever." />
+        <EmptyState icon="trash" title={gone === 'task' ? t('tasks.mobile.goneTitleTask') : t('tasks.mobile.goneTitleProject')} description={t('tasks.mobile.goneDesc')} />
       ) : loading ? (
         <LoadingView />
       ) : (
@@ -45,9 +47,9 @@ export function TrashBanner({ text, children }: { text: string; children: ReactN
 
 /** The native confirm before Delete forever. */
 export function confirmDeleteForever(name: string, description: string, onConfirm: () => void) {
-  Alert.alert(`Delete “${name}” forever?`, description, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete forever', style: 'destructive', onPress: onConfirm },
+  Alert.alert(i18n.t('tasks.mobile.deleteForeverTitle', { name }), description, [
+    { text: i18n.t('tasks.mobile.cancel'), style: 'cancel' },
+    { text: i18n.t('tasks.mobile.deleteForever'), style: 'destructive', onPress: onConfirm },
   ])
 }
 

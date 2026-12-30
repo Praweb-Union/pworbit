@@ -4,6 +4,7 @@ import { Diamonds } from 'reicon-react'
 import { Tip } from '@/components/common/Tip'
 import { targetLabel } from '@/features/tasks/planningLib'
 import { dayAt, monthMarks, tickMarks, xOf, type CycleBand, type MilestoneMark, type TimeRange } from './timelineLib'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * Sticky month row + day tick row with the pink "today" pill. A project's timeline adds a planning lane between
@@ -18,6 +19,7 @@ export function TimelineHeader({ range, pxPerDay, today, lane, milestones, cycle
   milestones: MilestoneMark[]
   cycles: CycleBand[]
 }) {
+  const { t } = useTranslation()
   const todayX = xOf(range, today, pxPerDay) + pxPerDay / 2
   return (
     <div className={cn('relative shrink-0', lane ? 'h-[72px]' : 'h-[52px]')} style={{ width: range.days * pxPerDay }}>
@@ -43,7 +45,7 @@ export function TimelineHeader({ range, pxPerDay, today, lane, milestones, cycle
           label={
             <span className="flex flex-col">
               <span className="font-medium">{milestone.name}</span>
-              <span>Target {targetLabel(milestone.targetAt)} · {milestone.progress}</span>
+              <span>{t('tasks.timeline.target', { date: targetLabel(milestone.targetAt), progress: milestone.progress })}</span>
             </span>
           }
         >
@@ -51,7 +53,7 @@ export function TimelineHeader({ range, pxPerDay, today, lane, milestones, cycle
             data-milestone-mark={milestone.id}
             tabIndex={0}
             role="img"
-            aria-label={`Milestone ${milestone.name}, target ${targetLabel(milestone.targetAt)}, ${milestone.progress}`}
+            aria-label={t('tasks.timeline.milestoneAria', { name: milestone.name, date: targetLabel(milestone.targetAt), progress: milestone.progress })}
             className="absolute top-7 z-[1] flex h-5 w-4 -translate-x-1/2 items-center justify-center rounded-sm text-foreground outline-none focus-visible:ring-1 focus-visible:ring-primary/70"
             style={{ left: milestone.day * pxPerDay + pxPerDay / 2 }}
           >
@@ -72,7 +74,7 @@ export function TimelineHeader({ range, pxPerDay, today, lane, milestones, cycle
       <span
         className={cn('absolute mt-0.5 -translate-x-1/2 rounded-full bg-primary px-1.5 text-[0.6875rem] leading-5 font-semibold text-primary-foreground tabular-nums', lane ? 'top-12' : 'top-7')}
         style={{ left: todayX }}
-        aria-label={`Today, ${format(today, 'MMM d')}`}
+        aria-label={t('tasks.timeline.todayAria', { date: format(today, 'MMM d') })}
       >
         {today.getDate()}
       </span>

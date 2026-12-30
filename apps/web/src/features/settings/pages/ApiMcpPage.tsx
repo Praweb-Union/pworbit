@@ -24,32 +24,33 @@ import { useApiTokens, useCreateApiToken, useRevokeApiToken } from '@/features/s
 import type { ApiTokenScope } from '@orbit/api/generated/types.gen'
 import { LoadingText } from '@/components/ui/spinner'
 import { writeClipboard } from '@/lib/clipboard'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 const EXPIRATION_OPTIONS = [
-  { value: 'never', label: 'Never expires' },
-  { value: '7', label: '7 days' },
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
-  { value: '365', label: '1 year' },
+  { value: 'never', label: i18n.t('settings.webIntegrations.api.expiration.never') },
+  { value: '7', label: i18n.t('settings.webIntegrations.api.expiration.days7') },
+  { value: '30', label: i18n.t('settings.webIntegrations.api.expiration.days30') },
+  { value: '90', label: i18n.t('settings.webIntegrations.api.expiration.days90') },
+  { value: '365', label: i18n.t('settings.webIntegrations.api.expiration.year') },
 ] as const
 
 type ExpirationValue = typeof EXPIRATION_OPTIONS[number]['value']
 
 /** An export scope stands alone on a personal token, so it is a kind of token, not an access level. */
 const TOKEN_KINDS = [
-  { value: 'access', label: 'Tasks, docs, chat and mail', description: 'For scripts, bots and AI clients.' },
-  { value: 'workspace:export', label: 'Workspace export', description: 'Lets another Orbit instance import this workspace as you see it: tasks, docs, chat and files.' },
-  { value: 'workspace:export:personal', label: 'Personal export', description: 'Lets another Orbit instance import only your private docs, your private channels and your DMs.' },
+  { value: 'access', label: i18n.t('settings.webIntegrations.api.kind.access'), description: i18n.t('settings.webIntegrations.api.kind.accessDesc') },
+  { value: 'workspace:export', label: i18n.t('settings.webIntegrations.api.kind.workspaceExport'), description: i18n.t('settings.webIntegrations.api.kind.workspaceExportDesc') },
+  { value: 'workspace:export:personal', label: i18n.t('settings.webIntegrations.api.kind.personalExport'), description: i18n.t('settings.webIntegrations.api.kind.personalExportDesc') },
 ] as const
 
 type TokenKind = typeof TOKEN_KINDS[number]['value']
 
 function tokenResources(serviceAccount: boolean, projects: ReactNode): ScopeResource<ApiTokenScope>[] {
   return [
-    { name: 'Tasks', hint: 'In the selected projects. Write includes delete.', read: 'tasks:read', write: 'tasks:write', details: projects },
-    { name: 'Docs', hint: 'Including your private docs', read: 'docs:read', write: 'docs:write', disabled: serviceAccount },
-    { name: 'Chat', hint: 'Including your private channels and DMs. Read only.', read: 'chat:read', disabled: serviceAccount },
-    { name: 'Mail', hint: 'Your mailboxes, drafts and mail settings. Write includes sending mail.', read: 'mail:read', write: 'mail:write', disabled: serviceAccount },
+    { name: i18n.t('settings.webIntegrations.api.resources.tasks'), hint: i18n.t('settings.webIntegrations.api.resources.tasksHint'), read: 'tasks:read', write: 'tasks:write', details: projects },
+    { name: i18n.t('settings.webIntegrations.api.resources.docs'), hint: i18n.t('settings.webIntegrations.api.resources.docsHint'), read: 'docs:read', write: 'docs:write', disabled: serviceAccount },
+    { name: i18n.t('settings.webIntegrations.api.resources.chat'), hint: i18n.t('settings.webIntegrations.api.resources.chatHint'), read: 'chat:read', disabled: serviceAccount },
+    { name: i18n.t('settings.webIntegrations.api.resources.mail'), hint: i18n.t('settings.webIntegrations.api.resources.mailHint'), read: 'mail:read', write: 'mail:write', disabled: serviceAccount },
   ]
 }
 
@@ -60,14 +61,16 @@ function isExpired(expiresAt?: string | null) {
 
 /** Workspace settings → API & MCP: the MCP address, client setup, this workspace's API tokens and the connected apps. */
 export function ApiMcpPage() {
+  const { t } = useTranslation()
   return <>
-    <McpServerCards tokens={<>A client that cannot sign in with OAuth can send an API token with selected permissions instead. Create one under API tokens below.</>} />
+    <McpServerCards tokens={<>{t('settings.webIntegrations.api.mcpNote')}</>} />
     <ApiTokens />
     <OAuthConnections />
   </>
 }
 
 function ApiTokens() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const canManage = useCan('api_tokens.manage')
   const canExportPersonal = useCan('workspace.export_personal')
@@ -80,22 +83,22 @@ function ApiTokens() {
   const [issuedToken, setIssuedToken] = useState<string>()
   const [copied, setCopied] = useState(false)
 
-  if (!canManage && !canExportPersonal) return <SettingsCard title="API tokens"><p className="m-0 text-muted-foreground">Only workspace owners and administrators can manage API tokens.</p></SettingsCard>
+  if (!canManage && !canExportPersonal) return <SettingsCard title={t('settings.webIntegrations.api.tokens.title')}><p className="m-0 text-muted-foreground">{t('settings.webIntegrations.api.tokens.ownersOnly')}</p></SettingsCard>
 
-  return <SettingsCard title="API tokens" description={canManage ? 'Personal tokens, and tokens of non-login service accounts for integrations. A secret is shown only once.' : 'Personal export tokens let another Orbit instance import your private docs, private channels and DMs. A secret is shown only once.'} actions={<Button type="button" onClick={() => setCreating(true)}>Create token</Button>} flush>
-    {issuedToken ? <div className="m-4 grid gap-2.5 rounded-lg border border-primary bg-primary/10 p-3 text-xs" role="status"><strong>Copy this token now. You cannot see it again.</strong><div className="flex items-center gap-2"><code className="min-w-0 flex-1 [overflow-wrap:anywhere] select-all">{issuedToken}</code><Button variant="outline" type="button" onClick={() => { void writeClipboard(issuedToken).then(() => { setCopied(true); toast('Token copied') }, () => toast.error('Could not copy the token.')) }}><Copy className="size-4" /> {copied ? 'Copied' : 'Copy'}</Button></div></div> : null}
+  return <SettingsCard title={t('settings.webIntegrations.api.tokens.title')} description={canManage ? t('settings.webIntegrations.api.tokens.description') : t('settings.webIntegrations.api.tokens.descriptionPersonal')} actions={<Button type="button" onClick={() => setCreating(true)}>{t('settings.webIntegrations.api.tokens.create')}</Button>} flush>
+    {issuedToken ? <div className="m-4 grid gap-2.5 rounded-lg border border-primary bg-primary/10 p-3 text-xs" role="status"><strong>{t('settings.webIntegrations.api.tokens.copyNow')}</strong><div className="flex items-center gap-2"><code className="min-w-0 flex-1 [overflow-wrap:anywhere] select-all">{issuedToken}</code><Button variant="outline" type="button" onClick={() => { void writeClipboard(issuedToken).then(() => { setCopied(true); toast(t('settings.webIntegrations.api.tokens.copiedToast')) }, () => toast.error(t('settings.webIntegrations.api.tokens.copyError'))) }}><Copy className="size-4" /> {copied ? t('settings.webIntegrations.api.tokens.copied') : t('settings.webIntegrations.api.tokens.copy')}</Button></div></div> : null}
     <div className={issuedToken ? 'flex flex-col divide-y border-t' : 'flex flex-col divide-y'}>
-      {tokens.isPending ? <SettingsRow><LoadingText>Loading API tokens…</LoadingText></SettingsRow> : null}
-      {tokens.isError ? <SettingsRow role="alert">API tokens could not be loaded.</SettingsRow> : null}
-      {tokens.data?.length === 0 ? <SettingsRow>No active API tokens.</SettingsRow> : null}
+      {tokens.isPending ? <SettingsRow><LoadingText>{t('settings.webIntegrations.api.tokens.loading')}</LoadingText></SettingsRow> : null}
+      {tokens.isError ? <SettingsRow role="alert">{t('settings.webIntegrations.api.tokens.loadError')}</SettingsRow> : null}
+      {tokens.data?.length === 0 ? <SettingsRow>{t('settings.webIntegrations.api.tokens.empty')}</SettingsRow> : null}
       {tokens.data?.map((token) => <SettingsRow className="flex-nowrap" key={token.id}>
         <RowIcon><Key /></RowIcon>
         <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5"><span className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">{token.name}{isExpired(token.expires_at) ? <Badge variant="destructive">Expired</Badge> : null}</span><span className="text-xs text-muted-foreground/70">{token.service_account_name ? `Service account: ${token.service_account_name}` : 'Personal token'} · <code>{token.token_prefix}…</code> · {token.all_projects ? 'All projects · ' : token.project_ids.length ? `${token.project_ids.map((id) => projectNames.get(id) ?? 'Unavailable project').join(', ')} · ` : null}{token.expires_at ? `${isExpired(token.expires_at) ? 'expired' : 'expires'} ${shortDate(token.expires_at)}` : 'never expires'} · created {relativeTime(token.created_at)}</span></div>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5"><span className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">{token.name}{isExpired(token.expires_at) ? <Badge variant="destructive">{t('settings.webIntegrations.api.tokens.expired')}</Badge> : null}</span><span className="text-xs text-muted-foreground/70">{token.service_account_name ? t('settings.webIntegrations.api.tokens.serviceAccount', { name: token.service_account_name }) : t('settings.webIntegrations.api.tokens.personal')} · <code>{token.token_prefix}…</code> · {token.all_projects ? `${t('settings.webIntegrations.api.tokens.allProjects')} · ` : token.project_ids.length ? `${token.project_ids.map((id) => projectNames.get(id) ?? t('settings.webIntegrations.api.tokens.unavailableProject')).join(', ')} · ` : null}{token.expires_at ? `${isExpired(token.expires_at) ? t('settings.webIntegrations.api.tokens.expiredLower') : t('settings.webIntegrations.api.tokens.expires')} ${shortDate(token.expires_at)}` : t('settings.webIntegrations.api.tokens.neverExpires')} · {t('settings.webIntegrations.api.tokens.created', { time: relativeTime(token.created_at) })}</span></div>
           {/* Phones have no room beside the text, so the badges go under it, as in the mobile app. */}
           <span className="flex flex-wrap gap-1">{token.scopes.map((scope) => <Badge variant="secondary" key={scope}>{scope}</Badge>)}</span>
         </div>
-        <Button variant="ghost" type="button" disabled={revokeToken.isPending} onClick={async () => { if (await confirmAction({ title: `Revoke ${token.name}?`, description: 'The integration will lose access immediately.', confirmLabel: 'Revoke', danger: true })) revokeToken.mutate(token.id) }}>Revoke</Button>
+        <Button variant="ghost" type="button" disabled={revokeToken.isPending} onClick={async () => { if (await confirmAction({ title: t('settings.webIntegrations.api.tokens.revokeTitle', { name: token.name }), description: t('settings.webIntegrations.api.tokens.revokeDescription'), confirmLabel: t('settings.webIntegrations.api.tokens.revoke'), danger: true })) revokeToken.mutate(token.id) }}>{t('settings.webIntegrations.api.tokens.revoke')}</Button>
       </SettingsRow>)}
     </div>
     {creating ? <CreateTokenDialog canManage={canManage} projects={projects} projectsLoading={projectsQuery.isPending} onClose={() => setCreating(false)} onCreated={(token) => { setIssuedToken(token); setCopied(false) }} /> : null}
@@ -109,6 +112,7 @@ function CreateTokenDialog({ canManage, projects, projectsLoading, onClose, onCr
   onClose: () => void
   onCreated: (token: string) => void
 }) {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const createToken = useCreateApiToken(workspace.id)
   const [name, setName] = useState('')
@@ -145,17 +149,17 @@ function CreateTokenDialog({ canManage, projects, projectsLoading, onClose, onCr
   return <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
     <DialogContent className="sm:max-w-2xl">
       <DialogHeader>
-        <DialogTitle>Create API token</DialogTitle>
-        <DialogDescription>{canManage ? 'Create a personal token, or select a non-login service account for an integration. The secret is shown only once.' : `${kindDescription} Paste it with this workspace's URL in the other instance. The secret is shown only once.`}</DialogDescription>
+        <DialogTitle>{t('settings.webIntegrations.api.dialog.title')}</DialogTitle>
+        <DialogDescription>{canManage ? t('settings.webIntegrations.api.dialog.description') : t('settings.webIntegrations.api.dialog.descriptionPersonal', { description: kindDescription ?? '' })}</DialogDescription>
       </DialogHeader>
       <form id="api-token-form" onSubmit={(event) => void submit(event).catch(() => undefined)}>
         <FieldGrid>
-        <Field><FieldLabel htmlFor="api-token-name">Name <RequiredMark /></FieldLabel><Input id="api-token-name" autoFocus value={name} maxLength={100} onChange={(event) => setName(event.target.value)} placeholder={access ? 'Discord bot' : 'Orbit import'} /></Field>
+        <Field><FieldLabel htmlFor="api-token-name">{t('settings.webIntegrations.api.dialog.name')} <RequiredMark /></FieldLabel><Input id="api-token-name" autoFocus value={name} maxLength={100} onChange={(event) => setName(event.target.value)} placeholder={access ? t('settings.webIntegrations.api.dialog.namePlaceholder') : t('settings.webIntegrations.api.dialog.namePlaceholderImport')} /></Field>
         <Field>
-          <FieldLabel htmlFor="api-token-expiration">Expiration</FieldLabel>
+          <FieldLabel htmlFor="api-token-expiration">{t('settings.webIntegrations.api.dialog.expiration')}</FieldLabel>
           {/* `items` lets Select.Value render the option label instead of the raw value. */}
           <Select items={EXPIRATION_OPTIONS} value={expiration} onValueChange={(value) => setExpiration(value as ExpirationValue)}>
-            <SelectTrigger id="api-token-expiration" aria-label="Expiration">
+            <SelectTrigger id="api-token-expiration" aria-label={t('settings.webIntegrations.api.dialog.expiration')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -164,9 +168,9 @@ function CreateTokenDialog({ canManage, projects, projectsLoading, onClose, onCr
           </Select>
         </Field>
         {canManage ? <Field className="min-[900px]:col-span-2">
-          <FieldLabel htmlFor="api-token-kind" className="items-center gap-1.5">Token type {kindDescription ? <InfoTip text={kindDescription} /> : null}</FieldLabel>
+          <FieldLabel htmlFor="api-token-kind" className="items-center gap-1.5">{t('settings.webIntegrations.api.dialog.tokenType')} {kindDescription ? <InfoTip text={kindDescription} /> : null}</FieldLabel>
           <Select items={TOKEN_KINDS} value={kind} onValueChange={(value) => setKind(value as TokenKind)}>
-            <SelectTrigger id="api-token-kind" aria-label="Token type">
+            <SelectTrigger id="api-token-kind" aria-label={t('settings.webIntegrations.api.dialog.tokenType')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -180,30 +184,30 @@ function CreateTokenDialog({ canManage, projects, projectsLoading, onClose, onCr
           <Field orientation="horizontal">
             <Checkbox checked={serviceAccount} onCheckedChange={selectServiceAccount} />
             <FieldContent>
-              <FieldTitle className="gap-1.5">Use a service account <InfoTip text="For bots, such as a Discord bot. Changes show as made by this account, not by you. Tokens with the same name share one account." /></FieldTitle>
+              <FieldTitle className="gap-1.5">{t('settings.webIntegrations.api.dialog.serviceAccount')} <InfoTip text={t('settings.webIntegrations.api.dialog.serviceAccountTip')} /></FieldTitle>
             </FieldContent>
           </Field>
         </FieldLabel>
         <div className="min-[900px]:col-span-2">
           <AccessPicker id="api-token-access" resources={tokenResources(serviceAccount, taskScope ? <>
-            <ProjectPicker id="api-token-projects" projects={projects} selected={projectIds} onChange={setProjectIds} all={allProjects} onAllChange={setAllProjects} empty={projectsLoading ? 'Loading projects…' : projects.length ? undefined : 'This workspace has no active projects.'} />
+            <ProjectPicker id="api-token-projects" projects={projects} selected={projectIds} onChange={setProjectIds} all={allProjects} onAllChange={setAllProjects} empty={projectsLoading ? t('settings.webIntegrations.api.dialog.loadingProjects') : projects.length ? undefined : t('settings.webIntegrations.api.dialog.noProjects')} />
             {scopes.includes('tasks:write') ? <Label className="mt-3 flex items-start gap-2">
               <Checkbox className="mt-0.5" checked={scopes.includes('tasks:import')} onCheckedChange={(checked) => setScopes(checked ? [...scopes, 'tasks:import'] : scopes.filter((scope) => scope !== 'tasks:import'))} />
-              <span className="grid gap-0.5">Import mode<span className="text-xs font-normal text-muted-foreground">Keeps original dates, numbers and authors. Sends no notifications.</span></span>
+              <span className="grid gap-0.5">{t('settings.webIntegrations.api.dialog.importMode')}<span className="text-xs font-normal text-muted-foreground">{t('settings.webIntegrations.api.dialog.importModeDesc')}</span></span>
             </Label> : null}
           </> : null)} scopes={scopes} onChange={(next) => setScopes(next.includes('tasks:write') ? next : next.filter((scope) => scope !== 'tasks:import'))} />
           {serviceAccount ? null : <Label className="mt-3 flex items-center gap-2">
             <Checkbox checked={scopes.includes('webhooks:manage')} onCheckedChange={(checked) => setScopes(checked ? [...scopes, 'webhooks:manage'] : scopes.filter((scope) => scope !== 'webhooks:manage'))} />
-            Manage webhooks <InfoTip text="Lists, creates, changes and deletes the workspace's outgoing webhooks through the REST API. Works only while you are a workspace owner or admin." />
+            {t('settings.webIntegrations.api.dialog.manageWebhooks')} <InfoTip text={t('settings.webIntegrations.api.dialog.manageWebhooksTip')} />
           </Label>}
         </div>
         </> : null}
-        {createToken.isError ? <p className="m-0 text-destructive min-[900px]:col-span-2" role="alert">The API token could not be created.</p> : null}
+        {createToken.isError ? <p className="m-0 text-destructive min-[900px]:col-span-2" role="alert">{t('settings.webIntegrations.api.dialog.createError')}</p> : null}
         </FieldGrid>
       </form>
       <DialogFooter>
-        <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
-        <Button type="submit" form="api-token-form" disabled={createToken.isPending || !ready}>Create token</Button>
+        <Button variant="outline" type="button" onClick={onClose}>{t('common.cancel')}</Button>
+        <Button type="submit" form="api-token-form" disabled={createToken.isPending || !ready}>{t('settings.webIntegrations.api.tokens.create')}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

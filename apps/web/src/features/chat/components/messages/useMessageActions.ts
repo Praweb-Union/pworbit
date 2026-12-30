@@ -31,6 +31,7 @@ import { decodeMentions } from '../../lib/mentionTokens'
 import { useChatNavigation } from '../../useChatNavigation'
 import { useChatPeople } from './people'
 import { writeClipboard } from '@/lib/clipboard'
+import { useTranslation } from '@/lib/i18n'
 import { useBlockPerson } from './useBlockPerson'
 
 export type MenuAnchor = NonNullable<ComponentProps<typeof DropdownMenuContent>['anchor']>
@@ -70,6 +71,7 @@ const NO_CONVERSATIONS: Conversation[] = []
  * `actionsFor(message)`, so they never differ.
  */
 export function useMessageActions({ inThread, onReply, onForward, onAddReaction, onEdit, onMarkUnread, onReport }: MessageActionOptions) {
+  const { t } = useTranslation()
   const { currentUserId } = useChatContext()
   const people = useChatPeople()
   const host = useChatHost()
@@ -84,7 +86,7 @@ export function useMessageActions({ inThread, onReply, onForward, onAddReaction,
   const blocking = useBlockPerson()
 
   function react(message: Message, emoji: string) {
-    toggleReaction({ message, emoji }, { onError: () => toast.error('Could not update the reaction. Try again.') })
+    toggleReaction({ message, emoji }, { onError: () => toast.error(t('chat.messages.reactionUpdateError')) })
   }
 
   /** Opens the thread of a root, or the thread a reply belongs to (at that reply). */
@@ -108,18 +110,18 @@ export function useMessageActions({ inThread, onReply, onForward, onAddReaction,
   function copy(text: string, done: string) {
     writeClipboard(text).then(
       () => toast.success(done),
-      () => toast.error('Could not copy. Try again.'),
+      () => toast.error(t('chat.messages.copyError')),
     )
   }
 
   async function remove(message: Message) {
     const confirmed = await confirmAction({
-      title: 'Delete message?',
-      description: message.replyCount > 0 ? 'The replies stay in the thread. This cannot be undone.' : 'This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: t('chat.messages.deleteMessageTitle'),
+      description: message.replyCount > 0 ? t('chat.messages.deleteMessageReplies') : t('chat.messages.deleteMessageIrreversible'),
+      confirmLabel: t('chat.messages.delete'),
       danger: true,
     })
-    if (confirmed) deleteMessage(message.id, { onError: () => toast.error('Could not delete the message. Try again.') })
+    if (confirmed) deleteMessage(message.id, { onError: () => toast.error(t('chat.messages.deleteMessageError')) })
   }
 
   function actionsFor(message: Message): MessageAction[] {
@@ -130,67 +132,67 @@ export function useMessageActions({ inThread, onReply, onForward, onAddReaction,
     const canDelete = message.bot ? moderator || conversations.find((item) => item.id === message.conversationId)?.createdBy === currentUserId : own || moderator
     const actions: MessageAction[] = []
     if (!message.deleted) {
-      actions.push({ key: 'react', label: 'Add reaction', icon: SmileCircle, run: () => onAddReaction(message) })
+      actions.push({ key: 'react', label: t('chat.messages.addReaction'), icon: SmileCircle, run: () => onAddReaction(message) })
     }
     if (onReply && !message.deleted) {
-      actions.push({ key: 'reply', label: 'Reply', icon: Reply, run: () => onReply(message) })
+      actions.push({ key: 'reply', label: t('chat.messages.reply'), icon: Reply, run: () => onReply(message) })
     }
     if (!inThread) {
-      actions.push({ key: 'thread', label: 'Reply in Thread', icon: MessageIcon, run: () => openThread(message) })
+      actions.push({ key: 'thread', label: t('chat.messages.replyInThread'), icon: MessageIcon, run: () => openThread(message) })
     }
     if (canForward(message)) {
-      actions.push({ key: 'forward', label: 'Forward', icon: Forward, run: () => onForward(message) })
+      actions.push({ key: 'forward', label: t('chat.messages.forward'), icon: Forward, run: () => onForward(message) })
     }
     actions.push({
       key: 'link',
-      label: 'Copy link',
+      label: t('chat.messages.copyLink'),
       icon: Link2,
-      run: () => copy(`${window.location.origin}${messagePath(message)}`, 'Link copied'),
+      run: () => copy(`${window.location.origin}${messagePath(message)}`, t('chat.messages.linkCopied')),
     })
     if (message.deleted) return actions
     actions.push(
       {
         key: 'text',
-        label: 'Copy text',
+        label: t('chat.messages.copyText'),
         icon: Copy,
-        run: () => copy(decodeMentions(message.body, people.members, people.channels), 'Text copied'),
+        run: () => copy(decodeMentions(message.body, people.members, people.channels), t('chat.messages.textCopied')),
       },
-      ...(host.createTask ? [{ key: 'task', label: 'Create task', icon: TaskSquare, run: () => host.createTask?.(message) }] : []),
+      ...(host.createTask ? [{ key: 'task', label: t('chat.messages.createTask'), icon: TaskSquare, run: () => host.createTask?.(message) }] : []),
       {
         key: 'pin',
-        label: message.pinned ? 'Unpin' : 'Pin',
+        label: message.pinned ? t('chat.messages.unpin') : t('chat.messages.pin'),
         icon: message.pinned ? PinOff : Pin,
         run: () =>
           setPinned(
             { message, pinned: !message.pinned },
-            { onError: () => toast.error(message.pinned ? 'Could not unpin the message. Try again.' : 'Could not pin the message. Try again.') },
+            { onError: () => toast.error(message.pinned ? t('chat.messages.unpinError') : t('chat.messages.pinError')) },
           ),
       },
       {
         key: 'unread',
-        label: 'Mark as unread',
+        label: t('chat.messages.markAsUnread'),
         icon: Unread,
         run: () => {
           onMarkUnread?.(message)
-          markUnread(message.id, { onError: () => toast.error('Could not mark as unread. Try again.') })
+          markUnread(message.id, { onError: () => toast.error(t('chat.messages.markUnreadError')) })
         },
       },
     )
-    if (canEdit(message, currentUserId)) actions.push({ key: 'edit', label: 'Edit', icon: Edit, run: () => onEdit(message) })
+    if (canEdit(message, currentUserId)) actions.push({ key: 'edit', label: t('chat.messages.edit'), icon: Edit, run: () => onEdit(message) })
     if (!own) {
-      actions.push({ key: 'report', label: 'Report', icon: Flag, run: () => onReport(message) })
+      actions.push({ key: 'report', label: t('chat.messages.report'), icon: Flag, run: () => onReport(message) })
     }
     // An integration's message is not from the member who set it up: blocking them is not offered there.
     if (!own && !message.bot) {
-      const name = people.byId.get(message.authorId)?.name ?? 'this person'
+      const name = people.byId.get(message.authorId)?.name ?? t('chat.messages.thisPerson')
       actions.push(
         blocking.isBlocked(message.authorId)
-          ? { key: 'block', label: 'Unblock', icon: UserBlock, run: () => blocking.unblock(message.authorId, name) }
-          : { key: 'block', label: 'Block', icon: UserBlock, run: () => void blocking.block(message.authorId, name) },
+          ? { key: 'block', label: t('chat.messages.unblock'), icon: UserBlock, run: () => blocking.unblock(message.authorId, name) }
+          : { key: 'block', label: t('chat.messages.blockConfirm'), icon: UserBlock, run: () => void blocking.block(message.authorId, name) },
       )
     }
     if (canDelete) {
-      actions.push({ key: 'delete', label: 'Delete', icon: Trash, destructive: true, run: () => void remove(message) })
+      actions.push({ key: 'delete', label: t('chat.messages.delete'), icon: Trash, destructive: true, run: () => void remove(message) })
     }
     return actions
   }

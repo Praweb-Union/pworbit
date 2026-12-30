@@ -14,12 +14,14 @@ import { useOrbit } from '../../../orbit-context'
 import { useConversations, useMembers } from '../../../queries'
 import { presenceColors, useTheme } from '../../../theme'
 import { Avatar, Button, EmptyState, ErrorView, Icon, IconButton, LoadingView, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /**
  * The web `MembersPane`: online people under their role, offline people dimmed at the end. A tap opens the direct
  * message with them; those who manage a private channel add and remove people.
  */
 export default function MembersScreen() {
+  const { t } = useTranslation()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { user } = useOrbit()
   const { colors } = useTheme()
@@ -38,25 +40,33 @@ export default function MembersScreen() {
   )
 
   const message = async (userId: string) => {
-    const dm = await run('Could not open the conversation', (client, workspaceId) => chat.openDm(client, workspaceId, userId === user.id ? [] : [userId]))
+    const dm = await run(t('chat.mobile.openConversationError'), (client, workspaceId) => chat.openDm(client, workspaceId, userId === user.id ? [] : [userId]))
     if (dm) router.push(`/chat/${dm.id}`)
   }
   const remove = async (userId: string, name: string) => {
-    if (!conversation || !(await confirmAction(`Remove ${name}?`, `${name} leaves #${conversation.name} and needs an invitation to come back.`, 'Remove'))) return
-    await run(`Could not remove ${name}`, (client, workspaceId) => chat.removeMember(client, workspaceId, conversation.id, userId))
+    if (
+      !conversation ||
+      !(await confirmAction(
+        t('chat.mobile.removeMemberTitle', { name }),
+        t('chat.mobile.removeMemberMessage', { name, channel: conversation.name }),
+        t('chat.mobile.remove'),
+      ))
+    )
+      return
+    await run(t('chat.mobile.removeMemberError', { name }), (client, workspaceId) => chat.removeMember(client, workspaceId, conversation.id, userId))
   }
 
   return (
     <ChatSidePane
-      title="Members"
-      actions={permissions?.canAddPeople ? <IconButton icon="userAdd" label="Add people" size={32} iconSize={20} color={colors.foreground} onPress={() => setAdding(true)} /> : undefined}
+      title={t('chat.mobile.members')}
+      actions={permissions?.canAddPeople ? <IconButton icon="userAdd" label={t('chat.mobile.addPeople')} size={32} iconSize={20} color={colors.foreground} onPress={() => setAdding(true)} /> : undefined}
     >
       {conversations.isError || members.isError ? (
         <ErrorView error={conversations.error ?? members.error} onRetry={() => void Promise.all([conversations.refetch(), members.refetch()])} />
       ) : !conversation || !members.data ? (
         <LoadingView />
       ) : groups.length === 0 ? (
-        <EmptyState icon="people" title="No members to show" description="Open a conversation from the sidebar to see who is in it." />
+        <EmptyState icon="people" title={t('chat.mobile.noMembersTitle')} description={t('chat.mobile.noMembersDescription')} />
       ) : (
         <ScrollView contentContainerClassName="px-2 pb-2">
           {groups.map((group) => (
@@ -73,7 +83,7 @@ export default function MembersScreen() {
                     <View key={member.user_id} className={`flex-row items-center gap-1 rounded-md ${group.online ? '' : 'opacity-40'}`}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={member.user_id === user.id ? 'Message yourself' : `Message ${member.display_name}`}
+                        accessibilityLabel={member.user_id === user.id ? t('chat.mobile.messageYourself') : t('chat.mobile.messagePerson', { name: member.display_name })}
                         onPress={() => void message(member.user_id)}
                         className="flex-1 min-w-0 h-[42px] flex-row items-center gap-3 px-2 rounded-md active:bg-muted"
                       >
@@ -85,7 +95,7 @@ export default function MembersScreen() {
                             </Text>
                             {/* amber-500, the same colour as the idle mark */}
                             {member.role === 'owner' ? <Icon name="crown" size={14} color={presenceColors.idle} /> : null}
-                            {member.role === 'guest' ? <Badge label="Guest" tone="outline" /> : null}
+                            {member.role === 'guest' ? <Badge label={t('chat.mobile.guest')} tone="outline" /> : null}
                           </View>
                           {status.emoji || status.text ? (
                             <Text numberOfLines={1} className="text-[12px] leading-[16px] text-muted-foreground">
@@ -94,7 +104,7 @@ export default function MembersScreen() {
                           ) : null}
                         </View>
                       </Pressable>
-                      {permissions?.canRemovePeople && member.user_id !== user.id ? <Button label="Remove" variant="ghost" size="sm" onPress={() => void remove(member.user_id, member.display_name)} /> : null}
+                      {permissions?.canRemovePeople && member.user_id !== user.id ? <Button label={t('chat.mobile.remove')} variant="ghost" size="sm" onPress={() => void remove(member.user_id, member.display_name)} /> : null}
                     </View>
                   )
                 })}

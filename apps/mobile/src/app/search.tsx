@@ -1,5 +1,5 @@
 import type { SearchItem, SearchResults, Suggestion } from '@orbit/api/generated/types.gen'
-import { SCOPES, SCOPE_LABEL, type ScopeTarget, scopeHint, searchText, takeScope, targetHint, targetQuery, type SearchScope } from '@orbit/api/searchScopes'
+import { SCOPES, type ScopeTarget, scopeHint, searchText, takeScope, targetHint, targetQuery, type SearchScope } from '@orbit/api/searchScopes'
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, SectionList, View } from 'react-native'
@@ -15,8 +15,7 @@ import { useConversations, usePeople, useProjects } from '../queries'
 import { alpha, useTheme } from '../theme'
 import { Button, EmptyState, ErrorView, Icon, IconButton, LoadingView, PaneHeader, SafeAreaView, Text } from '../ui'
 import { TextInput } from '../ui/scaled'
-
-const SECTION_TITLE: Record<SearchScope, string> = SCOPE_LABEL
+import { useTranslation } from '../i18n'
 
 /**
  * The web's ⌘K at phone size: one search over tasks, docs, chat, mail and people, with the same tabs. A tab word with
@@ -25,6 +24,8 @@ const SECTION_TITLE: Record<SearchScope, string> = SCOPE_LABEL
  * A result opens where it lives.
  */
 export default function SearchScreen() {
+  const { t } = useTranslation()
+  const scopeLabel = (scope: SearchScope) => t(`mobile.search.scope.${scope}`)
   const { colors, scheme } = useTheme()
   const guest = useIsGuest()
   const mailEnabled = useMailEnabled()
@@ -76,24 +77,24 @@ export default function SearchScreen() {
   }
 
   const names = {
-    person: (id: string | null | undefined) => people.find((candidate) => candidate.id === id)?.name ?? 'Someone',
+    person: (id: string | null | undefined) => people.find((candidate) => candidate.id === id)?.name ?? t('docs.common.someone'),
     channel: (id: string) => {
       const conversation = conversations.find((candidate) => candidate.id === id)
-      return conversation ? (conversation.kind === 'dm' ? 'Direct message' : `#${conversation.name}`) : ''
+      return conversation ? (conversation.kind === 'dm' ? t('docs.search.directMessage') : `#${conversation.name}`) : ''
     },
     decode: (body: string) => decodeMentions(body, people, conversations.map((conversation) => ({ id: conversation.id, name: conversation.name }))),
   }
 
   const sections = [
-    ...(recent.length ? [{ key: 'recent', title: 'Recent', more: null as SearchScope | null, data: recent }] : []),
-    ...(results?.top.length ? [{ key: 'top', title: 'Top results', more: null as SearchScope | null, data: results.top }] : []),
+    ...(recent.length ? [{ key: 'recent', title: t('mobile.search.recent'), more: null as SearchScope | null, data: recent }] : []),
+    ...(results?.top.length ? [{ key: 'top', title: t('mobile.search.top'), more: null as SearchScope | null, data: results.top }] : []),
     ...(results?.sections ?? []).map((section) => {
       // a count only says something when the section holds more than it shows (its Top results count as shown)
       const shown = section.items.length + (results?.top.filter((item) => itemScope(item) === section.kind).length ?? 0)
       const more = !scope && (section.total > shown || section.more)
       return {
         key: section.kind,
-        title: `${SECTION_TITLE[section.kind]}${more ? ` · ${section.more ? `${section.total}+` : section.total}` : ''}`,
+        title: `${scopeLabel(section.kind)}${more ? ` · ${section.more ? `${section.total}+` : section.total}` : ''}`,
         more: more ? section.kind : null,
         data: section.items,
       }
@@ -112,12 +113,12 @@ export default function SearchScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back" color={muted} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} />
+        <IconButton icon="back" label={t('docs.common.back')} color={muted} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} />
         <View className="flex-1 h-9 flex-row items-center gap-2 px-2.5 rounded-lg bg-secondary/60">
           <Icon name="search" size={16} color={colors.mutedForeground} />
           {/* a tab alone needs no chip (the selected tab says it); a channel or project the search is narrowed to does */}
           {scope && target ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Searching ${target.label} only. Remove`} onPress={() => setTarget(null)} className="h-6 max-w-[40%] flex-row items-center gap-1 rounded-md bg-primary/14 px-2 active:opacity-80">
+            <Pressable accessibilityRole="button" accessibilityLabel={t('mobile.search.searchingOnly', { label: target.label })} onPress={() => setTarget(null)} className="h-6 max-w-[40%] flex-row items-center gap-1 rounded-md bg-primary/14 px-2 active:opacity-80">
               <Text numberOfLines={1} className="shrink font-noto-medium text-[12px]">{target.label}</Text>
               <Icon name="close" size={12} color={colors.mutedForeground} />
             </Pressable>
@@ -127,8 +128,8 @@ export default function SearchScreen() {
             value={query}
             onChangeText={change}
             returnKeyType="search"
-            placeholder={target ? `Search ${target.label}` : scope ? `Search ${SCOPE_LABEL[scope].toLowerCase()}` : 'Search everything'}
-            accessibilityLabel="Search"
+            placeholder={target ? t('mobile.search.searchIn', { label: target.label }) : scope ? t('mobile.search.searchIn', { label: scopeLabel(scope).toLowerCase() }) : t('mobile.search.everything')}
+            accessibilityLabel={t('mobile.search.search')}
             placeholderTextColor={colors.mutedForeground}
             selectionColor={colors.primary}
             keyboardAppearance={scheme}
@@ -141,12 +142,12 @@ export default function SearchScreen() {
             className="font-noto text-[16px] leading-[1.45] flex-1 py-0 text-foreground"
           />
           {hint ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Search ${SCOPE_LABEL[hint]} only`} onPress={() => { setScope(hint); setQuery('') }} className="h-6 justify-center rounded-md border border-border px-2 active:bg-muted">
-              <Text className="text-[12px] text-muted-foreground">Search {SCOPE_LABEL[hint]}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('mobile.search.searchOnly', { label: scopeLabel(hint) })} onPress={() => { setScope(hint); setQuery('') }} className="h-6 justify-center rounded-md border border-border px-2 active:bg-muted">
+              <Text className="text-[12px] text-muted-foreground">{t('mobile.search.searchIn', { label: scopeLabel(hint) })}</Text>
             </Pressable>
           ) : targetHinted ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Search ${targetHinted.label} only`} onPress={() => narrow(targetHinted)} className="h-6 max-w-[45%] justify-center rounded-md border border-border px-2 active:bg-muted">
-              <Text numberOfLines={1} className="text-[12px] text-muted-foreground">Search {targetHinted.label}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('mobile.search.searchOnly', { label: targetHinted.label })} onPress={() => narrow(targetHinted)} className="h-6 max-w-[45%] justify-center rounded-md border border-border px-2 active:bg-muted">
+              <Text numberOfLines={1} className="text-[12px] text-muted-foreground">{t('mobile.search.searchIn', { label: targetHinted.label })}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -161,7 +162,7 @@ export default function SearchScreen() {
               onPress={() => chooseScope(tab)}
               className={`h-7 justify-center rounded-md px-2.5 ${scope === tab ? 'bg-muted' : 'active:bg-muted'}`}
             >
-              <Text className={`text-[13px] ${scope === tab ? 'font-noto-medium text-foreground' : 'text-muted-foreground'}`}>{tab ? SCOPE_LABEL[tab] : 'All'}</Text>
+              <Text className={`text-[13px] ${scope === tab ? 'font-noto-medium text-foreground' : 'text-muted-foreground'}`}>{tab ? scopeLabel(tab) : t('mobile.search.all')}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -172,8 +173,8 @@ export default function SearchScreen() {
             <Pressable
               key={`${suggestion.token}:${suggestion.replace.start}`}
               accessibilityRole="button"
-              accessibilityLabel={`Filter: ${suggestion.label}`}
-              accessibilityHint={`Replaces the words with ${suggestion.token}`}
+              accessibilityLabel={t('mobile.search.filter', { label: suggestion.label })}
+              accessibilityHint={t('mobile.search.suggestionHint', { token: suggestion.token })}
               onPress={() => takeSuggestion(suggestion)}
               className="h-7 flex-row items-center gap-1.5 rounded-full border border-border px-2.5 active:bg-muted"
             >
@@ -188,12 +189,12 @@ export default function SearchScreen() {
       ) : searching && search.isError && !results ? (
         <ErrorView error={search.error} onRetry={() => void search.refetch()} />
       ) : !searching && recent.length === 0 ? (
-        <EmptyState icon="search" title={scope ? `Search ${SCOPE_LABEL[scope].toLowerCase()}` : 'Search everything'} description="Tasks, docs, chats, mail and people. Type a tab name with a colon, such as mail:, to search one tab." />
+        <EmptyState icon="search" title={scope ? t('mobile.search.searchIn', { label: scopeLabel(scope).toLowerCase() }) : t('mobile.search.everything')} description={t('mobile.search.emptyDesc')} />
       ) : sections.length === 0 && results?.partial ? (
         // a source timed out: nothing found is not the same as no matches
-        <EmptyState icon="search" title="The search took too long" description="Some results could not be loaded in time." action={<Button label="Try again" variant="outline" size="sm" loading={search.isFetching} onPress={() => void search.refetch()} />} />
+        <EmptyState icon="search" title={t('mobile.search.tooLong')} description={t('mobile.search.tooLongDesc')} action={<Button label={t('mobile.search.tryAgain')} variant="outline" size="sm" loading={search.isFetching} onPress={() => void search.refetch()} />} />
       ) : sections.length === 0 ? (
-        <EmptyState icon="search" title={query.trim() ? `No results for "${query.trim()}"` : `Nothing in ${target?.label ?? 'this tab'} yet`} description="Try other words or another tab." />
+        <EmptyState icon="search" title={query.trim() ? t('mobile.search.noResultsFor', { query: query.trim() }) : t('mobile.search.nothingIn', { target: target?.label ?? t('mobile.search.thisTab') })} description={t('mobile.search.tryOther')} />
       ) : (
         <SectionList
           sections={sections}
@@ -204,14 +205,14 @@ export default function SearchScreen() {
           ListHeaderComponent={
             results?.corrected ? (
               <Text className="px-2 pb-1 text-[12px] text-muted-foreground">
-                Showing results for <Text className="font-noto-semibold text-[12px] text-foreground">{results.corrected}</Text>
+                {t('mobile.search.showingForPrefix')} <Text className="font-noto-semibold text-[12px] text-foreground">{results.corrected}</Text>
               </Text>
             ) : undefined
           }
           ListFooterComponent={
             results?.partial ? (
-              <Pressable accessibilityRole="button" accessibilityHint="Searches again" disabled={search.isFetching} onPress={() => void search.refetch()} className="px-2.5 py-2 rounded-md active:bg-muted">
-                <Text className="text-[12px] text-muted-foreground">Some results took too long and are left out. <Text className="font-noto-medium text-[12px] text-foreground">Try again</Text></Text>
+              <Pressable accessibilityRole="button" accessibilityHint={t('mobile.search.searchesAgain')} disabled={search.isFetching} onPress={() => void search.refetch()} className="px-2.5 py-2 rounded-md active:bg-muted">
+                <Text className="text-[12px] text-muted-foreground">{t('mobile.search.partial')} <Text className="font-noto-medium text-[12px] text-foreground">{t('mobile.search.tryAgain')}</Text></Text>
               </Pressable>
             ) : undefined
           }
@@ -220,7 +221,7 @@ export default function SearchScreen() {
           renderSectionFooter={({ section }) =>
             section.more ? (
               <Pressable accessibilityRole="button" onPress={() => chooseScope(section.more)} className="px-2.5 py-2 rounded-md active:bg-muted">
-                <Text className="text-[12px] text-muted-foreground">Show all {SCOPE_LABEL[section.more].toLowerCase()}</Text>
+                <Text className="text-[12px] text-muted-foreground">{t('mobile.search.showAll', { scope: scopeLabel(section.more).toLowerCase() })}</Text>
               </Pressable>
             ) : null
           }

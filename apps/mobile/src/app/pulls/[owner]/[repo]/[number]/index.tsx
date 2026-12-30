@@ -1,5 +1,5 @@
 import type { GithubPullDetail, GithubPullFile, GithubReviewThread } from '@orbit/api/generated/types.gen'
-import { asideReason, type AsideReason, reviewSummary, threadsOutsideDiff, threadWaitsFor } from '@orbit/api/github'
+import { asideReason, reviewSummary, threadsOutsideDiff, threadWaitsFor } from '@orbit/api/github'
 import { openURL } from 'expo-linking'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -14,10 +14,9 @@ import { markdownToText } from '../../../../../data/markdown'
 import { fileHref } from '../../../../../data/pull-route'
 import { githubPromptStatus, isNotFound } from '../../../../../data/pulls-api'
 import { usePull, usePullConversation, usePullFiles, usePullThreads, useSetViewed } from '../../../../../hooks/pulls'
+import { useTranslation } from '../../../../../i18n'
 import { useTheme } from '../../../../../theme'
 import { Button, ErrorView, Icon, IconButton, LoadingView, PaneHeader, PullRefresh, SafeAreaView, Text } from '../../../../../ui'
-
-const REASON: Record<AsideReason, string> = { lockfile: 'Lockfile', generated: 'Generated', snapshot: 'Snapshot' }
 
 /** The web's pull request overlay on a phone, a full-screen modal over the tab it was opened from: the header, the
  *  summary, then the changed files or the conversation. */
@@ -25,21 +24,22 @@ export default function PullScreen() {
   const params = useLocalSearchParams<{ owner: string; repo: string; number: string; comment?: string }>()
   const ref = useMemo(() => ({ owner: params.owner, repo: params.repo, number: Number(params.number) }), [params.owner, params.repo, params.number])
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const pull = usePull(ref)
   const prompt = githubPromptStatus(pull.error)
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="close" label="Close" color={colors.mutedForeground} onPress={() => router.back()} />
+        <IconButton icon="close" label={t('tasks.mobilePulls.close')} color={colors.mutedForeground} onPress={() => router.back()} />
         <Text numberOfLines={1} className="flex-1 text-[13px] text-muted-foreground">
           {ref.owner}/{ref.repo} #{ref.number}
         </Text>
-        {pull.data ? <IconButton icon="arrowUpRightSquare" label="Open on GitHub" color={colors.mutedForeground} onPress={() => void openURL(pull.data.html_url)} /> : null}
+        {pull.data ? <IconButton icon="arrowUpRightSquare" label={t('tasks.mobilePulls.openOnGitHub')} color={colors.mutedForeground} onPress={() => void openURL(pull.data.html_url)} /> : null}
       </PaneHeader>
       {prompt ? (
         <ConnectGithubPrompt status={prompt} />
       ) : isNotFound(pull.error) ? (
-        <Text className="p-6 text-center text-[14px] text-muted-foreground">Pull request not found, or your GitHub account cannot see it.</Text>
+        <Text className="p-6 text-center text-[14px] text-muted-foreground">{t('tasks.mobilePulls.pullNotFound')}</Text>
       ) : pull.isError ? (
         <ErrorView error={pull.error} onRetry={() => void pull.refetch()} />
       ) : !pull.data ? (
@@ -53,6 +53,7 @@ export default function PullScreen() {
 
 function PullBody({ pull, refetch, comment }: { pull: GithubPullDetail; refetch: () => Promise<unknown>; comment: number | null }) {
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const ref = useMemo(() => { const [owner = '', repo = ''] = pull.repository.split('/'); return { owner, repo, number: pull.number } }, [pull.repository, pull.number])
   const [tab, setTab] = useState<'files' | 'overview'>('files')
   const [sheet, setSheet] = useState<'review' | 'merge' | null>(null)
@@ -71,6 +72,14 @@ function PullBody({ pull, refetch, comment }: { pull: GithubPullDetail; refetch:
   const summary = useMemo(() => reviewSummary({ files: allFiles, threads: allThreads, timeline: conversation.data ?? [], viewer: pull.viewer.login, author: pull.author.login }), [allFiles, allThreads, conversation.data, pull.viewer.login, pull.author.login])
   // the web's thread count: open threads on the file's lines
   const countOf = (path: string) => allThreads.filter((thread) => thread.path === path && thread.line != null && !thread.is_resolved).length
+  const reasonNote = (path: string) => {
+    const reason = asideReason(path) ?? 'generated'
+    return reason === 'lockfile'
+      ? t('tasks.mobilePulls.reasonLockfile')
+      : reason === 'snapshot'
+        ? t('tasks.mobilePulls.reasonSnapshot')
+        : t('tasks.mobilePulls.reasonGenerated')
+  }
   const openThread = (thread: GithubReviewThread) => {
     if (threadsOutsideDiff([thread], allFiles).length > 0) setTab('overview')
     else router.push(fileHref(pull, thread.path, thread.id) as never)
@@ -121,8 +130,8 @@ function PullBody({ pull, refetch, comment }: { pull: GithubPullDetail; refetch:
       <PullSummary pull={pull} summary={summary} onNextThread={nextThread} />
       {open && (pull.viewer.can_review || pending > 0 || pull.viewer.can_merge) ? (
         <View className="flex-row gap-2">
-          {pull.viewer.can_review || pending > 0 ? <Button label={pending > 0 ? `Review (${pending} pending)` : 'Review'} variant={pending > 0 ? 'primary' : 'outline'} onPress={() => setSheet('review')} /> : null}
-          {pull.viewer.can_merge ? <Button label="Merge" variant="outline" onPress={() => setSheet('merge')} /> : null}
+          {pull.viewer.can_review || pending > 0 ? <Button label={pending > 0 ? t('tasks.mobilePulls.reviewPending', { count: pending }) : t('tasks.mobilePulls.review')} variant={pending > 0 ? 'primary' : 'outline'} onPress={() => setSheet('review')} /> : null}
+          {pull.viewer.can_merge ? <Button label={t('tasks.mobilePulls.merge')} variant="outline" onPress={() => setSheet('merge')} /> : null}
         </View>
       ) : null}
       <ReviewSheet pullRef={ref} pull={pull} pending={pending} visible={sheet === 'review'} onClose={() => setSheet(null)} />
@@ -130,7 +139,7 @@ function PullBody({ pull, refetch, comment }: { pull: GithubPullDetail; refetch:
       <View className="flex-row rounded-lg bg-muted p-0.5">
         {(['files', 'overview'] as const).map((value) => (
           <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} className={`h-8 flex-1 items-center justify-center rounded-md ${tab === value ? 'bg-background' : ''}`}>
-            <Text className="font-noto-medium text-[13px]">{value === 'files' ? `Files${files.data ? ` ${files.data.length}` : ''}` : 'Overview'}</Text>
+            <Text className="font-noto-medium text-[13px]">{value === 'files' ? (files.data ? t('tasks.mobilePulls.filesWithCount', { count: files.data.length }) : t('tasks.mobilePulls.files')) : t('tasks.mobilePulls.overview')}</Text>
           </Pressable>
         ))}
       </View>
@@ -138,7 +147,7 @@ function PullBody({ pull, refetch, comment }: { pull: GithubPullDetail; refetch:
         files.isError ? (
           <ErrorView error={files.error} onRetry={() => void files.refetch()} />
         ) : !files.data ? (
-          <Text className="text-[13px] text-muted-foreground">Loading files…</Text>
+          <Text className="text-[13px] text-muted-foreground">{t('tasks.mobilePulls.loadingFiles')}</Text>
         ) : (
           <View className="overflow-hidden rounded-lg border border-border">
             {review.map((file, index) => (
@@ -146,13 +155,13 @@ function PullBody({ pull, refetch, comment }: { pull: GithubPullDetail; refetch:
             ))}
             {aside.length > 0 ? (
               <>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: asideOpen }} accessibilityLabel={`Set aside, ${aside.length} files`} onPress={() => setAsideOpen(!asideOpen)} className={`min-h-10 flex-row items-center gap-1.5 border-border px-3 active:bg-muted ${review.length > 0 ? 'border-t' : ''}`}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: asideOpen }} accessibilityLabel={t('tasks.mobilePulls.setAsideA11y', { count: aside.length })} onPress={() => setAsideOpen(!asideOpen)} className={`min-h-10 flex-row items-center gap-1.5 border-border px-3 active:bg-muted ${review.length > 0 ? 'border-t' : ''}`}>
                   <Icon name={asideOpen ? 'chevronDown' : 'chevronRight'} size={12} color={colors.mutedForeground} />
-                  <Text className="text-[12px] text-muted-foreground">{`Set aside ${aside.length}`}</Text>
+                  <Text className="text-[12px] text-muted-foreground">{t('tasks.mobilePulls.setAside', { count: aside.length })}</Text>
                 </Pressable>
                 {asideOpen
                   ? aside.map((file) => (
-                      <FileRow key={file.path} file={file} first={false} note={REASON[asideReason(file.path) ?? 'generated']} threads={countOf(file.path)} onOpen={() => router.push(fileHref(pull, file.path) as never)} onViewed={() => setViewed.mutate({ file: file.path, viewed: !file.viewed })} />
+                      <FileRow key={file.path} file={file} first={false} note={reasonNote(file.path)} threads={countOf(file.path)} onOpen={() => router.push(fileHref(pull, file.path) as never)} onViewed={() => setViewed.mutate({ file: file.path, viewed: !file.viewed })} />
                     ))
                   : null}
               </>
@@ -168,11 +177,12 @@ function PullBody({ pull, refetch, comment }: { pull: GithubPullDetail; refetch:
 
 function FileRow({ file, first, note, threads, onOpen, onViewed }: { file: GithubPullFile; first: boolean; note?: string; threads: number; onOpen: () => void; onViewed: () => void }) {
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const name = file.path.slice(file.path.lastIndexOf('/') + 1)
   const folder = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : ''
   return (
     <View className={`min-h-12 flex-row items-center gap-2 border-border px-3 ${first ? '' : 'border-t'}`}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: file.viewed }} accessibilityLabel={`Viewed ${file.path}`} onPress={onViewed} hitSlop={8} className={`size-5 items-center justify-center rounded border ${file.viewed ? 'border-primary bg-primary' : 'border-border'}`}>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: file.viewed }} accessibilityLabel={t('tasks.mobilePulls.viewedA11y', { path: file.path })} onPress={onViewed} hitSlop={8} className={`size-5 items-center justify-center rounded border ${file.viewed ? 'border-primary bg-primary' : 'border-border'}`}>
         {file.viewed ? <Icon name="check" size={12} color={colors.primaryForeground} /> : null}
       </Pressable>
       <Pressable accessibilityRole="link" accessibilityLabel={file.path} onPress={onOpen} className="min-w-0 flex-1 py-2 active:opacity-60">
@@ -187,7 +197,7 @@ function FileRow({ file, first, note, threads, onOpen, onViewed }: { file: Githu
       </Pressable>
       {note ? <Text className="text-[11px] text-muted-foreground">{note}</Text> : null}
       {threads > 0 ? (
-        <View accessibilityLabel={`${threads} open ${threads === 1 ? 'thread' : 'threads'}`} className="flex-row items-center gap-0.5">
+        <View accessibilityLabel={threads === 1 ? t('tasks.mobilePulls.openThreadA11y', { count: threads }) : t('tasks.mobilePulls.openThreadsA11y', { count: threads })} className="flex-row items-center gap-0.5">
           <Icon name="messages2" size={12} color={colors.primary} />
           <Text className="text-[11px] text-primary">{threads}</Text>
         </View>
@@ -199,16 +209,21 @@ function FileRow({ file, first, note, threads, onOpen, onViewed }: { file: Githu
   )
 }
 
-const REVIEW: Record<string, string> = { approved: 'approved', changes_requested: 'requested changes', commented: 'reviewed' }
-
 function Overview({ pull, timeline, outside }: { pull: GithubPullDetail; timeline: { kind: string; author: { login: string; avatar_url: string }; body: string; created_at: number; review_state?: string | null }[]; outside: GithubReviewThread[] }) {
+  const { t } = useTranslation()
+  const reviewLabel = (state: string) =>
+    state === 'approved'
+      ? t('tasks.mobilePulls.reviewApproved')
+      : state === 'changes_requested'
+        ? t('tasks.mobilePulls.reviewRequestedChanges')
+        : t('tasks.mobilePulls.reviewReviewed')
   return (
     <View className="gap-3">
-      <Card login={pull.author.login} avatar={pull.author} meta={null} body={pull.body.trim() ? markdownToText(pull.body) : 'No description.'} />
+      <Card login={pull.author.login} avatar={pull.author} meta={null} body={pull.body.trim() ? markdownToText(pull.body) : t('tasks.mobilePulls.noDescription')} />
       {timeline.map((item, index) => (
-        <Card key={`${item.created_at}-${index}`} login={item.author.login} avatar={item.author} meta={[item.review_state ? REVIEW[item.review_state] ?? 'reviewed' : null, relativeAgo(new Date(item.created_at).toISOString())].filter(Boolean).join(' · ')} body={markdownToText(item.body)} />
+        <Card key={`${item.created_at}-${index}`} login={item.author.login} avatar={item.author} meta={[item.review_state ? reviewLabel(item.review_state) : null, relativeAgo(new Date(item.created_at).toISOString())].filter(Boolean).join(' · ')} body={markdownToText(item.body)} />
       ))}
-      {outside.length > 0 ? <Text className="mt-2 font-noto-semibold text-[12px] text-muted-foreground">Comments not in the diff</Text> : null}
+      {outside.length > 0 ? <Text className="mt-2 font-noto-semibold text-[12px] text-muted-foreground">{t('tasks.mobilePulls.commentsNotInDiff')}</Text> : null}
       {outside.map((thread) => (
         <Card key={thread.id} login={thread.comments[0]?.author.login ?? 'ghost'} avatar={thread.comments[0]?.author ?? { login: 'ghost', avatar_url: '' }} meta={thread.path} body={thread.comments.map((entry) => `${entry.author.login}: ${markdownToText(entry.body)}`).join('\n\n')} />
       ))}

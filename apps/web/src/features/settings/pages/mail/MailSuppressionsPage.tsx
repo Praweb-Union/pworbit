@@ -12,19 +12,26 @@ import { useAddSuppression, useDeleteSuppression } from '@/features/mail/api/mut
 import { useSuppressions } from '@/features/mail/api/queries'
 import { SettingsRow } from '@/features/settings/components/SettingsParts'
 import { useCan } from '@/features/workspaces/permissions'
+import { useTranslation } from '@/lib/i18n'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { MailManagersOnly } from './MailDomainsPage'
 import { mailProblem, since } from './mailSettingsLib'
 
-const REASON_LABELS: Record<string, string> = { hard_bounce: 'Bounced', complaint: 'Complained', manual: 'Added by hand' }
+const REASON_LABEL_KEYS: Record<string, string> = {
+  hard_bounce: 'mail.webSettings.suppressions.reasonBounced',
+  complaint: 'mail.webSettings.suppressions.reasonComplained',
+  manual: 'mail.webSettings.suppressions.reasonManual',
+}
 
 /** Settings → Mail → Suppressions: addresses Orbit no longer sends to, with search, **Add** and **Remove**. */
 export function MailSuppressionsPage() {
-  if (!useCan('mail.manage')) return <MailManagersOnly title="Suppressions" />
+  const { t } = useTranslation()
+  if (!useCan('mail.manage')) return <MailManagersOnly title={t('mail.webSettings.pageTitles.suppressions')} />
   return <Suppressions />
 }
 
 function Suppressions() {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const search = useDebouncedValue(query, 250)
   const list = useSuppressions(search)
@@ -32,14 +39,14 @@ function Suppressions() {
 
   return (
     <SettingsCard
-      title="Suppressions"
-      description="Addresses that bounced hard, marked your mail as spam or that you added. Orbit does not send to them, so your domains keep a good reputation. Remove an address only when you know it works again."
+      title={t('mail.webSettings.suppressions.title')}
+      description={t('mail.webSettings.suppressions.description')}
       actions={
         <Input
           type="search"
-          aria-label="Search suppressed addresses"
+          aria-label={t('mail.webSettings.suppressions.searchAria')}
           className="w-64 max-w-[50vw]"
-          placeholder="Search addresses"
+          placeholder={t('mail.webSettings.suppressions.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -47,18 +54,18 @@ function Suppressions() {
       flush
     >
       <AddSuppressionForm />
-      {list.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">Loading addresses…</p> : null}
+      {list.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">{t('mail.webSettings.suppressions.loading')}</p> : null}
       {list.isError ? (
         <p role="alert" className="m-0 p-4 text-sm text-destructive">
-          {mailProblem(list.error, 'The addresses could not be loaded.')}{' '}
-          <Button variant="ghost" onClick={() => void list.refetch()}>Retry</Button>
+          {mailProblem(list.error, t('mail.webSettings.suppressions.loadError'))}{' '}
+          <Button variant="ghost" onClick={() => void list.refetch()}>{t('mail.webSettings.common.retry')}</Button>
         </p>
       ) : null}
       {list.isSuccess && rows.length === 0 ? (
         <EmptyState
           icon={ShieldCross}
-          title={search.trim() ? 'No address matches' : 'No suppressed addresses'}
-          description={search.trim() ? undefined : 'An address shows here when it bounces hard, when its owner marks your mail as spam, or when you add it.'}
+          title={search.trim() ? t('mail.webSettings.suppressions.emptyMatchTitle') : t('mail.webSettings.suppressions.emptyTitle')}
+          description={search.trim() ? undefined : t('mail.webSettings.suppressions.emptyDescription')}
         />
       ) : null}
       <ul className="m-0 flex list-none flex-col divide-y p-0">
@@ -67,7 +74,7 @@ function Suppressions() {
       {list.hasNextPage ? (
         <div className="border-t p-2 text-center">
           <Button type="button" variant="ghost" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-            {list.isFetchingNextPage ? 'Loading…' : 'Show more'}
+            {list.isFetchingNextPage ? t('mail.webSettings.common.loading') : t('mail.webSettings.suppressions.showMore')}
           </Button>
         </div>
       ) : null}
@@ -76,6 +83,7 @@ function Suppressions() {
 }
 
 function AddSuppressionForm() {
+  const { t } = useTranslation()
   const add = useAddSuppression()
   const [address, setAddress] = useState('')
   const [note, setNote] = useState('')
@@ -88,7 +96,7 @@ function AddSuppressionForm() {
       onSuccess: (entry) => {
         setAddress('')
         setNote('')
-        toast(`${entry.address} added`)
+        toast(t('mail.webSettings.suppressions.added', { address: entry.address }))
       },
     })
   }
@@ -99,57 +107,59 @@ function AddSuppressionForm() {
         <form className="flex w-full flex-wrap items-center gap-2" onSubmit={submit}>
           <Input
             type="email"
-            aria-label="Address to suppress"
+            aria-label={t('mail.webSettings.suppressions.addressAria')}
             className="w-64 max-w-full"
             placeholder="name@example.com"
             value={address}
             onChange={(event) => setAddress(event.target.value)}
           />
           <Input
-            aria-label="Note"
+            aria-label={t('mail.webSettings.suppressions.noteAria')}
             className="min-w-40 flex-1"
-            placeholder="Note (optional)"
+            placeholder={t('mail.webSettings.suppressions.notePlaceholder')}
             maxLength={500}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
-          <Button type="submit" disabled={!address.trim() || add.isPending}>Add address</Button>
+          <Button type="submit" disabled={!address.trim() || add.isPending}>{t('mail.webSettings.suppressions.addAddress')}</Button>
         </form>
       </SettingsRow>
       {add.isError ? (
-        <p role="alert" className="m-0 px-4 pb-3 text-xs text-destructive">{mailProblem(add.error, 'The address could not be added.')}</p>
+        <p role="alert" className="m-0 px-4 pb-3 text-xs text-destructive">{mailProblem(add.error, t('mail.webSettings.suppressions.addError'))}</p>
       ) : null}
     </div>
   )
 }
 
 function SuppressionRow({ row }: { row: MailSuppression }) {
+  const { t } = useTranslation()
   const remove = useDeleteSuppression()
 
   async function removeRow() {
     const confirmed = await confirmAction({
-      title: `Send to ${row.address} again?`,
-      description: 'Orbit sends to it again. If it bounces or complains again, it comes back on the list.',
-      confirmLabel: 'Remove',
+      title: t('mail.webSettings.suppressions.removeTitle', { address: row.address }),
+      description: t('mail.webSettings.suppressions.removeDescription'),
+      confirmLabel: t('mail.webSettings.common.remove'),
     })
     if (!confirmed) return
     remove.mutate(row.address, {
-      onSuccess: () => toast(`${row.address} removed`),
-      onError: (error) => toast.error(mailProblem(error, 'The address could not be removed.')),
+      onSuccess: () => toast(t('mail.webSettings.suppressions.removed', { address: row.address })),
+      onError: (error) => toast.error(mailProblem(error, t('mail.webSettings.suppressions.removeError'))),
     })
   }
 
+  const reasonKey = REASON_LABEL_KEYS[row.reason]
   return (
     <li className="flex flex-wrap items-start gap-3 px-4 py-3">
       <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 font-mono text-xs break-all">{row.address}</span>
-          <Badge variant={row.reason === 'complaint' ? 'destructive' : 'outline'}>{REASON_LABELS[row.reason] ?? row.reason}</Badge>
+          <Badge variant={row.reason === 'complaint' ? 'destructive' : 'outline'}>{reasonKey ? t(reasonKey) : row.reason}</Badge>
         </div>
-        <span className="text-xs text-muted-foreground">Added {since(row.created_at)}</span>
+        <span className="text-xs text-muted-foreground">{t('mail.webSettings.suppressions.addedAt', { when: since(row.created_at) })}</span>
         {row.detail ? <span className="text-xs break-words text-muted-foreground">{row.detail}</span> : null}
       </div>
-      <Button type="button" variant="ghost" size="sm" disabled={remove.isPending} onClick={() => void removeRow()}>Remove</Button>
+      <Button type="button" variant="ghost" size="sm" disabled={remove.isPending} onClick={() => void removeRow()}>{t('mail.webSettings.common.remove')}</Button>
     </li>
   )
 }

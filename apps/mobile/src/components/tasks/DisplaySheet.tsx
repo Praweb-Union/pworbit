@@ -6,6 +6,7 @@ import { FIELD_KIND_ICON, orderKey, orderOptions, orderPatch, toggleCustomField 
 import type { DisplayOptions } from '../../data/tasks-filter'
 import { useOrbit } from '../../orbit-context'
 import { useTheme } from '../../theme'
+import { useTranslation } from '../../i18n'
 import { Icon, Text } from '../../ui'
 import { Segmented } from '../settings/Shell'
 import { Sheet, SheetList, SheetNote, SheetRow } from './Sheet'
@@ -30,6 +31,7 @@ export function DisplaySheet({
   onChange: (patch: Partial<DisplayOptions>) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const { workspace } = useOrbit()
   const [page, setPage] = useState<Page>('main')
@@ -43,7 +45,7 @@ export function DisplaySheet({
 
   if (page === 'order') {
     return (
-      <Sheet visible={visible} title="Ordering" onClose={onClose}>
+      <Sheet visible={visible} title={t('tasks.mobile.ordering')} onClose={onClose}>
         <SheetList>
           {orders.map((option) => (
             <SheetRow
@@ -62,27 +64,27 @@ export function DisplaySheet({
   }
 
   return (
-    <Sheet visible={visible} title="Display" onClose={onClose}>
+    <Sheet visible={visible} title={t('tasks.mobile.display')} onClose={onClose}>
       <SheetList>
         <View className="px-4 py-2 gap-2">
-          <Text className="font-noto-medium text-[14px] leading-[19px]">Grouping</Text>
+          <Text className="font-noto-medium text-[14px] leading-[19px]">{t('tasks.mobile.grouping')}</Text>
           <Segmented
-            label="Grouping"
+            label={t('tasks.mobile.grouping')}
             value={display.group_by === 'none' ? 'none' : 'status'}
             options={[
-              { value: 'status', label: 'Status' },
-              { value: 'none', label: 'No grouping' },
+              { value: 'status', label: t('tasks.mobile.status') },
+              { value: 'none', label: t('tasks.mobile.noGrouping') },
             ]}
             onChange={(value) => onChange({ group_by: value })}
           />
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Ordering: ${orders.find((option) => option.key === currentOrder)?.label}`}
+          accessibilityLabel={t('tasks.mobile.orderingWithValue', { value: orders.find((option) => option.key === currentOrder)?.label })}
           onPress={() => setPage('order')}
           className="flex-row items-center gap-2 min-h-11 px-4 active:bg-accent"
         >
-          <Text className="flex-1 font-noto-medium text-[14px] leading-[19px]">Ordering</Text>
+          <Text className="flex-1 font-noto-medium text-[14px] leading-[19px]">{t('tasks.mobile.ordering')}</Text>
           <Text numberOfLines={1} className="shrink text-[14px] leading-[19px] text-muted-foreground">
             {orders.find((option) => option.key === currentOrder)?.label}
           </Text>
@@ -90,19 +92,19 @@ export function DisplaySheet({
         </Pressable>
         <View className="px-4 pb-2">
           <Segmented
-            label="Direction"
+            label={t('tasks.mobile.direction')}
             disabled={manual}
             value={display.order_direction}
             options={[
-              { value: 'asc', label: 'Ascending' },
-              { value: 'desc', label: 'Descending' },
+              { value: 'asc', label: t('tasks.mobile.ascending') },
+              { value: 'desc', label: t('tasks.mobile.descending') },
             ]}
             onChange={(value) => onChange({ order_direction: value })}
           />
-          {manual ? <Text className="pt-1 text-[12px] leading-[16px] text-muted-foreground">Manual order has no direction.</Text> : null}
+          {manual ? <Text className="pt-1 text-[12px] leading-[16px] text-muted-foreground">{t('tasks.mobile.manualOrderDesc')}</Text> : null}
         </View>
-        <Text className="px-4 pt-3 pb-1 font-noto-medium text-[14px] leading-[19px]">Custom fields</Text>
-        {fields.length === 0 ? <SheetNote>No custom fields here yet. Add them in Settings → Task fields.</SheetNote> : null}
+        <Text className="px-4 pt-3 pb-1 font-noto-medium text-[14px] leading-[19px]">{t('tasks.mobile.customFields')}</Text>
+        {fields.length === 0 ? <SheetNote>{t('tasks.mobile.noCustomFields')}</SheetNote> : null}
         {fields.map((field) => (
           <SheetRow key={field.id} label={field.name} icon={FIELD_KIND_ICON[field.kind]} checked={shown.includes(field.id)} onPress={() => onChange(toggleCustomField(display, field.id, fields))} />
         ))}

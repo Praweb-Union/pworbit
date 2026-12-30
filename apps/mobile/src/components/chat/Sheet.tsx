@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useTheme } from '../../theme'
 import { BottomSheet, Button, Icon, type IconName, KeyboardSpace, SafeAreaView, Text } from '../../ui'
+import { useTranslation } from '../../i18n'
 
 export interface SheetItem {
   key: string
@@ -85,12 +86,13 @@ export function FormSheet({
   onClose: () => void
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView edges={Platform.OS === 'ios' ? ['bottom', 'left', 'right'] : ['top', 'bottom', 'left', 'right']} className="flex-1 bg-popover">
         <View className="h-13 flex-row items-center gap-2 px-3 border-b border-border">
           <View className="flex-1 items-start">
-            <Button label={submitLabel ? 'Cancel' : 'Close'} variant="ghost" onPress={onClose} />
+            <Button label={submitLabel ? t('chat.mobile.cancel') : t('chat.mobile.close')} variant="ghost" onPress={onClose} />
           </View>
           <Text numberOfLines={1} accessibilityRole="header" className="font-noto-semibold text-[15px] shrink">
             {title}

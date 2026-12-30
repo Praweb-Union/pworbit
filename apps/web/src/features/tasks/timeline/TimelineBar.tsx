@@ -6,6 +6,7 @@ import type { Task, TaskStatusDef } from '@/features/tasks/api/models'
 import { isClosedCategory } from '@/features/tasks/taskMeta'
 import type { TaskProperty } from '@/features/views/viewState'
 import type { User } from '@/features/workspaces/models'
+import { useTranslation } from '@/lib/i18n'
 import { TaskStatusIcon } from '../components/TaskStatusIcon'
 import { BlockedIndicator } from '../components/BlockedIndicator'
 import { dayIndex, spanLabel, xOf, type DragMode, type TaskSpan, type TimeRange } from './timelineLib'
@@ -52,6 +53,8 @@ export interface TimelineBarProps {
 
 /** A task on the timeline: a bar for a date range, a diamond for a due date only, plus an overdue tail. */
 export function TimelineBar({ task, span, range, pxPerDay, color, status, assignee, properties, overdueDays, milestoneDay, dragging, onPointerDown, onClick, onKeyDown }: TimelineBarProps) {
+  const { t } = useTranslation()
+  const title = task.title || t('tasks.timeline.untitled')
   const closed = isClosedCategory(status?.category)
   const left = xOf(range, span.start, pxPerDay)
   const width = (dayIndex(range, span.end) - dayIndex(range, span.start) + 1) * pxPerDay
@@ -61,7 +64,7 @@ export function TimelineBar({ task, span, range, pxPerDay, color, status, assign
   const label = (
     <>
       {properties.includes('status') ? <TaskStatusIcon status={status} size={13} /> : null}
-      <span className="truncate">{task.title || 'Untitled'}</span>
+      <span className="truncate">{title}</span>
       {task.blocked ? <BlockedIndicator /> : null}
     </>
   )
@@ -71,7 +74,7 @@ export function TimelineBar({ task, span, range, pxPerDay, color, status, assign
     'data-dragging': dragging || undefined,
     role: 'button',
     tabIndex: 0,
-    'aria-label': `${task.identifier} ${task.title || 'Untitled'}, ${spanLabel(span)}${lateDays > 0 ? `, ${lateDays} ${lateDays === 1 ? 'day' : 'days'} after its milestone` : ''}`,
+    'aria-label': `${task.identifier} ${title}, ${spanLabel(span)}${lateDays > 0 ? `, ${t('tasks.timeline.lateAfterMilestone', { count: lateDays })}` : ''}`,
     onClick,
     onKeyDown,
   }

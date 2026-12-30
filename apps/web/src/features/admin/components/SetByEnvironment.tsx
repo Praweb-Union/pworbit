@@ -1,10 +1,12 @@
 import { cn } from 'cn'
+import { useTranslation } from '@/lib/i18n'
 
 /** The note on a setting that an `ORBIT_*` environment variable sets: Admin cannot change it. */
 export function SetByEnvironment({ variable, className }: { variable: string; className?: string }) {
+  const { t } = useTranslation()
   return (
     <p data-slot="set-by-environment" className={cn('text-xs text-muted-foreground', className)}>
-      Set by <code className="font-mono">{variable}</code> on the server. Change the environment variable and restart Orbit.
+      {t('admin.web.setByEnvironment.prefix')}<code className="font-mono">{variable}</code>{t('admin.web.setByEnvironment.suffix')}
     </p>
   )
 }

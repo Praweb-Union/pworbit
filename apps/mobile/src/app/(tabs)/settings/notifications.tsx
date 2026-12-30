@@ -9,6 +9,7 @@ import { type ThisDevice as ThisDeviceState, useRemovePhoneDevice, useThisDevice
 import { useIsGuest } from '../../../orbit-context'
 import { errorMessage } from '../../../session-context'
 import { Button, Text } from '../../../ui'
+import { useTranslation } from '../../../i18n'
 
 /**
  * The web's Notifications page. This device turns on notifications for this phone (APNs on iOS, FCM on Android); Devices
@@ -16,6 +17,7 @@ import { Button, Text } from '../../../ui'
  * Sounds (this browser's notification sounds) are settings of a browser, kept in its storage, so the app leaves them out.
  */
 export default function NotificationsScreen() {
+  const { t } = useTranslation()
   const prefs = useNotificationPrefs()
   const save = useSaveNotificationPrefs()
   const current = prefs.data
@@ -28,22 +30,22 @@ export default function NotificationsScreen() {
   const here = useThisDevice({ refresh: true })
 
   return (
-    <SettingsShell title="Account settings" nav={ACCOUNT_NAV} onRefresh={() => Promise.all([prefs.refetch(), devices.refetch(), apns.refetch(), fcm.refetch(), here.refetch()])}>
-      <SettingsCard title="This device" description="Get a notification here when you are not looking at Orbit.">
+    <SettingsShell title={t('profile.mobile.common.accountSettings')} nav={ACCOUNT_NAV} onRefresh={() => Promise.all([prefs.refetch(), devices.refetch(), apns.refetch(), fcm.refetch(), here.refetch()])}>
+      <SettingsCard title={t('profile.mobile.notifications.thisDevice')} description={t('profile.mobile.notifications.thisDeviceDesc')}>
         <ThisDevice />
       </SettingsCard>
-      <SettingsCard title="Devices" flush>
+      <SettingsCard title={t('profile.mobile.notifications.devices')} flush>
         <Devices />
       </SettingsCard>
-      <SettingsCard title="Notify me about" description="These apply to all your devices.">
+      <SettingsCard title={t('profile.mobile.notifications.notifyAbout')} description={t('profile.mobile.notifications.notifyAboutDesc')}>
         {!current ? (
           prefs.isError ? (
             <View className="gap-2 items-start">
-              <Note error>Your choices could not be loaded.</Note>
-              <Button label="Retry" variant="ghost" onPress={() => void prefs.refetch()} />
+              <Note error>{t('profile.mobile.notifications.choicesLoadError')}</Note>
+              <Button label={t('profile.mobile.common.retry')} variant="ghost" onPress={() => void prefs.refetch()} />
             </View>
           ) : (
-            <Note loading>Loading…</Note>
+            <Note loading>{t('profile.mobile.common.loading')}</Note>
           )
         ) : (
           <View className="gap-4">
@@ -55,8 +57,8 @@ export default function NotificationsScreen() {
                 </View>
               ))}
             </View>
-            <Text className="text-[12px] text-muted-foreground">Do not disturb turns all of these off. Muted channels never notify.</Text>
-            {save.isError ? <Note error>Could not save your choice. {errorMessage(save.error)}</Note> : null}
+            <Text className="text-[12px] text-muted-foreground">{t('profile.mobile.notifications.doNotDisturbNote')}</Text>
+            {save.isError ? <Note error>{t('profile.mobile.notifications.saveError', { error: errorMessage(save.error) })}</Note> : null}
           </View>
         )}
       </SettingsCard>
@@ -68,23 +70,24 @@ const PARAGRAPH = 'text-[14px] leading-[21px] text-muted-foreground'
 
 const android = Platform.OS === 'android'
 
-const STATE_TEXT: Record<Exclude<ThisDeviceState['state'], 'unsupported'>, string> = {
-  on: 'Notifications are on for this device.',
-  off: 'Notifications are off on this device.',
+const STATE_TEXT_KEYS: Record<Exclude<ThisDeviceState['state'], 'unsupported'>, string> = {
+  on: 'profile.mobile.notifications.stateOn',
+  off: 'profile.mobile.notifications.stateOff',
   denied: android
-    ? 'Notifications are off for Orbit in the Android settings. Turn them on there, then come back.'
-    : 'Notifications are off for Orbit in iOS Settings. Turn on Allow Notifications there, then come back.',
+    ? 'profile.mobile.notifications.stateDeniedAndroid'
+    : 'profile.mobile.notifications.stateDeniedIos',
   not_configured: android
-    ? 'This server cannot send notifications to the Android app. To get them on this phone, open Orbit in Chrome and turn on notifications there.'
-    : 'This server has notifications for the iPhone app turned off. To get them on this iPhone, open Orbit in Safari, add it to the Home Screen, and turn on notifications there.',
+    ? 'profile.mobile.notifications.stateNotConfiguredAndroid'
+    : 'profile.mobile.notifications.stateNotConfiguredIos',
 }
 
 /** Whether this phone gets notifications, with the button that changes it, as the web's This device. */
 function ThisDevice() {
+  const { t } = useTranslation()
   const device = useThisDevice({ refresh: true })
   const turnOn = useTurnOnPush()
   const test = useSendTestPush()
-  const [sent, setSent] = useState<string | null>(null)
+  const [sent, setSent] = useState<{ ok: true; count: number } | { ok: false; error: string } | null>(null)
   const refetch = device.refetch
 
   // back from iOS Settings: the permission may have changed
@@ -100,47 +103,56 @@ function ThisDevice() {
     if (device.isError) {
       return (
         <View className="gap-2 items-start">
-          <Note error>Could not check this device. {errorMessage(device.error)}</Note>
-          <Button label="Retry" variant="ghost" onPress={() => void device.refetch()} />
+          <Note error>{t('profile.mobile.notifications.checkDeviceError', { error: errorMessage(device.error) })}</Note>
+          <Button label={t('profile.mobile.common.retry')} variant="ghost" onPress={() => void device.refetch()} />
         </View>
       )
     }
-    return <Note>Checking this device…</Note>
+    return <Note>{t('profile.mobile.notifications.checkingDevice')}</Note>
   }
   if (state.state === 'unsupported') {
     return (
       <Text className={PARAGRAPH}>
-        {state.reason === 'expo-go'
-          ? android
-            ? 'Expo Go cannot get Orbit notifications. Install a build of the Orbit app to get them here.'
-            : 'Expo Go cannot get Orbit notifications. Install Orbit from TestFlight or the App Store to get them here.'
-          : 'This app gets notifications on iPhone, iPad and Android only. Turn them on in Orbit in a browser to be notified there.'}
+        {t(
+          state.reason === 'expo-go'
+            ? android
+              ? 'profile.mobile.notifications.expoGoAndroid'
+              : 'profile.mobile.notifications.expoGoIos'
+            : 'profile.mobile.notifications.unsupportedOther',
+        )}
       </Text>
     )
   }
 
   const sendTest = () =>
     test.mutate(undefined, {
-      onSuccess: (count) => setSent(`Sent to ${count} ${count === 1 ? 'device' : 'devices'}.`),
-      onError: (error) => setSent(`Could not send the test notification. ${errorMessage(error)}`),
+      onSuccess: (count) => setSent({ ok: true, count }),
+      onError: (error) => setSent({ ok: false, error: errorMessage(error) }),
     })
 
   return (
     <View className="gap-3">
-      <Text className={PARAGRAPH}>{STATE_TEXT[state.state]}</Text>
+      <Text className={PARAGRAPH}>{t(STATE_TEXT_KEYS[state.state])}</Text>
       <View className="flex-row flex-wrap items-center gap-2">
-        {state.state === 'off' ? <Button label="Turn on notifications" loading={turnOn.isPending} onPress={() => turnOn.mutate()} /> : null}
-        {state.state === 'denied' ? <Button label="Open Settings" variant="outline" onPress={() => void Linking.openSettings()} /> : null}
-        {state.state === 'on' ? <Button label="Send a test notification" variant="outline" loading={test.isPending} onPress={sendTest} /> : null}
+        {state.state === 'off' ? <Button label={t('profile.mobile.notifications.turnOn')} loading={turnOn.isPending} onPress={() => turnOn.mutate()} /> : null}
+        {state.state === 'denied' ? <Button label={t('profile.mobile.notifications.openSettings')} variant="outline" onPress={() => void Linking.openSettings()} /> : null}
+        {state.state === 'on' ? <Button label={t('profile.mobile.notifications.sendTest')} variant="outline" loading={test.isPending} onPress={sendTest} /> : null}
       </View>
-      {turnOn.isError ? <Note error>Could not turn on notifications. {errorMessage(turnOn.error)}</Note> : null}
-      {sent ? <Note error={test.isError}>{sent}</Note> : null}
+      {turnOn.isError ? <Note error>{t('profile.mobile.notifications.turnOnError', { error: errorMessage(turnOn.error) })}</Note> : null}
+      {sent ? (
+        <Note error={test.isError}>
+          {sent.ok
+            ? t(sent.count === 1 ? 'profile.mobile.notifications.sentOne' : 'profile.mobile.notifications.sentMany', { count: sent.count })
+            : t('profile.mobile.notifications.testError', { error: sent.error })}
+        </Note>
+      ) : null}
     </View>
   )
 }
 
 /** The web's Devices card: the browsers and the phones that get notifications, each with Remove. */
 function Devices() {
+  const { t } = useTranslation()
   const browsers = usePushDevices()
   const apns = useApnsDevices()
   const fcm = useFcmDevices()
@@ -158,28 +170,28 @@ function Devices() {
   const removeError = removeBrowser.error ?? removePhone.error
   return (
     <>
-      {pending ? <SettingsRow first><Note loading>Loading devices…</Note></SettingsRow> : null}
+      {pending ? <SettingsRow first><Note loading>{t('profile.mobile.notifications.loadingDevices')}</Note></SettingsRow> : null}
       {failed ? (
         <SettingsRow first>
-          <Note error>Devices could not be loaded.</Note>
-          <Button label="Retry" variant="ghost" onPress={() => void Promise.all([browsers.refetch(), apns.refetch(), fcm.refetch()])} />
+          <Note error>{t('profile.mobile.notifications.devicesLoadError')}</Note>
+          <Button label={t('profile.mobile.common.retry')} variant="ghost" onPress={() => void Promise.all([browsers.refetch(), apns.refetch(), fcm.refetch()])} />
         </SettingsRow>
       ) : null}
       {!pending && !failed && list.length === 0 ? (
         <SettingsRow first>
-          <Text className="flex-1 text-[14px] leading-[21px] text-muted-foreground">No device gets notifications yet.</Text>
+          <Text className="flex-1 text-[14px] leading-[21px] text-muted-foreground">{t('profile.mobile.notifications.noDevices')}</Text>
         </SettingsRow>
       ) : null}
       {!pending && !failed
         ? list.map((device, index) => (
             <SettingsRow key={device.id} first={index === 0}>
               <RowIcon icon={device.mobile ? 'mobile' : 'monitor'} />
-              <RowText title={device.label} subtitle={`Added ${shortDate(device.created_at)}`} badges={device.id === hereId ? <Badge label="This device" /> : undefined} />
-              <Button label="Remove" variant="ghost" disabled={removeBrowser.isPending || removePhone.isPending} onPress={device.remove} />
+              <RowText title={device.label} subtitle={t('profile.mobile.notifications.added', { date: shortDate(device.created_at) })} badges={device.id === hereId ? <Badge label={t('profile.mobile.notifications.thisDevice')} /> : undefined} />
+              <Button label={t('profile.mobile.common.remove')} variant="ghost" disabled={removeBrowser.isPending || removePhone.isPending} onPress={device.remove} />
             </SettingsRow>
           ))
         : null}
-      {removeError ? <SettingsRow><Note error>The device could not be removed. {errorMessage(removeError)}</Note></SettingsRow> : null}
+      {removeError ? <SettingsRow><Note error>{t('profile.mobile.notifications.removeDeviceError', { error: errorMessage(removeError) })}</Note></SettingsRow> : null}
     </>
   )
 }

@@ -25,6 +25,7 @@ import { uploadPart } from '../../upload-part'
 import { EmojiPicker } from './EmojiPicker'
 import { StickerPicker } from './StickerPicker'
 import { ActionSheet } from './Sheet'
+import { useTranslation } from '../../i18n'
 
 /** A picked file: it uploads at once, and the message names it once it is there. */
 interface DraftFile {
@@ -58,6 +59,7 @@ type Mode = { kind: 'new'; replyTo: MessageRecord | null } | { kind: 'edit'; mes
  * the reply or edit target, and the messages on their way.
  */
 export function useComposer(conversationId: string, threadRootId: string | null) {
+  const { t } = useTranslation()
   const { client, workspaceId } = useOrbit()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState('')
@@ -88,7 +90,7 @@ export function useComposer(conversationId: string, threadRootId: string | null)
       (file) => setFiles((list) => list.map((item) => (item.key === key ? { ...item, status: 'ready', file } : item))),
       (error) => {
         setFiles((list) => list.map((item) => (item.key === key ? { ...item, status: 'failed' } : item)))
-        showError('The file was not uploaded', error)
+        showError(t('chat.mobile.fileNotUploaded'), error)
       },
     )
 
@@ -128,7 +130,7 @@ export function useComposer(conversationId: string, threadRootId: string | null)
         (error) => {
           setDraft(typed)
           setMode({ kind: 'edit', message })
-          showError('The message was not edited', error)
+          showError(t('chat.mobile.messageNotEdited'), error)
         },
       )
       return
@@ -141,7 +143,7 @@ export function useComposer(conversationId: string, threadRootId: string | null)
     setMode({ kind: 'new', replyTo: null })
     deliver(item, { body, nonce: item.nonce, threadRootId, replyToId: replyTo?.id ?? null, fileIds, alsoInChannel: threadRootId !== null && alsoInChannel }, (error) => {
       setDraft((current) => current || typed)
-      showError('Message not sent', error)
+      showError(t('chat.mobile.messageNotSent'), error)
     })
   }
 
@@ -186,7 +188,7 @@ export function useComposer(conversationId: string, threadRootId: string | null)
       },
       (error) => {
         if (replyTo) setMode((current) => (current === cleared ? { kind: 'new', replyTo } : current))
-        showError(pick.kind === 'klipy' && pick.item.kind === 'gif' ? 'GIF not sent' : 'Sticker not sent', error)
+        showError(pick.kind === 'klipy' && pick.item.kind === 'gif' ? t('chat.mobile.gifNotSent') : t('chat.mobile.stickerNotSent'), error)
       },
     )
   }
@@ -230,6 +232,7 @@ export type ComposerState = ReturnType<typeof useComposer>
  * left and send on the right. In a thread, "Also send to" the conversation sits under it.
  */
 export function Composer({ state, placeholder, nameOf, alsoSendTo }: { state: ComposerState; placeholder: string; nameOf: (userId: string) => string; alsoSendTo?: string }) {
+  const { t } = useTranslation()
   const { colors, scheme } = useTheme()
   const [focused, setFocused] = useState(false)
   const [attachOpen, setAttachOpen] = useState(false)
@@ -257,7 +260,7 @@ export function Composer({ state, placeholder, nameOf, alsoSendTo }: { state: Co
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images', 'videos'], allowsMultipleSelection: !camera, selectionLimit: 10, quality: 0.9 }
     if (camera) {
       const permission = await ImagePicker.requestCameraPermissionsAsync()
-      if (!permission.granted) return showError('No camera access', new Error('Allow Orbit to use the camera in Settings.'))
+      if (!permission.granted) return showError(t('chat.mobile.noCameraAccess'), new Error(t('chat.mobile.noCameraAccessDetail')))
     }
     const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options)
     if (result.canceled) return
@@ -283,7 +286,7 @@ export function Composer({ state, placeholder, nameOf, alsoSendTo }: { state: Co
     )
   }
 
-  const banner = mode.kind === 'edit' ? 'Editing message' : mode.replyTo ? `Replying to ${nameOf(mode.replyTo.author_id)}` : null
+  const banner = mode.kind === 'edit' ? t('chat.mobile.editingMessage') : mode.replyTo ? t('chat.mobile.replyingTo', { name: nameOf(mode.replyTo.author_id) }) : null
   return (
     <View className="m-2 gap-1.5">
       {banner ? (
@@ -292,7 +295,7 @@ export function Composer({ state, placeholder, nameOf, alsoSendTo }: { state: Co
           <Text numberOfLines={1} className="text-[12px] flex-1 text-muted-foreground">
             {banner}
           </Text>
-          <IconButton icon="x" label={mode.kind === 'edit' ? 'Cancel editing' : 'Cancel reply'} size={24} iconSize={14} color={colors.mutedForeground} onPress={state.cancelMode} />
+          <IconButton icon="x" label={mode.kind === 'edit' ? t('chat.mobile.cancelEditing') : t('chat.mobile.cancelReply')} size={24} iconSize={14} color={colors.mutedForeground} onPress={state.cancelMode} />
         </View>
       ) : null}
       <View className={`rounded-lg border bg-input/30 ${focused ? 'border-ring' : 'border-input'}`}>
@@ -305,11 +308,13 @@ export function Composer({ state, placeholder, nameOf, alsoSendTo }: { state: Co
                   <Text numberOfLines={1} className="font-noto-medium text-[12px]">
                     {file.name}
                   </Text>
-                  <Text className={`text-[11px] ${file.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}`}>{file.status === 'uploading' ? 'Uploading…' : file.status === 'failed' ? 'Upload failed' : 'Ready'}</Text>
+                  <Text className={`text-[11px] ${file.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    {file.status === 'uploading' ? t('chat.mobile.uploading') : file.status === 'failed' ? t('chat.mobile.uploadFailed') : t('chat.mobile.ready')}
+                  </Text>
                 </View>
                 {file.status === 'uploading' ? <Spinner /> : null}
                 <View className="absolute top-0.5 right-0.5">
-                  <IconButton icon="x" label={`Remove ${file.name}`} size={22} iconSize={12} color={colors.mutedForeground} onPress={() => state.removeFile(file.key)} />
+                  <IconButton icon="x" label={t('chat.mobile.removeFile', { name: file.name })} size={22} iconSize={12} color={colors.mutedForeground} onPress={() => state.removeFile(file.key)} />
                 </View>
               </View>
             ))}
@@ -334,17 +339,17 @@ export function Composer({ state, placeholder, nameOf, alsoSendTo }: { state: Co
           />
         </PasteField>
         <View className="flex-row items-center gap-1 p-1.5">
-          <IconButton icon="attach" label="Attach files" size={32} iconSize={20} disabled={mode.kind === 'edit'} onPress={() => setAttachOpen(true)} />
-          <IconButton icon="smile" label="Emoji" size={32} iconSize={20} onPress={() => setEmojiOpen(true)} />
+          <IconButton icon="attach" label={t('chat.mobile.attachFiles')} size={32} iconSize={20} disabled={mode.kind === 'edit'} onPress={() => setAttachOpen(true)} />
+          <IconButton icon="smile" label={t('chat.mobile.emoji')} size={32} iconSize={20} onPress={() => setEmojiOpen(true)} />
           {klipy || stickers.length > 0 ? (
-            <IconButton icon="sticker" label={klipy ? 'GIFs and stickers' : 'Stickers'} size={32} iconSize={20} disabled={mode.kind === 'edit'} onPress={() => setStickerOpen(true)} />
+            <IconButton icon="sticker" label={klipy ? t('chat.mobile.gifsAndStickers') : t('chat.mobile.stickers')} size={32} iconSize={20} disabled={mode.kind === 'edit'} onPress={() => setStickerOpen(true)} />
           ) : null}
-          <IconButton icon="at" label="Mention" size={32} iconSize={20} onPress={() => mention.mention('@')} />
-          <IconButton icon="hashtag" label="Mention a channel or task" size={32} iconSize={20} onPress={() => mention.mention('#')} />
+          <IconButton icon="at" label={t('chat.mobile.mention')} size={32} iconSize={20} onPress={() => mention.mention('@')} />
+          <IconButton icon="hashtag" label={t('chat.mobile.mentionChannelOrTask')} size={32} iconSize={20} onPress={() => mention.mention('#')} />
           <View className="flex-1" />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={mode.kind === 'edit' ? 'Save' : 'Send'}
+            accessibilityLabel={mode.kind === 'edit' ? t('chat.mobile.save') : t('chat.mobile.send')}
             accessibilityState={{ disabled: !state.canSend }}
             disabled={!state.canSend}
             onPress={state.send}
@@ -365,16 +370,16 @@ export function Composer({ state, placeholder, nameOf, alsoSendTo }: { state: Co
           <View className={`size-4 rounded-[4px] border items-center justify-center ${state.alsoInChannel ? 'border-primary bg-primary' : 'border-input'}`}>
             {state.alsoInChannel ? <Icon name="check" size={11} color={colors.primaryForeground} /> : null}
           </View>
-          <Text className="text-[12px] text-muted-foreground">Also send to {alsoSendTo}</Text>
+          <Text className="text-[12px] text-muted-foreground">{t('chat.mobile.alsoSendTo', { target: alsoSendTo })}</Text>
         </Pressable>
       ) : null}
       <ActionSheet
         visible={attachOpen}
-        title="Attach"
+        title={t('chat.mobile.attach')}
         items={[
-          { key: 'library', label: 'Photo library', icon: 'display', onPress: () => void pickImages(false).catch((error) => showError('Could not open the photo library', error)) },
-          ...(Platform.OS === 'web' ? [] : [{ key: 'camera', label: 'Take a photo', icon: 'display' as const, onPress: () => void pickImages(true).catch((error) => showError('Could not open the camera', error)) }]),
-          { key: 'file', label: 'Choose a file', icon: 'documentDownload', onPress: () => void pickDocuments().catch((error) => showError('Could not open the files', error)) },
+          { key: 'library', label: t('chat.mobile.photoLibrary'), icon: 'display', onPress: () => void pickImages(false).catch((error) => showError(t('chat.mobile.photoLibraryError'), error)) },
+          ...(Platform.OS === 'web' ? [] : [{ key: 'camera', label: t('chat.mobile.takePhoto'), icon: 'display' as const, onPress: () => void pickImages(true).catch((error) => showError(t('chat.mobile.cameraError'), error)) }]),
+          { key: 'file', label: t('chat.mobile.chooseFile'), icon: 'documentDownload', onPress: () => void pickDocuments().catch((error) => showError(t('chat.mobile.filesError'), error)) },
         ]}
         onClose={() => setAttachOpen(false)}
       />

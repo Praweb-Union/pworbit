@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native'
 import type { TaskField, TaskFieldBody, TaskFieldKind, TaskFieldOptionInput } from '../../data/task-api'
 import { fieldBody, nextOptionColor, OPTION_LIMIT, optionsProblem } from '../../data/task-fields'
 import { useTheme } from '../../theme'
+import { useTranslation } from '../../i18n'
 import { Button, IconButton, Input, LabelTip, Text } from '../../ui'
 import { Dialog } from '../settings/Dialog'
 import { FieldLabel, Select } from '../settings/Shell'
@@ -19,6 +20,7 @@ type Option = TaskFieldOptionInput & { key: string }
  * keeps it open.
  */
 export function TaskFieldForm({ field, gallery, submitLabel, errorText, onSave, onClose }: { field: TaskField | null; gallery: readonly TaskField[]; submitLabel: string; errorText: string; onSave: (body: TaskFieldBody) => Promise<unknown>; onClose: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const nextKey = useRef(0)
   const [name, setName] = useState(field?.name ?? '')
@@ -45,29 +47,31 @@ export function TaskFieldForm({ field, gallery, submitLabel, errorText, onSave, 
   return (
     <Dialog
       visible
-      title={field ? 'Edit field' : 'New field'}
+      title={field ? t('tasks.mobile.editField') : t('tasks.mobile.newField')}
       onClose={onClose}
       footer={
         <>
-          <Button label="Cancel" variant="outline" onPress={onClose} />
+          <Button label={t('tasks.mobile.cancel')} variant="outline" onPress={onClose} />
           <Button label={submitLabel} loading={busy} disabled={!valid} onPress={submit} />
         </>
       }
     >
-      <Input label="Name" value={name} onChangeText={setName} placeholder="Customer" maxLength={100} autoFocus={!field} returnKeyType="done" />
+      <Input label={t('tasks.mobile.name')} value={name} onChangeText={setName} placeholder={t('tasks.mobile.fieldNamePlaceholder')} maxLength={100} autoFocus={!field} returnKeyType="done" />
       <View className="gap-2">
-        {field ? <LabelTip label="Type" text="A field keeps its type: the values tasks have would not fit another one." /> : <FieldLabel>Type</FieldLabel>}
-        <Select label="Field type" value={kind} disabled={Boolean(field)} options={(field ? FIELD_KINDS : newFieldKinds(gallery)).map((item) => ({ value: item.kind, label: item.label }))} onChange={setKind} />
+        {field ? <LabelTip label={t('tasks.mobile.type')} text={t('tasks.mobile.fieldTypeHelp')} /> : <FieldLabel>{t('tasks.mobile.type')}</FieldLabel>}
+        <Select label={t('tasks.mobile.fieldType')} value={kind} disabled={Boolean(field)} options={(field ? FIELD_KINDS : newFieldKinds(gallery)).map((item) => ({ value: item.kind, label: item.label }))} onChange={setKind} />
       </View>
       {hasOptions(kind) ? (
         <View className="gap-2">
-          <FieldLabel>Options</FieldLabel>
-          {options.map((option, index) => (
+          <FieldLabel>{t('tasks.mobile.options')}</FieldLabel>
+          {options.map((option, index) => {
+            const optionName = option.name.trim() || t('tasks.mobile.optionFallback', { number: index + 1 })
+            return (
             <View key={option.key} className="gap-1">
               <View className="flex-row items-center gap-2">
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Color of ${option.name.trim() || `option ${index + 1}`}`}
+                  accessibilityLabel={t('tasks.mobile.colorOf', { name: optionName })}
                   accessibilityState={{ expanded: colorOf === option.key }}
                   hitSlop={6}
                   onPress={() => setColorOf(colorOf === option.key ? null : option.key)}
@@ -76,15 +80,16 @@ export function TaskFieldForm({ field, gallery, submitLabel, errorText, onSave, 
                   <View className="size-4 rounded-full" style={{ backgroundColor: option.color }} />
                 </Pressable>
                 <View className="min-w-0 flex-1">
-                  <Input accessibilityLabel={`Option ${index + 1}`} value={option.name} onChangeText={(text) => change(option.key, { name: text })} placeholder="Option name" maxLength={100} returnKeyType="done" />
+                  <Input accessibilityLabel={t('tasks.mobile.optionNumberOf', { number: index + 1 })} value={option.name} onChangeText={(text) => change(option.key, { name: text })} placeholder={t('tasks.mobile.optionNamePlaceholder')} maxLength={100} returnKeyType="done" />
                 </View>
-                <IconButton icon="close" label={`Remove ${option.name.trim() || `option ${index + 1}`}`} color={colors.mutedForeground} onPress={() => setOptions(options.filter((item) => item.key !== option.key))} />
+                <IconButton icon="close" label={t('tasks.mobile.removeOption', { name: optionName })} color={colors.mutedForeground} onPress={() => setOptions(options.filter((item) => item.key !== option.key))} />
               </View>
-              {colorOf === option.key ? <Swatches label={`Color of ${option.name.trim() || `option ${index + 1}`}`} className="pl-8 py-1" value={option.color} onChange={(color) => change(option.key, { color })} /> : null}
+              {colorOf === option.key ? <Swatches label={t('tasks.mobile.colorOf', { name: optionName })} className="pl-8 py-1" value={option.color} onChange={(color) => change(option.key, { color })} /> : null}
             </View>
-          ))}
+            )
+          })}
           <View className="items-start">
-            <Button label="Add option" icon="plus" variant="ghost" disabled={options.length >= OPTION_LIMIT} onPress={add} />
+            <Button label={t('tasks.mobile.addOption')} icon="plus" variant="ghost" disabled={options.length >= OPTION_LIMIT} onPress={add} />
           </View>
           {problem ? (
             <Text accessibilityRole="alert" className="text-[12px] leading-[16px] text-destructive">

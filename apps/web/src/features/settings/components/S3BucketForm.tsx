@@ -7,6 +7,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Switch } from '@/components/ui/switch'
+import { useTranslation } from '@/lib/i18n'
 import { FieldGrid, RequiredMark } from '@/features/settings/components/SettingsParts'
 
 /** The form of an S3-compatible bucket, for the installation (Admin → Storage) and for one workspace. */
@@ -25,6 +26,7 @@ export function S3BucketForm({ s3, title, description, endpointPlaceholder, savi
   /** Status lines under the fields. */
   children?: React.ReactNode
 }) {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState({
     endpoint: s3?.endpoint ?? '',
     region: s3?.region ?? '',
@@ -55,28 +57,28 @@ export function S3BucketForm({ s3, title, description, endpointPlaceholder, savi
       <SettingsCard title={title} description={description}>
         <FieldGrid>
           <Field>
-            <FieldLabel htmlFor="s3-endpoint">Endpoint <RequiredMark /></FieldLabel>
+            <FieldLabel htmlFor="s3-endpoint">{t('settings.webCore.s3.endpoint')} <RequiredMark /></FieldLabel>
             <Input id="s3-endpoint" required type="url" placeholder={endpointPlaceholder} disabled={disabled} value={draft.endpoint} onChange={set('endpoint')} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="s3-region">Region</FieldLabel>
-            <Input id="s3-region" placeholder="us-east-1" disabled={disabled} value={draft.region} onChange={set('region')} />
+            <FieldLabel htmlFor="s3-region">{t('settings.webCore.s3.region')}</FieldLabel>
+            <Input id="s3-region" placeholder={t('settings.webCore.s3.regionPlaceholder')} disabled={disabled} value={draft.region} onChange={set('region')} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="s3-bucket">Bucket <RequiredMark /></FieldLabel>
-            <Input id="s3-bucket" required placeholder="orbit-files" disabled={disabled} value={draft.bucket} onChange={set('bucket')} />
+            <FieldLabel htmlFor="s3-bucket">{t('settings.webCore.s3.bucket')} <RequiredMark /></FieldLabel>
+            <Input id="s3-bucket" required placeholder={t('settings.webCore.s3.bucketPlaceholder')} disabled={disabled} value={draft.bucket} onChange={set('bucket')} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="s3-prefix">Prefix</FieldLabel>
-            <Input id="s3-prefix" placeholder="orbit" disabled={disabled} value={draft.prefix} onChange={set('prefix')} />
+            <FieldLabel htmlFor="s3-prefix">{t('settings.webCore.s3.prefix')}</FieldLabel>
+            <Input id="s3-prefix" placeholder={t('settings.webCore.s3.prefixPlaceholder')} disabled={disabled} value={draft.prefix} onChange={set('prefix')} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="s3-access-key">Access key ID <RequiredMark /></FieldLabel>
+            <FieldLabel htmlFor="s3-access-key">{t('settings.webCore.s3.accessKeyId')} <RequiredMark /></FieldLabel>
             <Input id="s3-access-key" required autoComplete="off" disabled={disabled} value={draft.access_key_id} onChange={set('access_key_id')} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="s3-secret-key">Secret access key {s3 ? null : <RequiredMark />}</FieldLabel>
-            <PasswordInput id="s3-secret-key" autoComplete="new-password" required={!s3} placeholder={s3 ? 'Saved. Leave empty to keep it.' : ''} disabled={disabled} value={draft.secret_access_key} onChange={set('secret_access_key')} />
+            <FieldLabel htmlFor="s3-secret-key">{t('settings.webCore.s3.secretAccessKey')} {s3 ? null : <RequiredMark />}</FieldLabel>
+            <PasswordInput id="s3-secret-key" autoComplete="new-password" required={!s3} placeholder={s3 ? t('settings.webCore.s3.secretPlaceholder') : ''} disabled={disabled} value={draft.secret_access_key} onChange={set('secret_access_key')} />
           </Field>
         </FieldGrid>
         {children}
@@ -84,13 +86,13 @@ export function S3BucketForm({ s3, title, description, endpointPlaceholder, savi
           <div className="flex items-center gap-1.5">
             <label className="flex items-center gap-2 text-[0.8125rem]">
               <Switch checked={draft.path_style} disabled={disabled} onCheckedChange={(checked: boolean) => setDraft((current) => ({ ...current, path_style: checked }))} />
-              Path-style URLs
+              {t('settings.webCore.s3.pathStyle')}
             </label>
-            <InfoTip text="For MinIO and some other S3-compatible services." />
+            <InfoTip text={t('settings.webCore.s3.pathStyleTip')} />
           </div>
           <div className="flex items-center gap-2">
-            {onRemove ? <Button type="button" variant="ghost" className="text-destructive" disabled={disabled || removing} onClick={onRemove}>Remove</Button> : null}
-            <Button type="submit" disabled={disabled || saving}>{saving ? 'Testing bucket…' : 'Save bucket'}</Button>
+            {onRemove ? <Button type="button" variant="ghost" className="text-destructive" disabled={disabled || removing} onClick={onRemove}>{t('settings.webCore.s3.remove')}</Button> : null}
+            <Button type="submit" disabled={disabled || saving}>{saving ? t('settings.webCore.s3.testing') : t('settings.webCore.s3.save')}</Button>
           </div>
         </div>
       </SettingsCard>

@@ -10,9 +10,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { githubMessage, useDeleteBranch, useMerge, useRefreshPull } from '@/features/pulls/api'
+import { useTranslation } from '@/lib/i18n'
 
-const LABEL: Record<MergeMethod, string> = { merge: 'Create a merge commit', squash: 'Squash and merge', rebase: 'Rebase and merge' }
-const BUTTON: Record<MergeMethod, string> = { merge: 'Merge', squash: 'Squash and merge', rebase: 'Rebase and merge' }
+const LABEL: Record<MergeMethod, string> = { merge: 'tasks.pulls.createMergeCommit', squash: 'tasks.pulls.squashAndMerge', rebase: 'tasks.pulls.rebaseAndMerge' }
+const BUTTON: Record<MergeMethod, string> = { merge: 'tasks.pulls.merge', squash: 'tasks.pulls.squashAndMerge', rebase: 'tasks.pulls.rebaseAndMerge' }
+const CONFIRM: Record<MergeMethod, string> = { merge: 'tasks.pulls.confirmCreateMergeCommit', squash: 'tasks.pulls.confirmSquashAndMerge', rebase: 'tasks.pulls.confirmRebaseAndMerge' }
 
 function stored(ref: PullRef): string | null {
   try { return localStorage.getItem(mergeMethodKey(ref)) } catch { return null }
@@ -20,6 +22,7 @@ function stored(ref: PullRef): string | null {
 
 /** Merge, as a split button: the main action is the method the member used last in this repository. */
 export function MergeButton({ workspaceId, pullRef, pull }: { workspaceId: string; pullRef: PullRef; pull: GithubPullDetail }) {
+  const { t } = useTranslation()
   const [method, setMethod] = useState<MergeMethod | null>(() => pickMergeMethod(pull.merge, stored(pullRef)))
   const [confirming, setConfirming] = useState(false)
   const [commit, setCommit] = useState(() => squashDefaults(pull))
@@ -39,10 +42,10 @@ export function MergeButton({ workspaceId, pullRef, pull }: { workspaceId: strin
     merge.mutate({ method: chosen, ...message, expected_head_sha: pull.head_sha }, {
       onSuccess: () => {
         setConfirming(false)
-        toast.success('Merged', {
-          action: { label: 'Delete branch', onClick: () => deleteBranch.mutate(undefined, {
-            onSuccess: () => toast(`Deleted ${pull.head_ref}`),
-            onError: (error) => toast.error(githubMessage(error, 'GitHub did not delete the branch.')),
+        toast.success(t('tasks.pulls.merged'), {
+          action: { label: t('tasks.pulls.deleteBranch'), onClick: () => deleteBranch.mutate(undefined, {
+            onSuccess: () => toast(t('tasks.pulls.deletedBranch', { branch: pull.head_ref })),
+            onError: (error) => toast.error(githubMessage(error, t('tasks.pulls.deleteBranchFailed'))),
           }) },
         })
       },
@@ -52,41 +55,41 @@ export function MergeButton({ workspaceId, pullRef, pull }: { workspaceId: strin
     if (!method) return
     // rebase merges at once; merge and squash let the member edit the commit first
     if (method === 'rebase') run(method)
-    else { setCommit(method === 'squash' ? squashDefaults(pull) : { title: `Merge pull request #${pull.number} from ${pull.head_ref}`, message: pull.title }); setConfirming(true) }
+    else { setCommit(method === 'squash' ? squashDefaults(pull) : { title: t('tasks.pulls.mergeCommitTitle', { number: pull.number, branch: pull.head_ref }), message: pull.title }); setConfirming(true) }
   }
   const others = pull.merge.methods.filter((item): item is MergeMethod => item !== method && (item === 'merge' || item === 'squash' || item === 'rebase'))
   return <div className="flex flex-col items-end gap-1">
     <div className="flex">
-      <Button size="sm" className={others.length > 0 ? 'rounded-r-none' : undefined} disabled={reason !== null || method === null || merge.isPending} onClick={start}>{method ? BUTTON[method] : 'Merge'}</Button>
+      <Button size="sm" className={others.length > 0 ? 'rounded-r-none' : undefined} disabled={reason !== null || method === null || merge.isPending} onClick={start}>{method ? t(BUTTON[method]) : t('tasks.pulls.merge')}</Button>
       {others.length > 0 ? <DropdownMenu>
-        <DropdownMenuTrigger render={<Button size="sm" className="rounded-l-none border-l border-primary-foreground/20 px-1.5" aria-label="More merge methods" disabled={reason !== null || merge.isPending} />}>
+        <DropdownMenuTrigger render={<Button size="sm" className="rounded-l-none border-l border-primary-foreground/20 px-1.5" aria-label={t('tasks.pulls.moreMergeMethods')} disabled={reason !== null || merge.isPending} />}>
           <ChevronDown className="size-3.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {others.map((item) => <DropdownMenuItem key={item} onClick={() => choose(item)}>{LABEL[item]}</DropdownMenuItem>)}
+          {others.map((item) => <DropdownMenuItem key={item} onClick={() => choose(item)}>{t(LABEL[item])}</DropdownMenuItem>)}
         </DropdownMenuContent>
       </DropdownMenu> : null}
     </div>
     {reason ? <p className="max-w-64 text-right text-xs text-muted-foreground">{reason}</p> : null}
-    {merge.isError && !confirming ? <p role="alert" className="max-w-64 text-right text-xs text-destructive">{headChanged ? 'New commits were pushed. Refresh before you merge.' : githubMessage(merge.error, 'GitHub did not merge. Try again.')}</p> : null}
-    {headChanged && !confirming ? <Button size="xs" variant="outline" onClick={refresh}>Refresh</Button> : null}
+    {merge.isError && !confirming ? <p role="alert" className="max-w-64 text-right text-xs text-destructive">{headChanged ? t('tasks.pulls.newCommitsRefreshBeforeMerge') : githubMessage(merge.error, t('tasks.pulls.mergeFailed'))}</p> : null}
+    {headChanged && !confirming ? <Button size="xs" variant="outline" onClick={refresh}>{t('tasks.pulls.refresh')}</Button> : null}
     <Dialog open={confirming} onOpenChange={setConfirming}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{method ? LABEL[method] : 'Merge'}</DialogTitle>
-          <DialogDescription>Merge {pull.head_ref} into {pull.base_ref}.</DialogDescription>
+          <DialogTitle>{method ? t(LABEL[method]) : t('tasks.pulls.merge')}</DialogTitle>
+          <DialogDescription>{t('tasks.pulls.mergeInto', { head: pull.head_ref, base: pull.base_ref })}</DialogDescription>
         </DialogHeader>
-        <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Commit title
+        <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">{t('tasks.pulls.commitTitle')}
           <Input value={commit.title} onChange={(event) => setCommit({ ...commit, title: event.target.value })} />
         </label>
-        <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Commit message
+        <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">{t('tasks.pulls.commitMessage')}
           <Textarea value={commit.message} onChange={(event) => setCommit({ ...commit, message: event.target.value })} className="min-h-28" />
         </label>
-        {merge.isError ? <p role="alert" className="text-xs text-destructive">{headChanged ? 'New commits were pushed. Refresh before you merge.' : githubMessage(merge.error, 'GitHub did not merge. Try again.')}</p> : null}
+        {merge.isError ? <p role="alert" className="text-xs text-destructive">{headChanged ? t('tasks.pulls.newCommitsRefreshBeforeMerge') : githubMessage(merge.error, t('tasks.pulls.mergeFailed'))}</p> : null}
         <DialogFooter>
-          {headChanged ? <Button variant="outline" className="mr-auto" onClick={refresh}>Refresh</Button> : null}
-          <Button variant="outline" onClick={() => setConfirming(false)}>Cancel</Button>
-          <Button aria-label={`Confirm ${method ? LABEL[method].toLowerCase() : 'merge'}`} disabled={!commit.title.trim() || merge.isPending} onClick={() => method && run(method)}>{method ? BUTTON[method] : 'Merge'}</Button>
+          {headChanged ? <Button variant="outline" className="mr-auto" onClick={refresh}>{t('tasks.pulls.refresh')}</Button> : null}
+          <Button variant="outline" onClick={() => setConfirming(false)}>{t('tasks.pulls.cancel')}</Button>
+          <Button aria-label={t(method ? CONFIRM[method] : 'tasks.pulls.confirmMerge')} disabled={!commit.title.trim() || merge.isPending} onClick={() => method && run(method)}>{method ? t(BUTTON[method]) : t('tasks.pulls.merge')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

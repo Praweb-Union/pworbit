@@ -13,9 +13,8 @@ import { useOrbit } from '../../../../orbit-context'
 import { useProjects } from '../../../../queries'
 import { errorMessage } from '../../../../session-context'
 import { alpha, useTheme } from '../../../../theme'
+import { useTranslation } from '../../../../i18n'
 import { Button, EmptyState, ErrorView, Icon, IconButton, LoadingView, PaneHeader, PullRefresh, SafeAreaView, Text } from '../../../../ui'
-
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 /**
  * The web's Task trash: trashed projects first, then the trashed tasks of live projects, with a search and Restore.
@@ -24,6 +23,7 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
  * `projects.manage` in it. Empty trash needs `pages.purge`.
  */
 export default function TaskTrashScreen() {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const { workspace } = useOrbit()
   const canEmpty = workspace.permissions.includes('pages.purge')
@@ -41,31 +41,42 @@ export default function TaskTrashScreen() {
 
   const requestPurge = (project: ProjectRecord) =>
     setConfirm({
-      title: `Delete “${project.name}” forever?`,
-      description: 'The project and all its tasks are deleted permanently. They can’t be restored.',
-      confirmLabel: 'Delete forever',
+      title: t('tasks.mobile.deleteForeverTitle', { name: project.name }),
+      description: t('tasks.mobile.deleteProjectForeverDesc'),
+      confirmLabel: t('tasks.mobile.deleteForever'),
       danger: true,
       onConfirm: () => writes.purgeProject.mutate(project.id),
     })
   const requestPurgeTask = (task: TaskRecord) => {
     const below = (task as { trashed_descendant_count?: number }).trashed_descendant_count ?? 0
     setConfirm({
-      title: `Delete “${task.title || 'Untitled task'}” forever?`,
-      description: below > 0 ? `The task and its ${plural(below, 'sub-issue')} are deleted permanently. They can’t be restored.` : 'The task is deleted permanently. It can’t be restored.',
-      confirmLabel: 'Delete forever',
+      title: t('tasks.mobile.deleteForeverTitle', { name: task.title || t('tasks.mobile.untitledTask') }),
+      description:
+        below > 0
+          ? below === 1
+            ? t('tasks.mobile.deleteTaskSubIssuesDescOne', { count: below })
+            : t('tasks.mobile.deleteTaskSubIssuesDescMany', { count: below })
+          : t('tasks.mobile.deleteTaskForeverDesc'),
+      confirmLabel: t('tasks.mobile.deleteForever'),
       danger: true,
       onConfirm: () => writes.purgeTask.mutate(task.id),
     })
   }
   const requestEmpty = () => {
+    const projectsCount = projects.data?.length ?? 0
+    const tasksCount = tasks.data?.length ?? 0
     const parts = [
-      projects.data?.length ? `${plural(projects.data.length, 'project')} with all their tasks` : null,
-      tasks.data?.length ? plural(tasks.data.length, 'task') : null,
+      projectsCount
+        ? projectsCount === 1
+          ? t('tasks.mobile.projectCountWithTasksOne', { count: projectsCount })
+          : t('tasks.mobile.projectCountWithTasksMany', { count: projectsCount })
+        : null,
+      tasksCount ? (tasksCount === 1 ? t('tasks.mobile.taskCountOne', { count: tasksCount }) : t('tasks.mobile.taskCountMany', { count: tasksCount })) : null,
     ].filter(Boolean)
     setConfirm({
-      title: 'Empty trash?',
-      description: `${parts.join(' and ')} will be deleted forever. They can’t be restored.`,
-      confirmLabel: 'Empty trash',
+      title: t('tasks.mobile.emptyTrashTitle'),
+      description: t('tasks.mobile.emptyTrashDesc', { parts: parts.join(t('tasks.mobile.joinAnd')) }),
+      confirmLabel: t('tasks.mobile.emptyTrash'),
       danger: true,
       onConfirm: () => writes.empty.mutate(),
     })
@@ -74,20 +85,20 @@ export default function TaskTrashScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back to tasks" color={alpha(colors.mutedForeground, 0.7)} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/tasks'))} />
+        <IconButton icon="back" label={t('tasks.mobile.backToTasks')} color={alpha(colors.mutedForeground, 0.7)} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/tasks'))} />
         <Text numberOfLines={1} className="font-noto-semibold text-[13px] flex-1 min-w-0">
-          Trash
+          {t('tasks.mobile.trash')}
         </Text>
         {canEmpty && count > 0 ? (
           // the web's ghost `sm` button with `text-destructive`
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Empty trash"
+            accessibilityLabel={t('tasks.mobile.emptyTrash')}
             disabled={busy}
             onPress={requestEmpty}
             className={`h-7 flex-row items-center rounded-md px-2.5 active:bg-muted dark:active:bg-muted/50 ${busy ? 'opacity-50' : ''}`}
           >
-            <Text className="font-noto-medium text-[12.8px] leading-[18px] text-destructive">Empty trash</Text>
+            <Text className="font-noto-medium text-[12.8px] leading-[18px] text-destructive">{t('tasks.mobile.emptyTrash')}</Text>
           </Pressable>
         ) : null}
       </PaneHeader>
@@ -98,8 +109,8 @@ export default function TaskTrashScreen() {
             <Icon name="search" size={14} color={colors.mutedForeground} />
           </View>
           <TextInput
-            accessibilityLabel="Search trash"
-            placeholder="Search trash"
+            accessibilityLabel={t('tasks.mobile.searchTrash')}
+            placeholder={t('tasks.mobile.searchTrash')}
             placeholderTextColor={colors.mutedForeground}
             selectionColor={colors.primary}
             value={search}
@@ -117,24 +128,24 @@ export default function TaskTrashScreen() {
           <LoadingView />
         )
       ) : count === 0 ? (
-        <EmptyState icon="trash" title="Trash is empty" description="Deleted projects and tasks appear here until restored." />
+        <EmptyState icon="trash" title={t('tasks.mobile.trashEmptyTitle')} description={t('tasks.mobile.trashEmptyDesc')} />
       ) : shown.projects.length + shown.tasks.length === 0 ? (
-        <EmptyState icon="search" title="No results" description="No deleted project or task matches your search." />
+        <EmptyState icon="search" title={t('tasks.mobile.noResults')} description={t('tasks.mobile.trashNoResultsDesc')} />
       ) : (
         <ScrollView contentContainerClassName="pb-6" refreshControl={<PullRefresh onRefresh={refetch} />}>
           {shown.projects.map((project) => (
             <View key={project.id} className="min-h-10 flex-row items-center gap-2.5 border-b border-border px-3 py-1.5">
-              <Pressable accessibilityRole="link" accessibilityLabel={`Open ${project.name}`} onPress={() => router.push(`/tasks/trash/project/${project.id}`)} className="flex-1 min-w-0 flex-row items-center gap-2.5 self-stretch">
+              <Pressable accessibilityRole="link" accessibilityLabel={t('tasks.mobile.openItem', { name: project.name })} onPress={() => router.push(`/tasks/trash/project/${project.id}`)} className="flex-1 min-w-0 flex-row items-center gap-2.5 self-stretch">
                 <Icon name="folder" size={15} color={project.color || alpha(colors.mutedForeground, 0.7)} />
                 <Text numberOfLines={1} className="flex-1 min-w-0 text-[13px]">
                   {project.name}
                 </Text>
               </Pressable>
               {canInProject(workspace, 'projects.manage', project.id) ? (
-                <Button label="Restore" icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => writes.restoreProject.mutate(project)} />
+                <Button label={t('tasks.mobile.restore')} icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => writes.restoreProject.mutate(project)} />
               ) : null}
               {canPurgeTask(workspace, project.id) ? (
-                <IconButton icon="trash" iconSize={14} label={`Delete ${project.name} forever`} color={colors.destructive} disabled={busy} onPress={() => requestPurge(project)} />
+                <IconButton icon="trash" iconSize={14} label={t('tasks.mobile.deleteNameForever', { name: project.name })} color={colors.destructive} disabled={busy} onPress={() => requestPurge(project)} />
               ) : null}
             </View>
           ))}
@@ -143,17 +154,17 @@ export default function TaskTrashScreen() {
             const id = trashIdentifier(task, keyOf)
             return (
               <View key={task.id} className="min-h-10 flex-row items-center gap-2.5 border-b border-border px-3 py-1.5">
-                <Pressable accessibilityRole="link" accessibilityLabel={`Open ${task.title || 'Untitled task'}`} onPress={() => router.push(`/tasks/trash/task/${task.id}`)} className="flex-1 min-w-0 flex-row items-center gap-2.5 self-stretch">
+                <Pressable accessibilityRole="link" accessibilityLabel={t('tasks.mobile.openItem', { name: task.title || t('tasks.mobile.untitledTask') })} onPress={() => router.push(`/tasks/trash/task/${task.id}`)} className="flex-1 min-w-0 flex-row items-center gap-2.5 self-stretch">
                   <Icon name="tasks" size={15} color={alpha(colors.mutedForeground, 0.7)} />
                   {id ? <Text className="shrink-0 text-[12px] text-muted-foreground">{id}</Text> : null}
                   <Text numberOfLines={1} className="flex-1 min-w-0 text-[13px]">
-                    {task.title || 'Untitled task'}
+                    {task.title || t('tasks.mobile.untitledTask')}
                   </Text>
                 </Pressable>
-                {below > 0 ? <Text className="shrink-0 text-[12px] text-muted-foreground/70">+{plural(below, 'sub-issue')}</Text> : null}
-                <Button label="Restore" icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => writes.restoreTask.mutate(task)} />
+                {below > 0 ? <Text className="shrink-0 text-[12px] text-muted-foreground/70">{below === 1 ? t('tasks.mobile.plusSubIssuesOne', { count: below }) : t('tasks.mobile.plusSubIssuesMany', { count: below })}</Text> : null}
+                <Button label={t('tasks.mobile.restore')} icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => writes.restoreTask.mutate(task)} />
                 {canPurgeTask(workspace, task.project_id) ? (
-                  <IconButton icon="trash" iconSize={14} label={`Delete ${task.title || 'Untitled task'} forever`} color={colors.destructive} disabled={busy} onPress={() => requestPurgeTask(task)} />
+                  <IconButton icon="trash" iconSize={14} label={t('tasks.mobile.deleteNameForever', { name: task.title || t('tasks.mobile.untitledTask') })} color={colors.destructive} disabled={busy} onPress={() => requestPurgeTask(task)} />
                 ) : null}
               </View>
             )

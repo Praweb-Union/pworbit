@@ -19,6 +19,7 @@ import { useOrbit } from '../../orbit-context'
 import { useMembers, usePages } from '../../queries'
 import { useTheme } from '../../theme'
 import PageEditor, { type PageCardInfo, type PageEditorProps, type PageEditorRef } from './PageEditor.dom'
+import { useTranslation } from '../../i18n'
 
 const defaultHref = (pageId: string): Href => `/docs/${pageId}`
 
@@ -39,6 +40,7 @@ type EditorViewProps = Pick<PageEditorProps, 'pageId' | 'epoch' | 'generation' |
  * selection change (the toolbar), and the callbacks are read through a ref.
  */
 export const EditorView = memo(function EditorView({ ref, pageId, epoch, generation, editable, content, pageHref = defaultHref, extraPages, ...callbacks }: EditorViewProps) {
+  const { i18n } = useTranslation()
   const { client, workspaceId, session, user } = useOrbit()
   const { scheme, colors } = useTheme()
   const pages = usePages()
@@ -122,6 +124,7 @@ export const EditorView = memo(function EditorView({ ref, pageId, epoch, generat
       pages={cards}
       databases={databases}
       members={names}
+      language={i18n.language}
       {...actions}
     />
   )

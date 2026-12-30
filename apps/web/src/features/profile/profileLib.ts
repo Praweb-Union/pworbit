@@ -1,4 +1,5 @@
 import type { AuthUserResponse, UpdateMeBody } from '@orbit/api/generated/types.gen'
+import { i18n } from '@/lib/i18n'
 
 export const PROFILE_LIMITS = { title: 80, pronouns: 40, phone: 32, bio: 500, note: 1000 } as const
 
@@ -6,7 +7,8 @@ export const PROFILE_LIMITS = { title: 80, pronouns: 40, phone: 32, bio: 500, no
 export function localTimeLabel(timezone: string | null | undefined, now: Date | number = Date.now(), locale?: string): string | null {
   if (!timezone) return null
   try {
-    return `${new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: timezone }).format(now)} local time`
+    const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: timezone }).format(now)
+    return i18n.t('profile.web.profileLib.localTime', { time })
   } catch {
     return null
   }

@@ -13,6 +13,7 @@ import { cn } from 'cn'
 import { useCan } from '@/features/workspaces/permissions'
 import { FOLDERS, mailViewPath, railFolders, type MailView } from '@/features/mail/mailLib'
 import { Shortcut } from '@/shortcuts/Shortcut'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 interface FolderRailProps {
   view: MailView
@@ -40,6 +41,7 @@ function RailRow({
   onClick: () => void
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     // the app sidebar's row: a 3D icon tile, or a plain row with the Flat style (Account settings → Appearance)
     <button
@@ -48,7 +50,7 @@ function RailRow({
       className={sidebarNavItemClass}
       data-active={active}
       aria-current={active ? 'page' : undefined}
-      aria-label={unread > 0 ? `${label}, ${unread} unread` : label}
+      aria-label={unread > 0 ? t('mail.web.rail.unreadAria', { label, unread }) : label}
       onClick={onClick}
     >
       <SidebarNavTile icon={Icon}>{children}</SidebarNavTile>
@@ -72,15 +74,19 @@ function RailSection({ children }: { children: string }) {
  */
 const mailboxSettings = (mailboxId: string, canManage: boolean) =>
   canManage
-    ? { to: `/settings/mail/mailboxes?mailbox=${encodeURIComponent(mailboxId)}`, label: 'Mailbox settings' }
-    : { to: '/settings/mail/me', label: 'Mail preferences' }
+    ? {
+        to: `/settings/mail/mailboxes?mailbox=${encodeURIComponent(mailboxId)}`,
+        label: i18n.t('mail.web.rail.mailboxSettings', { defaultValue: 'Mailbox settings' }),
+      }
+    : { to: '/settings/mail/me', label: i18n.t('mail.web.rail.mailPreferences', { defaultValue: 'Mail preferences' }) }
 
 /** The rail's main action: a new message. Its key shows on it, so the shortcut is learnt by using the button. */
 function ComposeButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
   return (
     <Button type="button" className="mb-2 w-full justify-start gap-2.5 text-[0.8125rem]" onClick={onClick}>
       <Edit2 />
-      <span className="flex-1 text-left">Compose</span>
+      <span className="flex-1 text-left">{t('mail.web.rail.compose')}</span>
       <Shortcut id="mail.compose" className="opacity-70 *:[kbd]:border-primary-foreground/25 *:[kbd]:bg-primary-foreground/15 *:[kbd]:text-primary-foreground" />
     </Button>
   )
@@ -91,6 +97,7 @@ function ComposeButton({ onClick }: { onClick: () => void }) {
  * the folders and the labels. With a mailbox open, the folders are that mailbox's.
  */
 export function FolderRail({ view, mailboxes, labels, counts, showOutbox, onCompose }: FolderRailProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const unread = (mailboxId: string | undefined, folder: 'inbox' | 'spam') =>
     (counts?.mailboxes ?? []).filter((mailbox) => !mailboxId || mailbox.mailbox_id === mailboxId).reduce((sum, mailbox) => sum + mailbox[folder], 0)
@@ -102,22 +109,22 @@ export function FolderRail({ view, mailboxes, labels, counts, showOutbox, onComp
 
   return (
     <InAppSidebar>
-    <nav aria-label="Mail folders" className={inAppSidebar ? 'flex min-h-0 flex-1 flex-col' : 'flex h-full w-[200px] shrink-0 flex-col bg-background max-[899px]:hidden'}>
+    <nav aria-label={t('mail.web.rail.foldersAria')} className={inAppSidebar ? 'flex min-h-0 flex-1 flex-col' : 'flex h-full w-[200px] shrink-0 flex-col bg-background max-[899px]:hidden'}>
       {inAppSidebar ? null : (
         <PaneHeader>
-          <PaneTitle>Mail</PaneTitle>
+          <PaneTitle>{t('mail.web.title')}</PaneTitle>
         </PaneHeader>
       )}
       <div className={cn('flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto', inAppSidebar ? 'px-3' : 'p-2')}>
         {onCompose ? <ComposeButton onClick={onCompose} /> : null}
         <RailRow
           icon={FOLDERS[0].icon}
-          label="Inbox"
+          label={t('mail.web.folders.inbox')}
           unread={unread(undefined, 'inbox')}
           active={view.kind === 'folder' && view.folder === 'inbox' && !view.mailboxId}
           onClick={() => go({ kind: 'folder', folder: 'inbox' })}
         />
-        <RailRow icon={Star} label="Starred" active={view.kind === 'starred'} onClick={() => go({ kind: 'starred' })} />
+        <RailRow icon={Star} label={t('mail.web.folders.starred')} active={view.kind === 'starred'} onClick={() => go({ kind: 'starred' })} />
         {railFolders(showOutbox).map(({ folder, label, icon }) => (
           <RailRow
             key={folder}
@@ -128,7 +135,7 @@ export function FolderRail({ view, mailboxes, labels, counts, showOutbox, onComp
             onClick={() => go({ kind: 'folder', folder, mailboxId: scope })}
           />
         ))}
-        {mailboxes.length > 1 ? <RailSection>Mailboxes</RailSection> : null}
+        {mailboxes.length > 1 ? <RailSection>{t('mail.web.rail.mailboxes')}</RailSection> : null}
         {mailboxes.length > 1
           ? mailboxes.map((mailbox) => {
               const settings = mailboxSettings(mailbox.id, canManage)
@@ -146,7 +153,7 @@ export function FolderRail({ view, mailboxes, labels, counts, showOutbox, onComp
                     variant="ghost"
                     size="icon-sm"
                     className="absolute inset-y-0 right-0.5 my-auto bg-sidebar-accent text-sidebar-nav opacity-0 group-hover/mailbox:opacity-100 hover:text-sidebar-nav-active focus-visible:opacity-100"
-                    aria-label={`${mailbox.name}: ${settings.label}`}
+                    aria-label={t('mail.web.rail.mailboxSettingsAria', { name: mailbox.name, label: settings.label })}
                     title={settings.label}
                     render={<Link to={settings.to} />}
                   >
@@ -156,7 +163,7 @@ export function FolderRail({ view, mailboxes, labels, counts, showOutbox, onComp
               )
             })
           : null}
-        {labels.length > 0 ? <RailSection>Labels</RailSection> : null}
+        {labels.length > 0 ? <RailSection>{t('mail.web.rail.labels')}</RailSection> : null}
         {labels.map((label) => (
           <RailRow
             key={label.id}

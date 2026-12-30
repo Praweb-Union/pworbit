@@ -7,32 +7,32 @@ import { sessionHeaders } from '../../../data/accounts'
 import { SettingsCard, SettingsRow, SettingsShell, WORKSPACE_NAV } from '../../../components/settings/Shell'
 import { exportDownloadPath, formatSize, isActiveExport } from '../../../data/workspace-settings-api'
 import { useStartWorkspaceExport, useWorkspaceExports } from '../../../hooks/workspace-settings'
+import { useTranslation } from '../../../i18n'
 import { useOrbit } from '../../../orbit-context'
 import { errorMessage } from '../../../session-context'
 import { useTheme } from '../../../theme'
 import { Button, Spinner, Text } from '../../../ui'
 
-const TITLE = 'Export workspace'
-
 /** A ZIP of the whole workspace (tasks, pages, chat and files) to download and keep. */
 export default function ExportScreen() {
+  const { t } = useTranslation()
   const { workspace } = useOrbit()
   const full = workspace.permissions.includes('workspace.export')
   const personal = workspace.permissions.includes('workspace.export_personal')
   const canExport = full || personal
   const [privateOnly, setPrivateOnly] = useState(false)
   const mode = personal && (!full || privateOnly) ? 'personal' : 'full'
-  const title = mode === 'personal' ? 'Personal export' : TITLE
+  const title = mode === 'personal' ? t('settings.mobileData.export.personalTitle') : t('settings.mobileData.export.workspaceTitle')
   const description = mode === 'personal'
-    ? 'Download your private pages, private channels and direct messages. Import the ZIP on the new server in Settings → Import → Orbit. The download expires after 7 days.'
-    : 'Download projects, tasks, pages, chats and files you can access. Other members can move their private data with a personal export. Import the ZIP in Settings → Import → Orbit within 7 days.'
+    ? t('settings.mobileData.export.personalDescription')
+    : t('settings.mobileData.export.workspaceDescription')
   const exports = useWorkspaceExports(canExport, mode)
   const start = useStartWorkspaceExport(mode)
   const active = exports.data?.some(isActiveExport) ?? false
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={canExport ? () => exports.refetch() : undefined}>
+    <SettingsShell title={t('settings.mobileData.settingsTitle')} nav={WORKSPACE_NAV} onRefresh={canExport ? () => exports.refetch() : undefined}>
       {full && personal ? (
-        <Button variant="outline" label={privateOnly ? 'Switch to workspace export' : 'Switch to personal export'} onPress={() => setPrivateOnly(!privateOnly)} />
+        <Button variant="outline" label={privateOnly ? t('settings.mobileData.export.switchToWorkspace') : t('settings.mobileData.export.switchToPersonal')} onPress={() => setPrivateOnly(!privateOnly)} />
       ) : null}
       {canExport ? (
         <SettingsCard
@@ -40,29 +40,29 @@ export default function ExportScreen() {
           description={description}
           actions={
             <Button
-              label={active ? 'Export in progress' : mode === 'personal' ? 'Start personal export' : 'Start export'}
+              label={active ? t('settings.mobileData.export.inProgress') : mode === 'personal' ? t('settings.mobileData.export.startPersonal') : t('settings.mobileData.export.start')}
               disabled={active || start.isPending || !exports.isSuccess}
-              onPress={() => start.mutate(undefined, { onError: (error) => Alert.alert('The export could not be started.', errorMessage(error)) })}
+              onPress={() => start.mutate(undefined, { onError: (error) => Alert.alert(t('settings.mobileData.export.startError'), errorMessage(error)) })}
             />
           }
           flush
         >
           {exports.isError ? (
             <SettingsRow first>
-              <Text className="flex-1 text-[13px]">Exports could not be loaded.</Text>
-              <Button label="Retry" variant="ghost" onPress={() => void exports.refetch()} />
+              <Text className="flex-1 text-[13px]">{t('settings.mobileData.export.loadError')}</Text>
+              <Button label={t('common.retry')} variant="ghost" onPress={() => void exports.refetch()} />
             </SettingsRow>
           ) : null}
           {exports.data?.length === 0 ? (
             <View className="px-4 py-3">
-              <Text className="text-[13px] leading-[19.5px] text-muted-foreground">No exports yet.</Text>
+              <Text className="text-[13px] leading-[19.5px] text-muted-foreground">{t('settings.mobileData.export.empty')}</Text>
             </View>
           ) : null}
           {exports.data?.map((item, index) => <ExportRow key={item.id} item={item} first={index === 0} />)}
         </SettingsCard>
       ) : (
         <SettingsCard title={title}>
-          <Text className="text-[14px] leading-[20px] text-muted-foreground">You do not have permission to export data.</Text>
+          <Text className="text-[14px] leading-[20px] text-muted-foreground">{t('settings.mobileData.export.noPermission')}</Text>
         </SettingsCard>
       )}
     </SettingsShell>
@@ -70,6 +70,7 @@ export default function ExportScreen() {
 }
 
 function ExportRow({ item, first }: { item: WorkspaceExport; first: boolean }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const created = new Date(item.created_at).toLocaleString()
   const expires = new Date(item.expires_at).toLocaleString()
@@ -80,18 +81,18 @@ function ExportRow({ item, first }: { item: WorkspaceExport; first: boolean }) {
         <Text className="font-noto-medium text-[13px] text-foreground">{created}</Text>
         {item.status === 'ready' ? (
           <Text className="text-[12px] text-muted-foreground/70">
-            {formatSize(item.size_bytes ?? 0)} · Deleted on {expires}
+            {`${formatSize(item.size_bytes ?? 0)} · ${t('settings.mobileData.export.deletedOn', { date: expires })}`}
           </Text>
         ) : item.status === 'failed' ? (
-          <Text className="text-[12px] text-destructive">The export failed. Start a new one.</Text>
+          <Text className="text-[12px] text-destructive">{t('settings.mobileData.export.failed')}</Text>
         ) : (
           <View className="flex-row items-center gap-1.5">
             <View className="size-3.5 scale-70 items-center justify-center"><Spinner color={colors.mutedForeground} /></View>
-            <Text className="text-[12px] text-muted-foreground">{item.status === 'queued' ? 'Waiting to start…' : 'Preparing the archive…'}</Text>
+            <Text className="text-[12px] text-muted-foreground">{item.status === 'queued' ? t('settings.mobileData.export.queued') : t('settings.mobileData.export.preparing')}</Text>
           </View>
         )}
       </View>
-      {item.status === 'ready' ? <Button label="Download" icon="download" variant="outline" size="sm" loading={download.busy} onPress={() => void download.run()} /> : null}
+      {item.status === 'ready' ? <Button label={t('settings.mobileData.export.download')} icon="download" variant="outline" size="sm" loading={download.busy} onPress={() => void download.run()} /> : null}
     </SettingsRow>
   )
 }
@@ -101,6 +102,7 @@ function ExportRow({ item, first }: { item: WorkspaceExport; first: boolean }) {
  * (or the share sheet), where it can be saved or shared, as a chat file opens; the Expo web build hands the browser the file, as the web's download link does.
  */
 function useDownload(item: WorkspaceExport) {
+  const { t } = useTranslation()
   const { session, workspaceId } = useOrbit()
   const [busy, setBusy] = useState(false)
   const url = `${session.server}${exportDownloadPath(workspaceId, item.id)}${item.mode === 'personal' ? '?mode=personal' : ''}`
@@ -110,7 +112,7 @@ function useDownload(item: WorkspaceExport) {
     try {
       if (Platform.OS === 'web') {
         const response = await fetch(url, { headers: sessionHeaders(session) })
-        if (!response.ok) throw new Error(`Download failed (${response.status})`)
+        if (!response.ok) throw new Error(t('settings.mobileData.export.downloadFailed', { status: response.status }))
         const link = document.createElement('a')
         link.href = URL.createObjectURL(await response.blob())
         link.download = name
@@ -122,7 +124,7 @@ function useDownload(item: WorkspaceExport) {
       if (await file.canPreview()) await file.preview()
       else await Share.share({ url: file.uri, title: name })
     } catch (error) {
-      Alert.alert('Could not download the export', errorMessage(error))
+      Alert.alert(t('settings.mobileData.export.downloadError'), errorMessage(error))
     } finally {
       setBusy(false)
     }

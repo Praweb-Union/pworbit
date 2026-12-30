@@ -83,6 +83,7 @@ import { useCreateTaskDefaults, useOpenNewTask } from '@/features/tasks/newTask'
 import { rebaseViewSessionEdit, useViewState, type ViewSource } from '@/features/views/useViewState'
 import { validateFilterOnServer } from '@/features/views/validateFilter'
 import { countConditions, DEFAULT_DISPLAY, emptyFilter, isTaskPreset, normalizeViewState, pageDisplay, pageKeyFor, shownFilter, type TaskPreset } from '@/features/views/viewState'
+import { useTranslation } from '@/lib/i18n'
 
 const EMPTY_PROJECTS: NonNullable<ReturnType<typeof useProjects>['data']> = []
 const EMPTY_LABELS: NonNullable<ReturnType<typeof useLabels>['data']> = []
@@ -95,12 +96,12 @@ const lastOpenTask = new Map<string, string>()
  * previous history entry is another task (closing then returns to it). */
 type TaskOrigin = { originProject: string | null; fromTask?: boolean }
 
-const PRESET_TITLE: Record<TaskPreset, string> = {
-  mine: 'My tasks',
-  overdue: 'Overdue',
-  due_soon: 'Due soon',
-  current_week: 'This week',
-  my_week: 'My week',
+const PRESET_TITLE_KEY: Record<TaskPreset, string> = {
+  mine: 'tasks.task.presetMine',
+  overdue: 'tasks.task.presetOverdue',
+  due_soon: 'tasks.task.presetDueSoon',
+  current_week: 'tasks.task.presetThisWeek',
+  my_week: 'tasks.task.presetMyWeek',
 }
 
 export function TasksPage() {
@@ -117,6 +118,7 @@ export function TasksPage() {
 
 function WorkspaceTasksPage() {
   const { workspace, workspaces } = useWorkspace()
+  const { t } = useTranslation()
   const { taskId: taskParam, viewId } = useParams()
   const taskRoute = useTaskRouteId(workspace.id, taskParam)
   /** The open task's id, once the route segment is resolved. */
@@ -385,7 +387,7 @@ function WorkspaceTasksPage() {
 
   useCreateTaskDefaults({ defaults: newTaskDefaults, onOpenTask: (task) => openTask(task.id) })
   const openNewTask = useOpenNewTask()
-  const newTaskTitle = useShortcutTitle('task.create', 'New task')
+  const newTaskTitle = useShortcutTitle('task.create', t('tasks.task.newTask'))
 
   const activeProject = projects.find((project) => project.id === projectFilter)
   // the user's own conditions (a preset page's chip is not one): only then can they be cleared or saved as a view.
@@ -395,37 +397,37 @@ function WorkspaceTasksPage() {
   const clearFilters = () => {
     const previous = viewState.state.filter
     viewState.setFilter(emptyFilter())
-    toast('Filters cleared', { duration: UNDO_TOAST_DURATION, action: { label: 'Undo', onClick: () => viewState.setFilter(previous) } })
+    toast(t('tasks.task.filtersCleared'), { duration: UNDO_TOAST_DURATION, action: { label: t('tasks.task.undo'), onClick: () => viewState.setFilter(previous) } })
   }
-  const viewTitle = preset ? PRESET_TITLE[preset] : 'All tasks'
+  const viewTitle = preset ? t(PRESET_TITLE_KEY[preset]) : t('tasks.task.allTasks')
 
   if (viewUnavailable) {
     // a 404 is a deleted view or someone else's personal view; any other error keeps the generic boundary
     if (savedView.error instanceof ApiProblem && savedView.error.status === 404) return <ViewNotFound />
-    return <TaskBoundary title="View unavailable" description="The server could not load this view." />
+    return <TaskBoundary title={t('tasks.task.viewUnavailable')} description={t('tasks.task.viewUnavailableDescription')} />
   }
   if (loadFailed(preference)) {
-    return <TaskBoundary title="Tasks unavailable" description="The server could not load the settings for this page." />
+    return <TaskBoundary title={t('tasks.task.tasksUnavailable')} description={t('tasks.task.settingsLoadFailed')} />
   }
   // On a list, the task query loads and fails inside the list area, so the filter stays reachable to fix it.
   if (taskElsewhere) return <div className="flex-1 bg-background" />
   if (taskRoute.error) {
-    return <TaskBoundary title="Task unavailable" description={taskUnavailableDescription(taskRoute.error)} />
+    return <TaskBoundary title={t('tasks.task.taskUnavailable')} description={taskUnavailableDescription(taskRoute.error)} />
   }
   // a task opens straight from a blank canvas: a loading message in between reads as a flicker
   if (detailOpen && (!taskId || pending || tasksQuery.isLoading || detailLoading)) return <div className="flex-1 bg-background" />
   if (pending) {
-    return <TaskBoundary title="Loading tasks" description="Loading persisted workspace tasks." />
+    return <TaskBoundary title={t('tasks.task.loadingTasks')} description={t('tasks.task.loadingTasksDescription')} />
   }
   // With the task from before, a refetch that could not reach the server keeps it on screen; a 4xx (deleted, no access) does not.
   if (loadFailed(detailQuery)) {
-    return <TaskBoundary title="Task unavailable" description={taskUnavailableDescription(detailQuery.error)} />
+    return <TaskBoundary title={t('tasks.task.taskUnavailable')} description={taskUnavailableDescription(detailQuery.error)} />
   }
   if (taskId && (loadFailed(commentsQuery) || loadFailed(activityQuery) || loadFailed(attachmentsQuery) || commentAttachments.isError)) {
-    return <TaskBoundary title="Task unavailable" description="The server could not load this task." />
+    return <TaskBoundary title={t('tasks.task.taskUnavailable')} description={t('tasks.task.taskLoadFailed')} />
   }
   if (loadFailed(projectsQuery) || statusesQuery.isError || loadFailed(membersQuery) || loadFailed(labelsQuery) || (detailOpen && tasksQuery.error)) {
-    return <TaskBoundary title="Tasks unavailable" description="The server could not load this workspace." />
+    return <TaskBoundary title={t('tasks.task.tasksUnavailable')} description={t('tasks.task.workspaceLoadFailed')} />
   }
 
   return (
@@ -449,27 +451,27 @@ function WorkspaceTasksPage() {
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
-                      <Button type="button" variant="ghost" className="min-w-0 gap-[7px] px-[7px] font-normal text-muted-foreground max-[899px]:max-w-[30vw]" aria-label="Select project">
+                      <Button type="button" variant="ghost" className="min-w-0 gap-[7px] px-[7px] font-normal text-muted-foreground max-[899px]:max-w-[30vw]" aria-label={t('tasks.task.selectProject')}>
                         {activeProject ? <ProjectMark project={activeProject} /> : null}
-                        <span className="truncate">{activeProject?.name ?? 'All projects'}</span>{activeProject ? <ProjectLock project={activeProject} /> : null}<ChevronDown className="size-3.5 shrink-0" />
+                        <span className="truncate">{activeProject?.name ?? t('tasks.task.allProjects')}</span>{activeProject ? <ProjectLock project={activeProject} /> : null}<ChevronDown className="size-3.5 shrink-0" />
                       </Button>
                     }
                   />
                   <DropdownMenuContent className="w-auto min-w-[190px]">
-                    <DropdownMenuItem className="data-active:bg-accent data-active:font-medium" data-active={projectFilter === null || undefined} onClick={() => setProjectFilter(null)}><SquareCheck />All projects</DropdownMenuItem>
+                    <DropdownMenuItem className="data-active:bg-accent data-active:font-medium" data-active={projectFilter === null || undefined} onClick={() => setProjectFilter(null)}><SquareCheck />{t('tasks.task.allProjects')}</DropdownMenuItem>
                     {projects.map((project) => <div key={project.id} className="relative flex items-center">
                       <DropdownMenuItem className="min-w-0 flex-1 pr-8 data-active:bg-accent data-active:font-medium" data-active={project.id === projectFilter || undefined} onClick={() => setProjectFilter(project.id)}>
                         <ProjectMark project={project} />
                         <span className="min-w-0 flex-1 truncate">{project.name}</span>
                         <ProjectLock project={project} />
                       </DropdownMenuItem>
-                      <Tip label="Project settings" side="right"><DropdownMenuItem className="absolute right-1 size-6 justify-center p-0 text-muted-foreground" aria-label={`${project.name} settings`} onClick={() => navigate(`/tasks/projects/${project.id}/settings`)}><Settings className="size-3.5" /></DropdownMenuItem></Tip>
+                      <Tip label={t('tasks.task.projectSettings')} side="right"><DropdownMenuItem className="absolute right-1 size-6 justify-center p-0 text-muted-foreground" aria-label={t('tasks.task.projectSettingsAria', { name: project.name })} onClick={() => navigate(`/tasks/projects/${project.id}/settings`)}><Settings className="size-3.5" /></DropdownMenuItem></Tip>
                     </div>)}
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setShowNewProject(true)}><Plus />New project</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate('/tasks-import')}><Import />Import from Asana</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate('/tasks-import/linear')}><Import />Import from Linear</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate('/tasks-import/trello')}><Import />Import from Trello</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShowNewProject(true)}><Plus />{t('tasks.task.newProject')}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/tasks-import')}><Import />{t('tasks.task.importFromAsana')}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/tasks-import/linear')}><Import />{t('tasks.task.importFromLinear')}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/tasks-import/trello')}><Import />{t('tasks.task.importFromTrello')}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <PaneTitle className="max-[899px]:min-w-0 max-[899px]:flex-1 max-[899px]:basis-0">{viewTitle}</PaneTitle>
@@ -487,7 +489,7 @@ function WorkspaceTasksPage() {
               projectPage={Boolean(projectFilter)}
               fields={displayTaskFields}
             />
-            <Tip label={newTaskTitle} side="bottom"><Button aria-label="New task" className="max-[899px]:w-8 max-[899px]:px-0" onClick={() => openNewTask()}><Plus className="size-4" /><span className="max-[899px]:hidden">New task</span></Button></Tip>
+            <Tip label={newTaskTitle} side="bottom"><Button aria-label={t('tasks.task.newTask')} className="max-[899px]:w-8 max-[899px]:px-0" onClick={() => openNewTask()}><Plus className="size-4" /><span className="max-[899px]:hidden">{t('tasks.task.newTask')}</span></Button></Tip>
           </PaneHeader>
           {viewState.stateError ? <ViewStateBanner /> : null}
           <FilterBar
@@ -505,11 +507,11 @@ function WorkspaceTasksPage() {
             ) : filtered ? (
               <>
                 <Button type="button" variant="ghost" size="sm" className="animate-view-bar-enter text-muted-foreground" onClick={clearFilters}>
-                  Clear all
+                  {t('tasks.task.clearAll')}
                 </Button>
                 <Button type="button" variant="outline" size="sm" className="animate-view-bar-enter" onClick={() => openSaveDialog('create')}>
                   <Bookmark className="size-3.5" />
-                  Save view
+                  {t('tasks.task.saveView')}
                 </Button>
               </>
             ) : undefined}
@@ -545,8 +547,8 @@ function WorkspaceTasksPage() {
             {tasksQuery.error || tasksQuery.isLoading ? (
               <div className="flex h-full flex-col p-2 *:flex-1">
                 {tasksQuery.error
-                  ? <EmptyState icon={SquareCheck} title="Tasks unavailable" description="The server could not load tasks for this view. Change the filter or try again." action={<Button type="button" variant="outline" onClick={tasksQuery.retry}>Retry</Button>} />
-                  : <EmptyState icon={SquareCheck} title="Loading tasks" description="Loading persisted workspace tasks." />}
+                  ? <EmptyState icon={SquareCheck} title={t('tasks.task.tasksUnavailable')} description={t('tasks.task.tasksLoadFailed')} action={<Button type="button" variant="outline" onClick={tasksQuery.retry}>{t('tasks.task.retry')}</Button>} />
+                  : <EmptyState icon={SquareCheck} title={t('tasks.task.loadingTasks')} description={t('tasks.task.loadingTasksDescription')} />}
               </div>
             ) : (
                 <TaskContextMenu tasks={visibleTasks} users={users} labels={labels} statuses={statusesQuery.data} groupContext={groupContext} currentUserId={currentUser.data?.id ?? ''}>

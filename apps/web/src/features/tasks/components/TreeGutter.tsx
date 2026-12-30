@@ -2,6 +2,7 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { DisclosureChevron } from '@/features/views/components/GroupIcon'
 import { MAX_TREE_INDENT, TREE_INDENT_PX } from '@/features/views/taskTree'
+import { useTranslation } from '@/lib/i18n'
 
 const CHEVRON_SLOT_PX = 16
 
@@ -25,6 +26,7 @@ export interface TreeGutterProps {
  * Stretch it to the row height (`self-stretch`, cancel the row's vertical padding) so guides join between rows.
  */
 export function TreeGutter({ depth, hasChildren, expanded, onToggle, identifier, inset = 0, className }: TreeGutterProps) {
+  const { t } = useTranslation()
   const indent = Math.min(depth, MAX_TREE_INDENT)
   const pad = inset + indent * TREE_INDENT_PX
   // border-box width: the padding plus the 16px chevron slot, so a leaf needs no spacer element
@@ -39,7 +41,9 @@ export function TreeGutter({ depth, hasChildren, expanded, onToggle, identifier,
           variant="ghost"
           size="icon-xs"
           aria-expanded={expanded}
-          aria-label={`${expanded ? 'Collapse' : 'Expand'} sub-issues of ${identifier}`}
+          aria-label={expanded
+            ? t('tasks.task.collapseSubIssuesOf', { id: identifier })
+            : t('tasks.task.expandSubIssuesOf', { id: identifier })}
           // the ::after overlay grows the 16px chevron to a 24px hit area; no open fill, every expanded row has one
           className="relative size-4 rounded-sm text-muted-foreground after:absolute after:-inset-1 aria-expanded:bg-transparent"
           onClick={(event) => {

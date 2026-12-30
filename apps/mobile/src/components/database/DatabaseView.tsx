@@ -20,8 +20,9 @@ import { router } from 'expo-router'
 import { type ReactElement, useEffect, useState } from 'react'
 import { FlatList, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 
-import { advancedFilterLabel, listProperties, moveTargets, pickView, PROPERTY_ICONS, sortedViews, summaryLines, VIEW_ICONS, viewStorageKey } from '../../data/database'
+import { listProperties, moveTargets, pickView, PROPERTY_ICONS, sortedViews, summaryLines, VIEW_ICONS, viewStorageKey } from '../../data/database'
 import { fetchAllRows, viewRequest, withPageRelations, type ViewRequest } from '../../data/database-rows'
+import { i18n, useTranslation } from '../../i18n'
 import { keys } from '../../data/keys'
 import {
   loadNext,
@@ -88,6 +89,7 @@ export function DatabaseView({ databaseId, linkId = '', hostId = '', initialView
 }) {
   const { client, workspaceId } = useOrbit()
   const queryClient = useQueryClient()
+  const { t } = useTranslation()
   const query = useDatabase(databaseId, linkId)
   // Relation values, filters and the CSV export show the related pages' titles.
   const ctx = withRelatedPages(useViewContext(), query.data)
@@ -244,8 +246,8 @@ export function DatabaseView({ databaseId, linkId = '', hostId = '', initialView
             />
           ) : (
             <View className="items-center gap-1 py-10 px-6">
-              <Text className="text-[14px] text-muted-foreground">Choose a property to group by</Text>
-              <Text className="text-[12px] text-muted-foreground text-center">A board groups its cards by a Status, Select, Multi-select or Person property.</Text>
+              <Text className="text-[14px] text-muted-foreground">{t('tasks.mobileDb.chooseGroupProperty')}</Text>
+              <Text className="text-[12px] text-muted-foreground text-center">{t('tasks.mobileDb.boardGroupHint')}</Text>
               <View className="mt-2 flex-row flex-wrap justify-center gap-1.5">
                 {database.properties.filter(groupable).map((choice) => (
                   <Button key={choice.id} label={choice.name} icon={PROPERTY_ICONS[choice.type]} variant="outline" size="sm" onPress={() => onConfig(withGroupBy(config, choice.id))} />
@@ -295,7 +297,7 @@ export function DatabaseView({ databaseId, linkId = '', hostId = '', initialView
             {sortedViews(database.views).map((candidate) => (
               <SheetRow key={candidate.id} label={candidate.name} icon={VIEW_ICONS[candidate.type]} checked={candidate.id === view.id} onPress={() => selectView(candidate.id)} />
             ))}
-            <SheetNote>Add, rename and set up views on the web.</SheetNote>
+            <SheetNote>{t('tasks.mobileDb.viewsEditOnWeb')}</SheetNote>
           </SheetList>
         ) : sheet.sheet?.kind === 'filters' ? (
           <FilterContent properties={database.properties} config={config} onConfig={onConfig} ctx={ctx} openRule={openRule} onOpenRule={setOpenRule} />
@@ -305,7 +307,7 @@ export function DatabaseView({ databaseId, linkId = '', hostId = '', initialView
               <SheetRow
                 key={template.id}
                 label={template.name}
-                subtitle={template.id === config.default_template_id ? 'Default for this view' : undefined}
+                subtitle={template.id === config.default_template_id ? t('tasks.mobileDb.defaultForThisView') : undefined}
                 icon="docs"
                 onPress={() => {
                   sheet.close()
@@ -314,27 +316,27 @@ export function DatabaseView({ databaseId, linkId = '', hostId = '', initialView
               />
             ))}
             <SheetRow
-              label="Empty"
+              label={t('tasks.mobileDb.newRowEmpty')}
               icon="plus"
               onPress={() => {
                 sheet.close()
                 addRow({}, null)
               }}
             />
-            <SheetNote>Create and edit templates on the web.</SheetNote>
+            <SheetNote>{t('tasks.mobileDb.templatesEditOnWeb')}</SheetNote>
           </SheetList>
         ) : sheet.sheet?.kind === 'sorts' ? (
           <SortContent properties={database.properties} config={config} onConfig={onConfig} />
         ) : sheet.sheet?.kind === 'more' ? (
           <SheetList>
             <SheetRow
-              label="Export view as CSV"
+              label={t('tasks.mobileDb.exportViewCsv')}
               icon="documentDownload"
               onPress={() => {
-                sheet.closeThen(() => void exportCsv().catch(() => notify('Could not export the view.')))
+                sheet.closeThen(() => void exportCsv().catch(() => notify(t('tasks.mobileDb.exportViewError'))))
               }}
             />
-            <SheetNote>Import a CSV or merge one into this database on the web.</SheetNote>
+            <SheetNote>{t('tasks.mobileDb.importCsvOnWeb')}</SheetNote>
           </SheetList>
         ) : open?.kind === 'move' && moving && groupable(groupProperty) ? (
           <MoveChoices
@@ -361,17 +363,17 @@ export function DatabaseView({ databaseId, linkId = '', hostId = '', initialView
 function sheetTitle(sheet: DatabaseSheet | null, moving: Row | undefined): string {
   switch (sheet?.kind) {
     case 'views':
-      return 'Views'
+      return i18n.t('tasks.mobileDb.viewsTitle')
     case 'filters':
-      return 'Filter'
+      return i18n.t('tasks.mobileDb.filterTitle')
     case 'sorts':
-      return 'Sort'
+      return i18n.t('tasks.mobileDb.sortTitle')
     case 'more':
-      return 'View options'
+      return i18n.t('tasks.mobileDb.viewOptions')
     case 'templates':
-      return 'New row from'
+      return i18n.t('tasks.mobileDb.newRowFrom')
     case 'move':
-      return `Move “${moving?.title || 'Untitled'}” to…`
+      return i18n.t('tasks.mobileDb.moveToTitle', { title: moving?.title || i18n.t('tasks.mobileDb.untitled') })
     case undefined:
       return ''
   }
@@ -398,14 +400,16 @@ function Toolbar(props: {
 }) {
   const { database, view, config, ctx, search, onSearch } = props
   const { colors, scheme } = useTheme()
+  const { t } = useTranslation()
   const muted = alpha(colors.mutedForeground, 0.7)
   const byId = new Map(database.properties.map((property) => [property.id, property]))
   const count = filterRules(config.filter).length
   const rules = simpleRules(config.filter)
+  const advanced = count === 1 ? t('tasks.mobileDb.advancedFilterOne') : t('tasks.mobileDb.advancedFilterMany', { count })
   return (
     <View className="px-3 gap-2 pb-2">
       <View className="flex-row items-center gap-1 border-b border-border pb-1.5">
-        <Pressable accessibilityRole="button" accessibilityLabel={`View: ${view.name}`} onPress={props.onViews} className="h-8 flex-row items-center gap-1.5 px-2 rounded-md active:bg-muted shrink">
+        <Pressable accessibilityRole="button" accessibilityLabel={t('tasks.mobileDb.viewLabel', { name: view.name })} onPress={props.onViews} className="h-8 flex-row items-center gap-1.5 px-2 rounded-md active:bg-muted shrink">
           <Icon name={VIEW_ICONS[view.type]} size={15} color={colors.foreground} />
           <Text numberOfLines={1} className="font-noto-medium text-[14px] shrink">
             {view.name}
@@ -413,18 +417,18 @@ function Toolbar(props: {
           <Icon name="chevronDown" size={12} color={colors.mutedForeground} />
         </Pressable>
         <View className="flex-1" />
-        <IconButton icon="filter" label={count > 0 ? `Filter, ${count}` : 'Filter'} color={count > 0 ? colors.primary : muted} onPress={() => props.onFilters(null)} />
-        <IconButton icon="sort" label={config.sorts.length > 0 ? `Sort, ${config.sorts.length}` : 'Sort'} color={config.sorts.length > 0 ? colors.primary : muted} onPress={props.onSorts} />
-        <IconButton icon="more" label="View options" color={muted} onPress={props.onMore} />
-        {props.canAdd ? <IconButton icon="plus" label="New row" size={28} variant="primary" disabled={props.adding} onPress={props.onAdd} onLongPress={props.onAddLongPress} /> : null}
+        <IconButton icon="filter" label={count > 0 ? t('tasks.mobileDb.filterWithCount', { count }) : t('tasks.mobileDb.filterLabel')} color={count > 0 ? colors.primary : muted} onPress={() => props.onFilters(null)} />
+        <IconButton icon="sort" label={config.sorts.length > 0 ? t('tasks.mobileDb.sortWithCount', { count: config.sorts.length }) : t('tasks.mobileDb.sortLabel')} color={config.sorts.length > 0 ? colors.primary : muted} onPress={props.onSorts} />
+        <IconButton icon="more" label={t('tasks.mobileDb.viewOptions')} color={muted} onPress={props.onMore} />
+        {props.canAdd ? <IconButton icon="plus" label={t('tasks.mobileDb.newRow')} size={28} variant="primary" disabled={props.adding} onPress={props.onAdd} onLongPress={props.onAddLongPress} /> : null}
       </View>
       <View className="h-9 flex-row items-center gap-2 px-2.5 rounded-lg border border-input">
         <Icon name="search" size={15} color={colors.mutedForeground} />
         <TextInput
           value={search}
           onChangeText={onSearch}
-          placeholder="Search"
-          accessibilityLabel="Search rows"
+          placeholder={t('tasks.mobileDb.searchPlaceholder')}
+          accessibilityLabel={t('tasks.mobileDb.searchRows')}
           placeholderTextColor={colors.mutedForeground}
           selectionColor={colors.primary}
           keyboardAppearance={scheme}
@@ -433,39 +437,40 @@ function Toolbar(props: {
           returnKeyType="search"
           className="flex-1 font-noto text-[16px] leading-[22px] p-0 text-foreground"
         />
-        {search ? <IconButton icon="close" label="Clear search" size={22} iconSize={13} color={muted} onPress={() => onSearch('')} /> : null}
+        {search ? <IconButton icon="close" label={t('tasks.mobileDb.clearSearch')} size={22} iconSize={13} color={muted} onPress={() => onSearch('')} /> : null}
       </View>
       {rules === null ? (
-        <View accessibilityLabel="Filters" className="flex-row flex-wrap gap-1.5">
+        <View accessibilityLabel={t('tasks.mobileDb.filtersLabel')} className="flex-row flex-wrap gap-1.5">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={advancedFilterLabel(count)}
+            accessibilityLabel={advanced}
             onPress={() => props.onFilters(null)}
             className="h-7 max-w-full flex-row items-center gap-1.5 px-2 rounded-md border border-border bg-background active:bg-muted"
           >
             <Icon name="filter" size={13} color={colors.primary} />
             <Text numberOfLines={1} className="text-[12px] shrink text-primary">
-              {advancedFilterLabel(count)}
+              {advanced}
             </Text>
           </Pressable>
         </View>
       ) : rules.length > 0 ? (
-        <View accessibilityLabel="Filters" className="flex-row flex-wrap gap-1.5">
+        <View accessibilityLabel={t('tasks.mobileDb.filtersLabel')} className="flex-row flex-wrap gap-1.5">
           {rules.map((rule, index) => {
             const property = byId.get(rule.property_id)
             if (!property) return null
             const summary = ruleSummary(rule, property, ctx)
+            const summaryText = summary === 'All' ? t('tasks.mobileDb.all') : summary
             return (
               <Pressable
                 key={`${index}:${rule.property_id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${property.name} filter: ${summary}`}
+                accessibilityLabel={t('tasks.mobileDb.propertyFilterA11y', { property: property.name, summary: summaryText })}
                 onPress={() => props.onFilters(index)}
                 className="h-7 max-w-full flex-row items-center gap-1.5 px-2 rounded-md border border-border bg-background active:bg-muted"
               >
                 <Icon name={PROPERTY_ICONS[property.type]} size={13} color={summary === 'All' ? colors.foreground : colors.primary} />
                 <Text numberOfLines={1} className={`text-[12px] shrink ${summary === 'All' ? 'text-foreground' : 'text-primary'}`}>
-                  <Text className="font-noto-medium text-[12px]">{property.name}:</Text> {summary}
+                  <Text className="font-noto-medium text-[12px]">{property.name}:</Text> {summaryText}
                 </Text>
               </Pressable>
             )
@@ -474,9 +479,9 @@ function Toolbar(props: {
       ) : null}
       {props.localOnly ? (
         <View accessibilityRole="text" className="flex-row items-center gap-1.5">
-          <Text className="text-[12px] text-muted-foreground">Changes are only visible to you ·</Text>
+          <Text className="text-[12px] text-muted-foreground">{t('tasks.mobileDb.localOnlyNote')}</Text>
           <Text accessibilityRole="button" onPress={props.onReset} className="font-noto-medium text-[12px] text-foreground underline">
-            Reset
+            {t('tasks.mobileDb.reset')}
           </Text>
         </View>
       ) : null}
@@ -485,10 +490,11 @@ function Toolbar(props: {
 }
 
 function EmptyRows({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
+  const { t } = useTranslation()
   return (
     <View className="items-center gap-2 py-10">
-      <Text className="text-[14px] text-muted-foreground">{filtered ? 'No results' : 'No rows yet'}</Text>
-      {filtered ? <Button label="Clear filters" variant="outline" size="sm" onPress={onClear} /> : null}
+      <Text className="text-[14px] text-muted-foreground">{filtered ? t('tasks.mobileDb.noResults') : t('tasks.mobileDb.noRowsYet')}</Text>
+      {filtered ? <Button label={t('tasks.mobileDb.clearFilters')} variant="outline" size="sm" onPress={onClear} /> : null}
     </View>
   )
 }
@@ -541,22 +547,24 @@ function RowList({ databaseId, database, config, request, footerRequest, pins, c
 
 /** The web footer's calculations, read only (spec P2 4.6). */
 function Summary({ lines }: { lines: { id: string; text: string }[] }) {
+  const { t } = useTranslation()
   return (
-    <View accessibilityLabel="Summary" className="mx-3 pt-4 px-1.5 gap-1">
-      <Text className="font-noto-medium text-[12px] text-muted-foreground">Summary</Text>
+    <View accessibilityLabel={t('tasks.mobileDb.summaryLabel')} className="mx-3 pt-4 px-1.5 gap-1">
+      <Text className="font-noto-medium text-[12px] text-muted-foreground">{t('tasks.mobileDb.summaryHeading')}</Text>
       {lines.map((line) => (
         <Text key={line.id} className="text-[13px] text-foreground">
           {line.text}
         </Text>
       ))}
-      <Text className="text-[12px] text-muted-foreground">To change a calculation, edit on the web.</Text>
+      <Text className="text-[12px] text-muted-foreground">{t('tasks.mobileDb.summaryEditOnWeb')}</Text>
     </View>
   )
 }
 
 function ListRowItem({ row, properties, ctx }: { row: Row; properties: Property[]; ctx: ViewContext }) {
+  const { t } = useTranslation()
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={row.title || 'Untitled'} onPress={() => router.push(`/docs/${row.id}`)} className="mx-3 py-2.5 px-1.5 gap-1.5 border-b border-border active:bg-muted">
+    <Pressable accessibilityRole="link" accessibilityLabel={row.title || t('tasks.mobileDb.untitled')} onPress={() => router.push(`/docs/${row.id}`)} className="mx-3 py-2.5 px-1.5 gap-1.5 border-b border-border active:bg-muted">
       <RowTitle row={row} />
       {properties.length > 0 ? (
         <View className="flex-row flex-wrap items-center gap-1.5">
@@ -591,6 +599,7 @@ function Board({ database, config, request, countsRequest, pins, created, proper
   onMove: (row: Row, from: Cell) => void
 }) {
   const { width } = useWindowDimensions()
+  const { t } = useTranslation()
   const [picked, setPicked] = useState<{ id: string | null } | null>(null)
   const databaseId = database.database.id
   const counts = useFirstPage(databaseId, { ...countsRequest, limit: 1 }).data
@@ -635,7 +644,7 @@ function Board({ database, config, request, countsRequest, pins, created, proper
           />
         ))}
       </ScrollView>
-      {hidden > 0 ? <Text className="text-[12px] px-4 pt-3 text-muted-foreground">{hidden === 1 ? '1 hidden group' : `${hidden} hidden groups`}. Show them on the web.</Text> : null}
+      {hidden > 0 ? <Text className="text-[12px] px-4 pt-3 text-muted-foreground">{hidden === 1 ? t('tasks.mobileDb.hiddenGroupOne') : t('tasks.mobileDb.hiddenGroupsMany', { count: hidden })}</Text> : null}
       {counts?.total === 0 ? empty : null}
     </>
   )
@@ -674,14 +683,15 @@ function LanePicker({ lanes, property, ctx, selected, onSelect }: {
 /** A group's label: its option pill, its member, a checkbox, or "No <property>". */
 function GroupLabel({ property, group, ctx }: { property: LaneProperty; group: Pick<BoardGroup, 'id' | 'option'>; ctx: ViewContext }) {
   const { colors } = useTheme()
-  if (group.id === null) return <Text className="text-[13px] text-muted-foreground">No {property.name}</Text>
+  const { t } = useTranslation()
+  if (group.id === null) return <Text className="text-[13px] text-muted-foreground">{t('tasks.mobileDb.noProperty', { property: property.name })}</Text>
   switch (property.type) {
     case 'person': {
       const name = ctx.members.get(group.id)
       return (
         <View className="flex-row items-center gap-1.5 min-w-0">
           <Avatar id={group.id} name={name ?? '?'} size={18} />
-          <Text numberOfLines={1} className="text-[13px] text-foreground shrink">{name ?? 'Former member'}</Text>
+          <Text numberOfLines={1} className="text-[13px] text-foreground shrink">{name ?? t('tasks.mobileDb.formerMember')}</Text>
         </View>
       )
     }
@@ -716,6 +726,7 @@ function Column({ databaseId, request, properties, pins, created, member, group,
   onMove: (row: Row) => void
 }) {
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const pages = useRowPages(databaseId, request, properties)
   const known = new Map([...created, ...pages.rows].map((row) => [row.id, row]))
   const cellPins = pins.filter((pin) => {
@@ -732,7 +743,7 @@ function Column({ databaseId, request, properties, pins, created, member, group,
         <GroupLabel property={property} group={group} ctx={ctx} />
         <Text className="text-[12px] text-muted-foreground">{pages.data ? window.count : group.count}</Text>
         <View className="flex-1" />
-        {canEdit ? <IconButton icon="plus" label={`Add a card to ${name}`} size={24} iconSize={14} color={colors.mutedForeground} onPress={onAdd} /> : null}
+        {canEdit ? <IconButton icon="plus" label={t('tasks.mobileDb.addCardTo', { name })} size={24} iconSize={14} color={colors.mutedForeground} onPress={onAdd} /> : null}
       </View>
       {rows.map((row) => (
         <Card key={row.id} row={row} properties={cardProperties} ctx={cardCtx} onMove={canEdit ? () => onMove(row) : undefined} />
@@ -740,7 +751,7 @@ function Column({ databaseId, request, properties, pins, created, member, group,
       {pages.query.isPending ? <PageLoader /> : null}
       {window.hasNext ? (
         <Button
-          label={`Show ${Math.min(PAGE, window.count - rows.length)} more`}
+          label={t('tasks.mobileDb.showMoreCount', { count: Math.min(PAGE, window.count - rows.length) })}
           variant="ghost"
           size="sm"
           muted
@@ -754,12 +765,13 @@ function Column({ databaseId, request, properties, pins, created, member, group,
 
 /** A card: the title, then each card property that has a value. A long press offers "Move to…". */
 function Card({ row, properties, ctx, onMove }: { row: Row; properties: Property[]; ctx: ViewContext; onMove?: () => void }) {
+  const { t } = useTranslation()
   const filled = filledProperties(row, properties)
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={row.title || 'Untitled'}
-      accessibilityHint={onMove ? 'Long press to move it to another group' : undefined}
+      accessibilityLabel={row.title || t('tasks.mobileDb.untitled')}
+      accessibilityHint={onMove ? t('tasks.mobileDb.moveCardHint') : undefined}
       onPress={() => router.push(`/docs/${row.id}`)}
       onLongPress={onMove}
       className="gap-1.5 rounded-md border border-border bg-card px-2.5 py-2 active:bg-muted"

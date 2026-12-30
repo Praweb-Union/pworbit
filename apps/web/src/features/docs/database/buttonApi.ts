@@ -6,6 +6,7 @@ import { apiClient } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { placeRow } from '@orbit/database/pages'
 import { useDatabaseMutation } from './api'
+import { i18n } from '@/lib/i18n'
 
 export type PressInput = { rowId: string; propertyId: string }
 
@@ -30,7 +31,7 @@ export function usePressButton(workspaceId: string, databaseId: string) {
     row: { id: ({ rowId }) => rowId, reconcile: (_cached, press) => press.row },
     reconcileRows: (data, request, press, _vars, context) => placeRow(data, request, press.row, context),
     refetch: true,
-    error: 'Could not run the button.',
+    error: i18n.t('docs.api.button.runFailed'),
   })
   /** `opensUrl`: the button has an `open_url` action, so a tab opens during the click (later, a popup blocker stops it). */
   const press = (input: PressInput, opensUrl: boolean) => {

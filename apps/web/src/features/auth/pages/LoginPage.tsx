@@ -8,16 +8,18 @@ import { AuthForm, AuthInput } from '@/features/auth/components/AuthForm'
 import { ProviderButtons } from '@/features/auth/components/ProviderButtons'
 import { TwoFactorStep } from '@/features/auth/components/TwoFactorStep'
 import { isPasskeyCancel, passkeysSupported } from '@/features/auth/passkey'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 import { loginDestination } from '@/features/auth/returnTo'
 
 /** The server sends an expired or replayed provider sign-in back here with `?sign_in_error=provider_expired`. */
 function signInError(code: string | null): Error | null {
   if (code !== 'provider_expired') return null
-  return new ApiProblem({ type: 'about:blank', title: 'Sign-in expired', status: 400, code, detail: 'The sign-in took too long or was already used. Try again.', instance: '/login', request_id: '' })
+  return new ApiProblem({ type: 'about:blank', title: i18n.t('auth.login.expiredTitle'), status: 400, code, detail: i18n.t('auth.login.expiredDetail'), instance: '/login', request_id: '' })
 }
 
 export function LoginPage() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const mutation = useLogin()
@@ -41,7 +43,7 @@ export function LoginPage() {
   const showPasskey = options.data?.passkeys_enabled === true && passkeysSupported()
   const passkeyError = passkey.error && !isPasskeyCancel(passkey.error) ? passkey.error : null
   return (
-    <AuthForm title="Orbit" description="Sign in to your tasks, docs, mail and chat." error={mutation.error ?? passkeyError ?? returnError} pending={mutation.isPending || passkey.isPending} submitLabel="Sign in" onSubmit={async () => {
+    <AuthForm title="Orbit" description={t('auth.login.description')} error={mutation.error ?? passkeyError ?? returnError} pending={mutation.isPending || passkey.isPending} submitLabel={t('auth.login.submit')} onSubmit={async () => {
       setReturnError(null)
       passkey.reset()
       const response = await mutation.mutateAsync({ email, password })
@@ -56,13 +58,13 @@ export function LoginPage() {
         mutation.reset()
         passkey.mutate(undefined, { onSuccess: () => void signedIn() })
       }}>
-        Sign in with a passkey
+        {t('auth.login.passkey')}
       </Button> : null}
       <ProviderButtons providers={options.data?.providers ?? []} returnTo={params.get('return_to')} disabled={mutation.isPending || passkey.isPending} />
-    </>} footer={options.data?.registration_open || options.data?.provider_registration_open || options.data?.oidc_provision ? <>New to Orbit? <Link to="/register" className="font-medium text-foreground">Create an account</Link></> : undefined}>
-      <AuthInput label="Email" type="email" value={email} onChange={setEmail} />
-      <AuthInput label="Password" type="password" value={password} onChange={setPassword} />
-      <Link to="/recovery" className="justify-self-end text-[0.8125rem] text-muted-foreground hover:text-foreground">Forgot password?</Link>
+    </>} footer={options.data?.registration_open || options.data?.provider_registration_open || options.data?.oidc_provision ? <>{t('auth.login.newToOrbit')} <Link to="/register" className="font-medium text-foreground">{t('auth.login.createAccount')}</Link></> : undefined}>
+      <AuthInput label={t('auth.email')} type="email" value={email} onChange={setEmail} />
+      <AuthInput label={t('auth.password')} type="password" value={password} onChange={setPassword} />
+      <Link to="/recovery" className="justify-self-end text-[0.8125rem] text-muted-foreground hover:text-foreground">{t('auth.login.forgotPassword')}</Link>
     </AuthForm>
   )
 }

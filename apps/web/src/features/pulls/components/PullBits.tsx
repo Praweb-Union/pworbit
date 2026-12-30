@@ -1,17 +1,19 @@
 import { cn } from 'cn'
 import type { GithubActor } from '@orbit/api/generated/types.gen'
+import { useTranslation } from '@/lib/i18n'
 
-const STATE: Record<string, { label: string; className: string }> = {
-  open: { label: 'Open', className: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400' },
-  draft: { label: 'Draft', className: 'bg-muted text-muted-foreground' },
-  merged: { label: 'Merged', className: 'bg-violet-500/12 text-violet-700 dark:text-violet-400' },
-  closed: { label: 'Closed', className: 'bg-red-500/12 text-red-700 dark:text-red-400' },
+const STATE: Record<string, { key: string; className: string }> = {
+  open: { key: 'tasks.pulls.stateOpen', className: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400' },
+  draft: { key: 'tasks.pulls.stateDraft', className: 'bg-muted text-muted-foreground' },
+  merged: { key: 'tasks.pulls.stateMerged', className: 'bg-violet-500/12 text-violet-700 dark:text-violet-400' },
+  closed: { key: 'tasks.pulls.stateClosed', className: 'bg-red-500/12 text-red-700 dark:text-red-400' },
 }
 
 /** GitHub's state of a pull request as a small pill: open, draft, merged or closed. */
 export function PullStateBadge({ state, className }: { state: string; className?: string }) {
+  const { t } = useTranslation()
   const shown = STATE[state] ?? STATE.open
-  return <span className={cn('inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[11px] font-medium', shown.className, className)}>{shown.label}</span>
+  return <span className={cn('inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[11px] font-medium', shown.className, className)}>{t(shown.key)}</span>
 }
 
 /** A GitHub account's picture (GitHub serves it; `img-src` allows https). */

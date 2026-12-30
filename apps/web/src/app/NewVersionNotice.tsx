@@ -1,17 +1,18 @@
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { i18n } from '@/lib/i18n'
 
 const CHECK_INTERVAL_MS = 5 * 60_000
 
 function showNewVersionToast() {
-  toast('New version available', {
+  toast(i18n.t('ui.newVersion'), {
     id: 'orbit-new-version',
     duration: Infinity,
     dismissible: false,
     action: (
       <Button size="xs" className="ml-auto" onClick={() => window.location.reload()}>
-        Reload
+        {i18n.t('ui.reload')}
       </Button>
     ),
   })

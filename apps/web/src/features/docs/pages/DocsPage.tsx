@@ -28,6 +28,7 @@ import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { landingPage, pageTitle } from '@/features/docs/pageTree'
 import { useMovePageTo, type MoveDestination } from '@/features/docs/useMovePageTo'
 import { cn } from 'cn'
+import { useTranslation } from '@/lib/i18n'
 import { DocEditor, type DocEditorControl } from '@/features/docs/components/DocEditor'
 import { preloadPageEditor } from '@/features/docs/editor/loadPageEditor'
 import { DocTree } from '@/features/docs/components/DocTree'
@@ -50,6 +51,7 @@ function landsOnFirstPage() {
 }
 
 export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import' | 'obsidian-import' | 'csv-import' | 'form' }) {
+  const { t } = useTranslation()
   const { pageId, importId, viewId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -94,7 +96,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
       {
         onSuccess: (created) => navigate(`/docs/${created.id}`),
         onError: (error) => {
-          if (!isPaymentRequired(error)) toast.error('Could not create the page. Try again.')
+          if (!isPaymentRequired(error)) toast.error(t('docs.tree.couldNotCreatePage'))
         },
       },
     )
@@ -106,16 +108,16 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
     if (!target) return
     const descendants = await subPagesOf(queryClient, workspace.id, pages, targetId).catch(() => null)
     if (!descendants) {
-      toast.error('Could not move the page to the trash.')
+      toast.error(t('docs.docsPage.couldNotTrash'))
       return
     }
     const confirmed = await confirmAction({
-      title: `Move “${pageTitle(target)}” to the trash?`,
+      title: t('docs.docsPage.moveTrashTitle', { name: pageTitle(target) }),
       description:
         descendants.length > 0
-          ? `Its ${descendants.length} sub-page${descendants.length === 1 ? '' : 's'} move with it. You can restore them from Trash.`
-          : 'You can restore it from Trash.',
-      confirmLabel: 'Move to trash',
+          ? t('docs.docsPage.moveTrashWithChildren', { count: descendants.length })
+          : t('docs.docsPage.moveTrashSingle'),
+      confirmLabel: t('docs.common.moveToTrash'),
       danger: true,
     })
     if (!confirmed) return
@@ -140,11 +142,11 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
             markGone(activeIdRef.current!)
             navigate(target.parent_id ? `/docs/${target.parent_id}` : '/docs', { replace: true })
           }
-          toast.success('Moved to trash')
+          toast.success(t('docs.docsPage.movedToTrash'))
         },
         onError: (error) => {
           undoExpectGone?.()
-          if (!isPageVersionConflict(error)) toast.error('Could not move the page to the trash.')
+          if (!isPageVersionConflict(error)) toast.error(t('docs.docsPage.couldNotTrash'))
         },
       },
     )
@@ -176,10 +178,10 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
       {
         onSuccess: (copy) => {
           navigate(`/docs/${copy.id}`)
-          toast.success(`Duplicated “${pageTitle(target)}”`)
+          toast.success(t('docs.docsPage.duplicated', { name: pageTitle(target) }))
         },
         onError: (error) => {
-          if (!isPaymentRequired(error)) toast.error(databaseErrorMessage(error, 'Could not duplicate the page.'))
+          if (!isPaymentRequired(error)) toast.error(databaseErrorMessage(error, t('docs.docsPage.duplicateFailed')))
         },
       },
     )
@@ -217,16 +219,16 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
         ) : (
           <div className="flex flex-1 flex-col p-6">
             {first ? (
-              <EmptyState icon={FileText} title="Select a page" description="Choose a page from the list or create a new one." />
+              <EmptyState icon={FileText} title={t('docs.docsPage.selectPageTitle')} description={t('docs.docsPage.selectPageDesc')} />
             ) : (
               <EmptyState
                 icon={FileText}
-                title="Create your first page"
-                description="New pages go to your team's default teamspace. Private pages are only visible to you."
+                title={t('docs.docsPage.firstPageTitle')}
+                description={t('docs.docsPage.firstPageDesc')}
                 action={
                   <Button type="button" disabled={createPage.isPending} onClick={createFirstPage}>
                     <Plus className="size-4" />
-                    Create page
+                    {t('docs.docsPage.createPage')}
                   </Button>
                 }
               />
@@ -257,17 +259,17 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={FileText}
-            title={missing ? 'Page not found' : 'Page unavailable'}
-            description={missing ? 'This page does not exist, or you do not have access to it.' : 'The server could not load this page.'}
+            title={missing ? t('docs.docsPage.pageNotFound') : t('docs.docsPage.pageUnavailable')}
+            description={missing ? t('docs.docsPage.pageNotFoundDesc') : t('docs.docsPage.pageUnavailableDesc')}
             action={
               <div className="flex gap-2">
                 {missing ? null : (
                   <Button type="button" variant="outline" onClick={() => void page.refetch()}>
-                    Retry
+                    {t('docs.common.retry')}
                   </Button>
                 )}
                 <Link className={buttonVariants({ variant: 'outline' })} to="/docs">
-                  Back to Docs
+                  {t('docs.docsPage.backToDocs')}
                 </Link>
               </div>
             }

@@ -11,6 +11,7 @@ import { makeDiffFilesLoader } from '@/features/pulls/lib/diffFiles'
 import { CommentComposer } from '@/features/pulls/components/CommentComposer'
 import { ThreadView } from '@/features/pulls/components/ThreadView'
 import type { DiffStyle } from '@/features/pulls/useDiffStyle'
+import { useTranslation } from '@/lib/i18n'
 import { useTheme } from '@/lib/themeContext'
 import { useCommand } from '@/shortcuts/useCommand'
 import '@/features/pulls/pulls.css'
@@ -21,7 +22,7 @@ export const fileAnchor = (path: string) => `file-${encodeURIComponent(path)}`
 /** What a line of a diff carries: a review thread, or the comment box the member opened there. */
 type Annotation = { thread: GithubReviewThread; composer?: undefined } | { thread?: undefined; composer: CommentTarget }
 
-const REASON: Record<AsideReason, string> = { lockfile: 'Lockfile', generated: 'Generated file', snapshot: 'Test snapshot' }
+const REASON: Record<AsideReason, string> = { lockfile: 'tasks.pulls.reasonLockfile', generated: 'tasks.pulls.reasonGeneratedFile', snapshot: 'tasks.pulls.reasonSnapshot' }
 
 /** All changed files in one scroll list: the files to review, then the files set aside, each folded to one row until
  *  it is opened. Pierre renders only what is on screen, so large pull requests stay fast. */
@@ -41,6 +42,7 @@ export function PullDiffList({ workspaceId, pullRef, pull, headSha, review, asid
   diffStyle: DiffStyle
   highlightedThread: string | null
 }) {
+  const { t } = useTranslation()
   const files = useMemo(() => [...review, ...aside], [review, aside])
   const { theme } = useTheme()
   const queryClient = useQueryClient()
@@ -100,9 +102,9 @@ export function PullDiffList({ workspaceId, pullRef, pull, headSha, review, asid
       />
   return <Virtualizer className="h-full overflow-y-auto" contentClassName="flex flex-col gap-3 p-3 sm:p-4">
     {review.map(section)}
-    {review.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">Only machine-made files changed. They are below.</p> : null}
-    {aside.length > 0 ? <div role="separator" aria-label="Files set aside" className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
-      <span className="shrink-0">Set aside: {aside.length} {aside.length === 1 ? 'file' : 'files'} a person rarely reads</span>
+    {review.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t('tasks.pulls.onlyMachineFiles')}</p> : null}
+    {aside.length > 0 ? <div role="separator" aria-label={t('tasks.pulls.filesSetAside')} className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
+      <span className="shrink-0">{aside.length === 1 ? t('tasks.pulls.setAsideOne', { count: aside.length }) : t('tasks.pulls.setAsideMany', { count: aside.length })}</span>
       <span className="h-px flex-1 bg-border" />
     </div> : null}
     {aside.map((file) => opened.has(file.path) ? section(file) : <button
@@ -113,9 +115,9 @@ export function PullDiffList({ workspaceId, pullRef, pull, headSha, review, asid
       className="flex scroll-mt-4 items-center gap-3 rounded-lg border bg-background px-3 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-muted/60"
     >
       <span className="min-w-0 truncate font-mono text-xs">{file.path}</span>
-      <span className="shrink-0 text-xs text-muted-foreground">{REASON[asideReason(file.path) ?? 'generated']}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">{t(REASON[asideReason(file.path) ?? 'generated'])}</span>
       <span className="ml-auto shrink-0 font-mono text-xs tabular-nums"><span className="text-emerald-600 dark:text-emerald-400">+{file.additions}</span> <span className="text-red-600 dark:text-red-400">−{file.deletions}</span></span>
-      <span className="shrink-0 text-xs text-primary">Show diff</span>
+      <span className="shrink-0 text-xs text-primary">{t('tasks.pulls.showDiff')}</span>
     </button>)}
   </Virtualizer>
 }
@@ -133,6 +135,7 @@ function FileSection({ file, unfolded, pull, threads, options, highlightedThread
   renderComposer: (target: CommentTarget) => React.ReactNode
   actions?: { workspaceId: string; pullRef: PullRef }
 }) {
+  const { t } = useTranslation()
   const patch = useMemo(() => toGitPatch(file), [file])
   const annotations = useMemo(() => {
     const list: DiffLineAnnotation<Annotation>[] = threadAnnotations(threads, file.path).map((item) => ({ side: item.side, lineNumber: item.lineNumber, metadata: { thread: item.metadata as GithubReviewThread } }))
@@ -158,8 +161,8 @@ function FileSection({ file, unfolded, pull, threads, options, highlightedThread
       <span className="min-w-0 truncate font-mono text-[13px]">{file.path}</span>
       <span className="text-xs text-muted-foreground">+{file.additions} −{file.deletions}</span>
       <span className="ml-auto text-xs text-muted-foreground">
-        {file.status === 'renamed' && file.additions + file.deletions === 0 ? 'Renamed, no changes.' : 'Too large to show here.'}{' '}
-        <a className="text-primary underline" href={`${pull.html_url}/files`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${file.path} on GitHub`}>Open on GitHub</a>
+        {file.status === 'renamed' && file.additions + file.deletions === 0 ? t('tasks.pulls.renamedNoChanges') : t('tasks.pulls.tooLarge')}{' '}
+        <a className="text-primary underline" href={`${pull.html_url}/files`} target="_blank" rel="noopener noreferrer" aria-label={t('tasks.pulls.openFileOnGitHub', { path: file.path })}>{t('tasks.pulls.openOnGitHub')}</a>
       </span>
     </div>}
   </section>

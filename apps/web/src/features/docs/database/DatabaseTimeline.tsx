@@ -36,6 +36,7 @@ import { loadPage, useFirstPage, useRowPages } from './rowsApi'
 import { CellView } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { PROPERTY_TYPES } from './propertyMeta'
+import { useTranslation } from '@/lib/i18n'
 
 const ROW_HEIGHT = 34
 const HEADER_HEIGHT = 52
@@ -84,6 +85,7 @@ type Drag = { rowId: string; edge: BarEdge; x: number; days: number; moved: bool
  * a click on their track sets a one-day date. Rows are virtualized in the timeline's own scroller.
  */
 export function DatabaseTimeline({ database, config, request, created, onConfig, onAddRow, onOpenRow, filtered, onClearFilters, page }: DatabaseTimelineProps) {
+  const { t } = useTranslation()
   const { workspaceId, databaseId, canEditValues, ctx } = useDatabaseEnv()
   const updateValues = useUpdateValues(workspaceId, databaseId)
   const timeline = timelineOf(config, database.properties)
@@ -210,18 +212,18 @@ export function DatabaseTimeline({ database, config, request, created, onConfig,
     <div className="flex flex-col gap-2 pb-4">
       <div className="flex items-center gap-2 text-sm">
         {timeline.start === null ? (
-          <span className="text-muted-foreground">Add a date property to place rows on the timeline.</span>
+          <span className="text-muted-foreground">{t('docs.timeline.addDate')}</span>
         ) : count === 0 && !dated.query.isPending && filtered && database.database.row_count > 0 ? (
           <span className="flex items-center gap-2 text-muted-foreground">
-            No results
+            {t('docs.view.noResults')}
             <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-              Clear filters
+              {t('docs.view.clearFilters')}
             </Button>
           </span>
         ) : null}
         <span className="flex-1" />
         <Select value={timeline.zoom} onValueChange={(zoom) => onConfig({ ...config, zoom: zoom as TimelineZoom })}>
-          <SelectTrigger size="sm" aria-label="Zoom" className="w-28">
+          <SelectTrigger size="sm" aria-label={t('docs.timeline.zoom')} className="w-28">
             <SelectValue>{ZOOM_LABELS[timeline.zoom]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -233,13 +235,13 @@ export function DatabaseTimeline({ database, config, request, created, onConfig,
           </SelectContent>
         </Select>
         <Button type="button" variant="outline" size="sm" onClick={() => scrollToToday()}>
-          Today
+          {t('docs.db.button.today')}
         </Button>
       </div>
       <div
         ref={setScroller}
         role="grid"
-        aria-label="Timeline"
+        aria-label={t('docs.timeline.timeline')}
         aria-busy={updateValues.isPending}
         className="relative w-full overflow-auto rounded-md border border-border [contain:inline-size]"
         style={{ maxHeight: page ? 'max(320px, calc(100dvh - 260px))' : 480 }}
@@ -283,7 +285,7 @@ export function DatabaseTimeline({ database, config, request, created, onConfig,
               if (item.kind === 'no-date') {
                 return (
                   <div key="no-date" role="row" className="absolute left-0 flex w-full items-end border-b border-border bg-background" style={{ top: virtual.start, height: ROW_HEIGHT }}>
-                    <span className="sticky left-0 px-2 pb-1.5 text-xs font-medium text-muted-foreground">No date ({item.count})</span>
+                    <span className="sticky left-0 px-2 pb-1.5 text-xs font-medium text-muted-foreground">{t('docs.timeline.noDate', { count: item.count })}</span>
                   </div>
                 )
               }
@@ -336,7 +338,7 @@ export function DatabaseTimeline({ database, config, request, created, onConfig,
               <div className="absolute left-0 flex w-full" style={{ top: virtualizer.getTotalSize(), height: ROW_HEIGHT }}>
                 <button type="button" className="sticky left-0 flex items-center gap-1.5 px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground" onClick={onAddRow}>
                   <Add className="size-4" aria-hidden="true" />
-                  New
+                  {t('docs.db.newRow.new')}
                 </button>
               </div>
             ) : null}
@@ -484,20 +486,21 @@ function EdgeHandle({ side, ...handlers }: { side: 'start' | 'end'; onPointerDow
 
 /** The timeline entries of the view options menu: start and end date properties, the table pane and its properties. */
 export function TimelineMenus({ properties, config, onConfig }: { properties: Property[]; config: ViewConfig; onConfig: (config: ViewConfig) => void }) {
+  const { t } = useTranslation()
   const timeline = timelineOf(config, properties)
   const dates = properties.filter((property) => property.type === 'date')
   const shown = new Set(timeline.columns.map((property) => property.id))
   return (
     <>
       <DateMenu
-        label="Start date"
+        label={t('docs.timeline.startDate')}
         icon={<CalendarDate />}
         choices={dates}
         value={timeline.start?.id ?? null}
         onChange={(id) => onConfig({ ...config, start_property_id: id ?? undefined, ...(id === config.end_property_id ? { end_property_id: undefined } : {}) })}
       />
       <DateMenu
-        label="End date"
+        label={t('docs.timeline.endDate')}
         icon={<Calendar />}
         choices={dates.filter((property) => property.id !== timeline.start?.id)}
         value={timeline.end?.id ?? null}
@@ -506,12 +509,12 @@ export function TimelineMenus({ properties, config, onConfig }: { properties: Pr
       />
       <DropdownMenuCheckboxItem checked={timeline.showTable} onCheckedChange={(checked) => onConfig({ ...config, show_table: checked })}>
         <SidebarLeft />
-        Show table
+        {t('docs.timeline.showTable')}
       </DropdownMenuCheckboxItem>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger className="whitespace-nowrap" disabled={!timeline.showTable}>
           <Eye />
-          Table properties
+          {t('docs.timeline.tableProperties')}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="max-h-80 w-52 overflow-y-auto">
           {properties
@@ -541,12 +544,13 @@ export function TimelineMenus({ properties, config, onConfig }: { properties: Pr
 }
 
 function DateMenu({ label, icon, choices, value, onChange, none = false }: { label: string; icon: ReactNode; choices: Property[]; value: string | null; onChange: (id: string | null) => void; none?: boolean }) {
+  const { t } = useTranslation()
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger className="whitespace-nowrap" disabled={choices.length === 0 && !none}>
         {icon}
         {label}
-        <span className="ml-auto max-w-20 min-w-0 truncate text-xs text-muted-foreground">{choices.find((property) => property.id === value)?.name ?? (none ? 'None' : '')}</span>
+        <span className="ml-auto max-w-20 min-w-0 truncate text-xs text-muted-foreground">{choices.find((property) => property.id === value)?.name ?? (none ? t('docs.toolbar.none') : '')}</span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-48">
         <DropdownMenuRadioGroup
@@ -556,7 +560,7 @@ function DateMenu({ label, icon, choices, value, onChange, none = false }: { lab
             if (next !== value) onChange(next)
           }}
         >
-          {none ? <DropdownMenuRadioItem value="">None</DropdownMenuRadioItem> : null}
+          {none ? <DropdownMenuRadioItem value="">{t('docs.toolbar.none')}</DropdownMenuRadioItem> : null}
           {choices.map((property) => (
             <DropdownMenuRadioItem key={property.id} value={property.id}>
               <CalendarDate className="text-muted-foreground" />

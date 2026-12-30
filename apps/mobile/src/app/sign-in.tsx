@@ -16,6 +16,7 @@ import { useSession } from '../session-context'
 import { providerDevice } from '../sign-in-provider'
 import { alpha, useTheme } from '../theme'
 import { Button, Input, Text } from '../ui'
+import { useTranslation } from '../i18n'
 
 type Step = { name: 'credentials' } | { name: 'two_factor'; server: string; twoFactorToken: string } | { name: 'password'; server: string; challenge: PasswordStep }
 
@@ -24,18 +25,19 @@ const CLOUD_SERVER = 'https://app.orbit.so'
 const ENV_SERVER = process.env.EXPO_PUBLIC_ORBIT_SERVER
 const CUSTOM_DEFAULT = ENV_SERVER && normalizeServer(ENV_SERVER) !== CLOUD_SERVER ? ENV_SERVER : ''
 type ServerKind = 'cloud' | 'custom'
-const SERVER_OPTIONS = [
-  { value: 'cloud', label: 'Orbit Cloud' },
-  { value: 'custom', label: 'Custom' },
-] as const satisfies readonly { value: ServerKind; label: string }[]
 // The development seed user (`just seed`), as on the web sign-in page.
 const DEV_USER = __DEV__ ? { email: 'test@example.com', password: 'password' } : { email: '', password: '' }
 
 export default function SignInScreen() {
+  const { t } = useTranslation()
   const { state, signIn, accounts, switchAccount } = useSession()
   // `/add-account`: the same form over the open account, which stays saved
   const adding = state.status === 'signed_in'
   const { colors } = useTheme()
+  const serverOptions: readonly { value: ServerKind; label: string }[] = [
+    { value: 'cloud', label: t('auth.mobile.serverCloud') },
+    { value: 'custom', label: t('auth.mobile.serverCustom') },
+  ]
   const [step, setStep] = useState<Step>({ name: 'credentials' })
   const [serverKind, setServerKind] = useState<ServerKind>(CUSTOM_DEFAULT ? 'custom' : 'cloud')
   const [customServer, setCustomServer] = useState(CUSTOM_DEFAULT)
@@ -144,14 +146,14 @@ export default function SignInScreen() {
 
   const credentials = step.name === 'credentials'
   const linking = step.name === 'password' ? providerLabel(step.challenge.provider, options.data?.oidc_name) : null
-  const title = credentials ? (adding ? 'Add account' : 'Orbit') : linking ? `Connect ${linking}` : 'Two-factor code'
+  const title = credentials ? (adding ? t('auth.mobile.addAccount') : 'Orbit') : linking ? t('auth.linkProvider.title', { name: linking }) : t('auth.mobile.twoFactorCodeTitle')
   const subtitle = credentials
     ? adding
-      ? 'Sign in to another account, on this server or another one.'
-      : 'Sign in to your tasks, docs, mail and chat.'
+      ? t('auth.mobile.addAccountSubtitle')
+      : t('auth.login.description')
     : step.name === 'password'
-      ? `An Orbit account for ${step.challenge.email} already exists. Enter its password to connect your ${linking} account. You only do this once.`
-      : 'Enter the 6-digit code from your authenticator app, or a recovery code.'
+      ? t('auth.linkProvider.description', { email: step.challenge.email, name: linking })
+      : t('auth.twoFactor.codeHint')
 
   return (
     <View
@@ -171,34 +173,34 @@ export default function SignInScreen() {
             {step.name === 'credentials' ? (
               <>
                 <View className="gap-2">
-                  <Text className="font-noto-medium text-[14px] leading-[19.25px]">Server</Text>
-                  <Select label="Server" value={serverKind} options={SERVER_OPTIONS} onChange={setServerKind} />
+                  <Text className="font-noto-medium text-[14px] leading-[19.25px]">{t('auth.mobile.serverLabel')}</Text>
+                  <Select label={t('auth.mobile.serverLabel')} value={serverKind} options={serverOptions} onChange={setServerKind} />
                 </View>
                 {serverKind === 'custom' ? (
-                  <Input label="Server address" required placeholder="orbit.example.com" autoCapitalize="none" autoCorrect={false} keyboardType="url" textContentType="URL" value={customServer} onChangeText={setCustomServer} />
+                  <Input label={t('auth.mobile.serverAddress')} required placeholder="orbit.example.com" autoCapitalize="none" autoCorrect={false} keyboardType="url" textContentType="URL" value={customServer} onChangeText={setCustomServer} />
                 ) : null}
                 {serverKind === 'custom' && !showAccess ? (
                   <Text accessibilityRole="button" onPress={() => setShowAccess(true)} className="self-start text-[13px] text-muted-foreground">
-                    Server behind Cloudflare Access?
+                    {t('auth.mobile.cloudflareAccess')}
                   </Text>
                 ) : null}
                 {serverKind === 'custom' && showAccess ? (
                   <>
                     <Input
-                      label="Access client ID"
-                      help="Create a service token in Cloudflare Zero Trust (Access → Service credentials) and allow it with a Service Auth policy on this server's Access application. The app sends it on every request to this server."
+                      label={t('auth.mobile.accessClientId')}
+                      help={t('auth.mobile.accessHelp')}
                       placeholder="xxxxxxxx.access"
                       autoCapitalize="none"
                       autoCorrect={false}
                       value={accessId}
                       onChangeText={setAccessId}
                     />
-                    <Input label="Access client secret" secureTextEntry autoCapitalize="none" autoCorrect={false} value={accessSecret} onChangeText={setAccessSecret} />
+                    <Input label={t('auth.mobile.accessClientSecret')} secureTextEntry autoCapitalize="none" autoCorrect={false} value={accessSecret} onChangeText={setAccessSecret} />
                   </>
                 ) : null}
-                <Input label="Email" required placeholder="you@example.com" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="username" value={email} onChangeText={setEmail} />
+                <Input label={t('auth.email')} required placeholder="you@example.com" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="username" value={email} onChangeText={setEmail} />
                 <Input
-                  label="Password"
+                  label={t('auth.password')}
                   required
                   secureTextEntry
                   autoComplete="current-password"
@@ -211,22 +213,22 @@ export default function SignInScreen() {
                 />
                 {server.trim() ? (
                   <Text accessibilityRole="link" onPress={() => void Linking.openURL(`${normalizeServer(server)}/recovery`)} className="self-end text-[13px] text-muted-foreground">
-                    Forgot password?
+                    {t('auth.login.forgotPassword')}
                   </Text>
                 ) : null}
-                <Button label="Sign in" size="lg" block loading={busy === 'password'} disabled={busy !== null || !server || !email || !password} onPress={submitCredentials} />
+                <Button label={t('auth.login.submit')} size="lg" block loading={busy === 'password'} disabled={busy !== null || !server || !email || !password} onPress={submitCredentials} />
                 {passkeys || providers.length > 0 ? (
                   <>
                     <View className="flex-row items-center gap-3">
                       <View className="h-px flex-1 bg-border" />
-                      <Text className="text-[12px] text-muted-foreground">or</Text>
+                      <Text className="text-[12px] text-muted-foreground">{t('auth.mobile.or')}</Text>
                       <View className="h-px flex-1 bg-border" />
                     </View>
-                    {passkeys ? <Button label="Sign in with a passkey" variant="outline" size="lg" block loading={busy === 'passkey'} disabled={busy !== null} onPress={() => void continueWithPasskey()} /> : null}
+                    {passkeys ? <Button label={t('auth.login.passkey')} variant="outline" size="lg" block loading={busy === 'passkey'} disabled={busy !== null} onPress={() => void continueWithPasskey()} /> : null}
                     {providers.map((provider) => (
                       <Button
                         key={provider}
-                        label={`Continue with ${providerLabel(provider, options.data?.oidc_name)}`}
+                        label={t('auth.providerButtons.continueWith', { name: providerLabel(provider, options.data?.oidc_name) })}
                         icon={provider}
                         variant="outline"
                         size="lg"
@@ -243,7 +245,7 @@ export default function SignInScreen() {
             ) : step.name === 'password' ? (
               <>
                 <Input
-                  label="Password"
+                  label={t('auth.password')}
                   required
                   secureTextEntry
                   autoComplete="current-password"
@@ -256,14 +258,14 @@ export default function SignInScreen() {
                   error={error}
                 />
                 <View className="gap-3">
-                  <Button label="Connect and sign in" size="lg" block loading={busy !== null} disabled={!linkPassword} onPress={() => submitLink(step)} />
-                  <Button label="Back" variant="outline" size="lg" block disabled={busy !== null} onPress={() => back()} />
+                  <Button label={t('auth.linkProvider.submit')} size="lg" block loading={busy !== null} disabled={!linkPassword} onPress={() => submitLink(step)} />
+                  <Button label={t('auth.back')} variant="outline" size="lg" block disabled={busy !== null} onPress={() => back()} />
                 </View>
               </>
             ) : (
               <>
                 <Input
-                  label="Code"
+                  label={t('auth.mobile.codeLabel')}
                   required
                   placeholder="123456"
                   autoCapitalize="none"
@@ -277,9 +279,9 @@ export default function SignInScreen() {
                   error={error}
                 />
                 <View className="gap-3">
-                  <Button label="Verify" size="lg" block loading={busy !== null} disabled={!code.trim()} onPress={() => submitCode(step)} />
+                  <Button label={t('auth.twoFactor.verify')} size="lg" block loading={busy !== null} disabled={!code.trim()} onPress={() => submitCode(step)} />
                   <Button
-                    label="Back"
+                    label={t('auth.back')}
                     variant="outline"
                     size="lg"
                     block
@@ -291,15 +293,15 @@ export default function SignInScreen() {
             )}
           </View>
         </View>
-        {adding ? <Button label="Cancel" variant="ghost" muted disabled={busy !== null} onPress={() => router.back()} /> : null}
+        {adding ? <Button label={t('auth.cancel')} variant="ghost" muted disabled={busy !== null} onPress={() => router.back()} /> : null}
         {/* accounts still saved on this phone (signed out of one, or its session ended): open one without a password */}
         {!adding && credentials && accounts.length > 0 ? (
           <View className="mt-4 w-full max-w-115 gap-2 self-center">
-            <Text className="text-center text-[13px] leading-[19.5px] text-muted-foreground">Or continue with a saved account</Text>
+            <Text className="text-center text-[13px] leading-[19.5px] text-muted-foreground">{t('auth.mobile.savedAccounts')}</Text>
             {accounts.map((account) => (
               <Button
                 key={accountKey(account)}
-                label={`${account.email ?? 'Account'} · ${serverHost(account.server)}`}
+                label={`${account.email ?? t('auth.mobile.accountFallback')} · ${serverHost(account.server)}`}
                 variant="outline"
                 block
                 disabled={busy !== null}
@@ -309,13 +311,13 @@ export default function SignInScreen() {
           </View>
         ) : null}
         <Text className="mt-4 w-full max-w-115 self-center text-center text-[12px] leading-[18px] text-muted-foreground">
-          By signing in, you agree to the{' '}
+          {t('auth.mobile.legalPrefix')}{' '}
           <Text accessibilityRole="link" onPress={() => void WebBrowser.openBrowserAsync(TERMS_OF_SERVICE_URL).catch(() => undefined)} className="text-[12px] leading-[18px] text-muted-foreground underline">
-            Terms of service
+            {t('auth.mobile.termsOfService')}
           </Text>{' '}
-          and the{' '}
+          {t('auth.mobile.legalAnd')}{' '}
           <Text accessibilityRole="link" onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL).catch(() => undefined)} className="text-[12px] leading-[18px] text-muted-foreground underline">
-            Privacy policy
+            {t('auth.mobile.privacyPolicy')}
           </Text>
           .
         </Text>

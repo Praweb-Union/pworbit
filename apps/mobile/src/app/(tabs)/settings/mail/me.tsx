@@ -5,10 +5,12 @@ import { Note, SettingsCard, SettingsShell, WORKSPACE_NAV } from '../../../../co
 import { mailKeys } from '../../../../data/keys'
 import { mailSendingKeys } from '../../../../data/mail-sending-api'
 import { useMailEnabled } from '../../../../hooks/mail'
+import { useTranslation } from '../../../../i18n'
 import { useOrbit } from '../../../../orbit-context'
 
 /** The web's Settings → Mail → Mail preferences: each member's signatures, undo send delay, swipe actions, snippets and vacation reply. */
 export default function MyMailScreen() {
+  const { t } = useTranslation()
   const { workspaceId } = useOrbit()
   const queryClient = useQueryClient()
   const mailEnabled = useMailEnabled()
@@ -19,7 +21,7 @@ export default function MyMailScreen() {
       ),
     )
   return (
-    <SettingsShell title="Settings" nav={WORKSPACE_NAV} onRefresh={mailEnabled ? refresh : undefined}>
+    <SettingsShell title={t('mail.mobileSettings.common.settings')} nav={WORKSPACE_NAV} onRefresh={mailEnabled ? refresh : undefined}>
       {mailEnabled ? (
         <>
           <SignaturesCard />
@@ -29,8 +31,8 @@ export default function MyMailScreen() {
           <VacationCard />
         </>
       ) : (
-        <SettingsCard title="Mail preferences">
-          <Note>Mail is off on this Orbit server.</Note>
+        <SettingsCard title={t('mail.mobileSettings.mailPreferences.title')}>
+          <Note>{t('mail.mobileSettings.common.mailOff')}</Note>
         </SettingsCard>
       )}
     </SettingsShell>

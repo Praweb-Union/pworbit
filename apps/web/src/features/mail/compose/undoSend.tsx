@@ -13,6 +13,7 @@ import { problemText } from '../mailLib'
 import { sendTimeLabel } from './composeLib'
 import { UndoSendToast } from './UndoSendToast'
 import { useMailTimeZone } from './useMailTimeZone'
+import { i18n } from '@/lib/i18n'
 
 /** Below this the message is as good as gone: no Undo is offered (an undo time of 0). */
 const MIN_UNDO_MS = 1000
@@ -76,7 +77,7 @@ export function useAnnounceSent() {
       const serverLeft = Date.parse(outbound.release_at) - Date.now()
       const left = undoSeconds === undefined ? serverLeft : serverLeft > 0 ? Math.min(serverLeft, undoSeconds * 1000) : undoSeconds * 1000
       if (!outbound.scheduled && !(left >= MIN_UNDO_MS)) {
-        toast.success('Message sent')
+        toast.success(i18n.t('mail.web.common.messageSent'))
         return
       }
       const id = undoToastId(outbound.id)
@@ -96,14 +97,18 @@ export function useAnnounceSent() {
         cancelAsync.current(outbound.id).then(reopen, (error: unknown) =>
           toast.error(
             error instanceof ApiProblem && error.code === 'already_sent'
-              ? 'Too late: the message was already sent.'
-              : problemText(error, 'The message could not be stopped. Check Sent.'),
+              ? i18n.t('mail.web.common.tooLateSent')
+              : problemText(error, i18n.t('mail.web.common.stopFailed')),
           ),
         )
       }
       timer = setTimeout(finish, outbound.scheduled ? SCHEDULED_TOAST_MS : left)
       setPending([...pending, { id, outboundId: outbound.id, undo, finish }])
-      const title = outbound.scheduled ? `Scheduled for ${sendTimeLabel(new Date(outbound.release_at), new Date(), timeZone, true)}` : 'Message sent'
+      const title = outbound.scheduled
+        ? i18n.t('mail.web.undoSend.scheduledFor', {
+            time: sendTimeLabel(new Date(outbound.release_at), new Date(), timeZone, true),
+          })
+        : i18n.t('mail.web.common.messageSent')
       toast.custom(() => <UndoSendToast title={title} countdownMs={outbound.scheduled ? null : left} onUndo={undo} />, {
         id,
         duration: Infinity,

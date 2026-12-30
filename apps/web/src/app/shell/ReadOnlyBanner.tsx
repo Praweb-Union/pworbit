@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Lock } from 'reicon-react'
 import { PAYMENT_REQUIRED_EVENT } from '@/api/client'
 import { useWorkspaceBilling } from '@/features/workspaces/billing'
+import { useTranslation } from '@/lib/i18n'
 
 const DAY_MILLIS = 24 * 60 * 60 * 1000
 
@@ -13,6 +14,7 @@ const DAY_MILLIS = 24 * 60 * 60 * 1000
  */
 export function ReadOnlyBanner() {
   const billing = useWorkspaceBilling()
+  const { t } = useTranslation()
   const { refetch } = billing
   const [openedAt] = useState(Date.now)
 
@@ -32,10 +34,10 @@ export function ReadOnlyBanner() {
         className="flex min-h-8 shrink-0 items-center justify-center gap-2 border-b border-destructive/20 bg-destructive/10 px-3 py-1 text-xs text-destructive dark:bg-destructive/20"
       >
         <span className="min-w-0 truncate font-medium">
-          Trial: {days} {days === 1 ? 'day' : 'days'} left
+          {t('ui.trialLeft', { days, unit: t(days === 1 ? 'ui.day' : 'ui.days') })}
         </span>
         <Link to="/settings/billing" className="shrink-0 font-semibold text-destructive underline underline-offset-4">
-          {data.can_manage ? 'Choose a plan' : 'View billing'}
+          {data.can_manage ? t('ui.choosePlan') : t('ui.viewBilling')}
         </Link>
       </div>
     )
@@ -48,9 +50,9 @@ export function ReadOnlyBanner() {
       className="flex min-h-8 shrink-0 items-center justify-center gap-2 border-b border-border bg-muted px-3 py-1 text-xs text-muted-foreground"
     >
       <Lock className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">This workspace is read-only because it has no active subscription.</span>
+      <span className="min-w-0 truncate">{t('ui.readOnly')}</span>
       <Link to="/settings/billing" className="shrink-0 font-medium text-foreground underline-offset-4 hover:underline">
-        {data.can_manage ? 'Choose a plan' : 'View billing'}
+        {data.can_manage ? t('ui.choosePlan') : t('ui.viewBilling')}
       </Link>
     </div>
   )

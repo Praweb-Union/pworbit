@@ -6,20 +6,22 @@ import type { CustomPageMode, CustomPagePolicy } from '@orbit/api/generated/type
 import { ConfirmDialog, type ConfirmRequest } from '../../../../components/settings/Dialog'
 import { AdminShell, Note, OptionHint, OptionText, Segmented, SetByEnvironment, SettingsCard, SettingsRow, Toggle } from '../../../../components/settings/Shell'
 import { useInstanceSettings, useRemoveKlipy, useSaveKlipy, useSetCustomPagePolicy, useSetRegistration } from '../../../../hooks/admin'
+import { useTranslation } from '../../../../i18n'
 import { errorMessage } from '../../../../session-context'
 import { Button, Input } from '../../../../ui'
 
 /** The web's Admin → General: who can create an account, which sites custom pages may show, and the KLIPY key for GIFs and stickers in chat. */
 export default function AdminGeneralScreen() {
+  const { t } = useTranslation()
   const settings = useInstanceSettings()
   return (
     <AdminShell onRefresh={() => settings.refetch()}>
-      {settings.isPending ? <SettingsCard title="General"><Note loading>Loading settings…</Note></SettingsCard> : null}
+      {settings.isPending ? <SettingsCard title={t('admin.mobile.index.general')}><Note loading>{t('admin.mobile.index.loadingSettings')}</Note></SettingsCard> : null}
       {settings.isError ? (
-        <SettingsCard title="General">
+        <SettingsCard title={t('admin.mobile.index.general')}>
           <View className="flex-row items-center gap-2">
-            <Note error>Settings could not be loaded.</Note>
-            <Button label="Retry" variant="ghost" onPress={() => void settings.refetch()} />
+            <Note error>{t('admin.mobile.index.loadFailed')}</Note>
+            <Button label={t('admin.mobile.index.retry')} variant="ghost" onPress={() => void settings.refetch()} />
           </View>
         </SettingsCard>
       ) : null}
@@ -35,34 +37,36 @@ export default function AdminGeneralScreen() {
 }
 
 function RegistrationCard({ open, ready, locked }: { open: boolean; ready: boolean; locked: boolean }) {
+  const { t } = useTranslation()
   const setRegistration = useSetRegistration()
   return (
-    <SettingsCard title="Registration" description="Who can create an account on this Orbit." flush>
+    <SettingsCard title={t('admin.mobile.index.registration')} description={t('admin.mobile.index.registrationDesc')} flush>
       <SettingsRow first>
-        <OptionText title="Open registration" help={ready ? 'On: anyone can create an account, with a link sent to their email or with a sign-in provider. Off: people join only by invitation.' : undefined}>
-          {ready ? null : <OptionHint>Set up a mail server in Email or a sign-in provider first: it confirms the email of a new account.</OptionHint>}
+        <OptionText title={t('admin.mobile.index.openRegistration')} help={ready ? t('admin.mobile.index.openRegistrationHelp') : undefined}>
+          {ready ? null : <OptionHint>{t('admin.mobile.index.openRegistrationSetupHint')}</OptionHint>}
           {locked ? <SetByEnvironment variable="ORBIT_OPEN_REGISTRATION" /> : null}
           {setRegistration.isError ? <OptionHint error>{errorMessage(setRegistration.error)}</OptionHint> : null}
         </OptionText>
-        <Toggle label="Open registration" value={open} disabled={locked || (!ready && !open) || setRegistration.isPending} onChange={(checked) => setRegistration.mutate(checked)} />
+        <Toggle label={t('admin.mobile.index.openRegistration')} value={open} disabled={locked || (!ready && !open) || setRegistration.isPending} onChange={(checked) => setRegistration.mutate(checked)} />
       </SettingsRow>
     </SettingsCard>
   )
 }
 
-const MODES: readonly { value: CustomPageMode; label: string }[] = [
-  { value: 'any', label: 'Any site' },
-  { value: 'listed', label: 'Only these' },
-  { value: 'off', label: 'Off' },
+const MODES: readonly { value: CustomPageMode; labelKey: string }[] = [
+  { value: 'any', labelKey: 'admin.mobile.index.modeAny' },
+  { value: 'listed', labelKey: 'admin.mobile.index.modeListed' },
+  { value: 'off', labelKey: 'admin.mobile.index.modeOff' },
 ]
 
 const MODE_HELP: Record<CustomPageMode, string> = {
-  any: "Workspace owners and admins can add pages from any https site. Each user's browser allows only the sites of the pages that this user sees.",
-  listed: 'Pages must be on one of these origins. A page whose origin you remove stays, but Orbit does not show it.',
-  off: 'No custom pages show, and none can be added. The pages stay for later.',
+  any: 'admin.mobile.index.modeAnyHelp',
+  listed: 'admin.mobile.index.modeListedHelp',
+  off: 'admin.mobile.index.modeOffHelp',
 }
 
 function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked: boolean }) {
+  const { t } = useTranslation()
   const setPolicy = useSetCustomPagePolicy()
   const saved = policy.origins.join('\n')
   const [mode, setMode] = useState(policy.mode)
@@ -70,21 +74,22 @@ function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked:
   const entries = text.split(/[\s,]+/).filter(Boolean)
   const changed = mode !== policy.mode || entries.join('\n') !== saved
   const busy = locked || setPolicy.isPending
+  const modes = MODES.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))
   return (
     <SettingsCard
-      title="Custom pages"
-      description="Workspace owners and admins can show web pages in their sidebar. Orbit frames them in a sandbox; each site must allow Orbit in its frame-ancestors."
+      title={t('admin.mobile.index.customPages')}
+      description={t('admin.mobile.index.customPagesDesc')}
     >
-      <Segmented label="Which sites" value={mode} options={MODES} disabled={busy} onChange={setMode} />
-      <Note>{MODE_HELP[mode]}</Note>
+      <Segmented label={t('admin.mobile.index.whichSites')} value={mode} options={modes} disabled={busy} onChange={setMode} />
+      <Note>{t(MODE_HELP[mode])}</Note>
       {mode === 'listed' ? (
         <Input
-          label="Allowed origins"
-          help="One https origin per line, without a path."
+          label={t('admin.mobile.index.allowedOrigins')}
+          help={t('admin.mobile.index.allowedOriginsHelp')}
           value={text}
           onChangeText={setText}
           editable={!busy}
-          placeholder={'https://grafana.example.com\nhttps://deploys.example.com'}
+          placeholder={t('admin.mobile.index.allowedOriginsPlaceholder')}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
@@ -96,7 +101,7 @@ function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked:
       {locked ? null : (
         <View className="flex-row justify-end">
           <Button
-            label="Save"
+            label={t('admin.mobile.index.save')}
             disabled={!changed || setPolicy.isPending}
             onPress={() =>
               setPolicy.mutate(
@@ -117,6 +122,7 @@ function CustomPagesCard({ policy, locked }: { policy: CustomPagePolicy; locked:
 }
 
 function KlipyCard({ keySet, locked }: { keySet: boolean; locked: boolean }) {
+  const { t } = useTranslation()
   const save = useSaveKlipy()
   const remove = useRemoveKlipy()
   const [apiKey, setApiKey] = useState('')
@@ -131,19 +137,19 @@ function KlipyCard({ keySet, locked }: { keySet: boolean; locked: boolean }) {
 
   return (
     <SettingsCard
-      title="GIFs and stickers"
-      description="With a KLIPY API key, chat members can search and send GIFs and stickers from KLIPY. Orbit searches KLIPY for them, so the app never sees the key."
+      title={t('admin.mobile.index.gifsAndStickers')}
+      description={t('admin.mobile.index.gifsAndStickersDesc')}
       actions={
         keySet && !locked ? (
           <Button
-            label="Remove"
+            label={t('admin.mobile.index.remove')}
             variant="destructive"
             disabled={busy}
             onPress={() =>
               setConfirm({
-                title: 'Remove the KLIPY key?',
-                description: 'Chat members can no longer send GIFs and stickers from KLIPY. Messages that have one keep it.',
-                confirmLabel: 'Remove',
+                title: t('admin.mobile.index.removeKlipyTitle'),
+                description: t('admin.mobile.index.removeKlipyDesc'),
+                confirmLabel: t('admin.mobile.index.remove'),
                 danger: true,
                 onConfirm: () => remove.mutate(undefined, { onSuccess: () => setApiKey('') }),
               })
@@ -154,13 +160,13 @@ function KlipyCard({ keySet, locked }: { keySet: boolean; locked: boolean }) {
     >
       <View className="gap-4">
         <Input
-          label="KLIPY API key"
-          help="The key of your app at KLIPY (klipy.com). Orbit stores it encrypted and never shows it again."
+          label={t('admin.mobile.index.klipyApiKey')}
+          help={t('admin.mobile.index.klipyApiKeyHelp')}
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="off"
-          placeholder={keySet ? 'Saved. Enter a new key to replace it.' : undefined}
+          placeholder={keySet ? t('admin.mobile.index.klipyKeySavedPlaceholder') : undefined}
           editable={!locked && !save.isPending}
           value={apiKey}
           onChangeText={edit}
@@ -168,10 +174,10 @@ function KlipyCard({ keySet, locked }: { keySet: boolean; locked: boolean }) {
         {locked ? <SetByEnvironment variable="ORBIT_KLIPY_API_KEY" /> : null}
         {save.isError ? <Note error>{errorMessage(save.error)}</Note> : null}
         {remove.isError ? <Note error>{errorMessage(remove.error)}</Note> : null}
-        {save.isSuccess ? <Note>KLIPY key saved.</Note> : null}
+        {save.isSuccess ? <Note>{t('admin.mobile.index.klipyKeySaved')}</Note> : null}
         <View className="flex-row justify-end">
           <Button
-            label={save.isPending ? 'Saving…' : 'Save key'}
+            label={save.isPending ? t('admin.mobile.index.saving') : t('admin.mobile.index.saveKey')}
             disabled={locked || busy || apiKey.trim() === ''}
             onPress={() => save.mutate(apiKey, { onSuccess: () => setApiKey('') })}
           />

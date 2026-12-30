@@ -4,6 +4,7 @@ import type { CustomStickerRecord, KlipyItem } from '@orbit/api/generated/types.
 import { Tip } from '@/components/common/Tip'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { searchStickers } from '@/lib/customSticker'
+import { useTranslation } from '@/lib/i18n'
 import { KlipyResults, PoweredByKlipy } from './KlipyResults'
 
 /**
@@ -23,10 +24,11 @@ export function StickerPicker({
   onPick: (sticker: CustomStickerRecord) => void
   onPickKlipy: (sticker: KlipyItem) => void
 }) {
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const found = searchStickers(stickers, search)
   // KLIPY's rules: a field that searches KLIPY names it
-  const placeholder = klipyWorkspaceId ? 'Search stickers and KLIPY' : 'Search stickers'
+  const placeholder = klipyWorkspaceId ? t('chat.composer.searchStickersAndKlipy') : t('chat.composer.searchStickers')
   return (
     <div data-slot="sticker-picker" className="flex max-h-[380px] w-[344px] max-w-[calc(100vw-2rem)] flex-col">
       <div className="p-2">
@@ -39,8 +41,8 @@ export function StickerPicker({
       </div>
       <div data-slot="klipy-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {found.length > 0 ? (
-          <section aria-label={klipyWorkspaceId ? 'Stickers of this workspace' : undefined}>
-            {klipyWorkspaceId ? <h3 className="px-1 pb-1 text-xs font-medium text-muted-foreground">This workspace</h3> : null}
+          <section aria-label={klipyWorkspaceId ? t('chat.composer.stickersOfWorkspace') : undefined}>
+            {klipyWorkspaceId ? <h3 className="px-1 pb-1 text-xs font-medium text-muted-foreground">{t('chat.composer.thisWorkspace')}</h3> : null}
             <div data-slot="sticker-grid" className="grid grid-cols-4 gap-1">
               {found.map((sticker) => (
                 <Tip key={sticker.id} label={sticker.name}>
@@ -58,10 +60,10 @@ export function StickerPicker({
             </div>
           </section>
         ) : klipyWorkspaceId ? null : (
-          <p className="px-1 pb-1 text-sm text-muted-foreground">No stickers match</p>
+          <p className="px-1 pb-1 text-sm text-muted-foreground">{t('chat.composer.noStickersMatch')}</p>
         )}
         {klipyWorkspaceId ? (
-          <section aria-label="Stickers from KLIPY" className="not-first:mt-3">
+          <section aria-label={t('chat.composer.stickersFromKlipy')} className="not-first:mt-3">
             <h3 className="px-1 pb-1 text-xs font-medium text-muted-foreground">KLIPY</h3>
             <KlipyResults workspaceId={klipyWorkspaceId} catalog="stickers" search={search} onPick={onPickKlipy} />
           </section>

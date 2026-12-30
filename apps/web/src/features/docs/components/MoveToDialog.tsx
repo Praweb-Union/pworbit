@@ -7,6 +7,7 @@ import { moveDestinations } from '@orbit/database/moves'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Emoji } from '@/components/common/Emoji'
 import { Modal } from '@/components/common/Modal'
+import { useTranslation } from '@/lib/i18n'
 import { PRIVATE_SPACE, ancestorsOf, pageTitle, spaceLabel, teamspaceSpace, type SpaceKey } from '@/features/docs/pageTree'
 import type { MoveDestination } from '@/features/docs/useMovePageTo'
 
@@ -24,6 +25,7 @@ export function MoveToDialog({
   onPick: (destination: MoveDestination) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
 
@@ -37,13 +39,13 @@ export function MoveToDialog({
   )
 
   return (
-    <Modal title="Move to" onClose={onClose}>
-      <Command shouldFilter={false} label="Move to" className="gap-2 bg-transparent p-0">
-        <CommandInput autoFocus placeholder="Move to a space, page or database…" value={query} onValueChange={setQuery} />
+    <Modal title={t('docs.components.moveTo.title')} onClose={onClose}>
+      <Command shouldFilter={false} label={t('docs.components.moveTo.title')} className="gap-2 bg-transparent p-0">
+        <CommandInput autoFocus placeholder={t('docs.components.moveTo.placeholder')} value={query} onValueChange={setQuery} />
         <CommandList className="max-h-[360px]">
-          <CommandEmpty className="px-3 py-7 text-[0.8125rem] text-muted-foreground/70">No pages found</CommandEmpty>
+          <CommandEmpty className="px-3 py-7 text-[0.8125rem] text-muted-foreground/70">{t('docs.components.moveTo.noPages')}</CommandEmpty>
           {spaces.length > 0 ? (
-            <CommandGroup heading="Spaces">
+            <CommandGroup heading={t('docs.components.moveTo.spaces')}>
               {spaces.map((space) => (
                 <CommandItem
                   key={space}
@@ -58,7 +60,7 @@ export function MoveToDialog({
             </CommandGroup>
           ) : null}
           {targets.length > 0 ? (
-            <CommandGroup heading="Pages and databases">
+            <CommandGroup heading={t('docs.components.moveTo.pagesAndDatabases')}>
               {targets.map((page) => {
                 const parent = ancestorsOf(pages, page.id).at(-1)
                 return (
@@ -73,7 +75,7 @@ export function MoveToDialog({
                       <span className="truncate">{pageTitle(page)}</span>
                       {parent ? <span className="truncate text-[0.6875rem] text-muted-foreground/70">{pageTitle(parent)}</span> : null}
                     </span>
-                    {page.kind === 'database' ? <span className="shrink-0 text-[0.6875rem] text-muted-foreground/70">As a row</span> : null}
+                    {page.kind === 'database' ? <span className="shrink-0 text-[0.6875rem] text-muted-foreground/70">{t('docs.components.moveTo.asRow')}</span> : null}
                   </CommandItem>
                 )
               })}

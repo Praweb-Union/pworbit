@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react'
 import { Danger } from 'reicon-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from './EmptyState'
+import { i18n } from '@/lib/i18n'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -30,9 +31,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, { error: unknow
       <div role="alert" data-slot="error-boundary" className="grid min-h-full flex-1 place-items-center p-6">
         <EmptyState
           icon={Danger}
-          title="Something went wrong"
-          description="This part of Orbit stopped working. Reload the page to try again."
-          action={<Button onClick={() => window.location.reload()}>Reload</Button>}
+          title={i18n.t('ui.errorTitle')}
+          description={i18n.t('ui.errorDescription')}
+          action={<Button onClick={() => window.location.reload()}>{i18n.t('ui.reload')}</Button>}
         />
       </div>
     )

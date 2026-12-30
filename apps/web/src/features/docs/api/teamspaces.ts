@@ -4,19 +4,20 @@ import { createTeamspace, deleteTeamspace, listTeamspaces, moveTeamspace, update
 import type { CreateTeamspaceBody, Teamspace } from '@orbit/api/generated/types.gen'
 import { ApiProblem } from '@orbit/api/problem'
 import { queryKeys } from '@/api/queryKeys'
+import { i18n } from '@/lib/i18n'
 
 type ApiClient = ReturnType<typeof createApiClient>
 
 /** A user-facing sentence for a failed teamspace delete. */
 export function teamspaceDeleteError(error: unknown): string {
   if (error instanceof ApiProblem) {
-    if (error.code === 'teamspace_not_empty') return 'Move or delete its pages before deleting this teamspace.'
-    if (error.code === 'last_teamspace') return 'A workspace keeps at least one teamspace.'
-    if (error.status === 403) return 'Only workspace owners and admins can delete teamspaces.'
-    if (error.status === 404) return 'This teamspace no longer exists.'
-    if (error.status === 409) return 'This teamspace changed. Try again.'
+    if (error.code === 'teamspace_not_empty') return i18n.t('docs.api.teamspaces.notEmpty')
+    if (error.code === 'last_teamspace') return i18n.t('docs.api.teamspaces.lastTeamspace')
+    if (error.status === 403) return i18n.t('docs.api.teamspaces.adminsOnly')
+    if (error.status === 404) return i18n.t('docs.api.teamspaces.notFound')
+    if (error.status === 409) return i18n.t('docs.api.teamspaces.changed')
   }
-  return 'Could not delete the teamspace.'
+  return i18n.t('docs.api.teamspaces.deleteFailed')
 }
 
 function sortTeamspaces(teamspaces: Teamspace[]): Teamspace[] {

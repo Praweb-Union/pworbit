@@ -12,6 +12,7 @@ import { timeOfDay } from '../../../../../data/format'
 import { dateTime, mailProblem } from '../../../../../data/mail-settings'
 import { useAdminMail, useCertificateWrites, useCreateTestAddress, useMailCertificate, useSetAdminMail, useSetMailHostname, useTestAddress } from '../../../../../hooks/admin-mail'
 import { useMailProviders } from '../../../../../hooks/mail-domains'
+import { i18n, useTranslation } from '../../../../../i18n'
 import { useTheme } from '../../../../../theme'
 import { Button, Input, LabelTip, Spinner, Text } from '../../../../../ui'
 
@@ -23,17 +24,18 @@ type Notice = { text: string; error?: boolean } | null
  * message. The providers are on Admin → Mail → Providers, the send limits on the Limits page.
  */
 export default function AdminMailScreen() {
+  const { t } = useTranslation()
   const admin = useAdminMail()
   const providers = useMailProviders('instance')
   const hasProviders = (providers.data?.providers.length ?? 0) > 0
   return (
     <AdminShell onRefresh={() => Promise.all([admin.refetch(), providers.refetch()])}>
-      {admin.isPending ? <SettingsCard title="Mail"><Note loading>Loading mail settings…</Note></SettingsCard> : null}
+      {admin.isPending ? <SettingsCard title={t('admin.mobile.mail.title')}><Note loading>{t('admin.mobile.mail.loading')}</Note></SettingsCard> : null}
       {admin.isError ? (
-        <SettingsCard title="Mail">
+        <SettingsCard title={t('admin.mobile.mail.title')}>
           <View className="flex-row flex-wrap items-center gap-2">
-            <Note error>{mailProblem(admin.error, 'Mail settings could not be loaded.')}</Note>
-            <Button label="Retry" variant="ghost" onPress={() => void admin.refetch()} />
+            <Note error>{mailProblem(admin.error, t('admin.mobile.mail.loadFailed'))}</Note>
+            <Button label={t('admin.mobile.mail.retry')} variant="ghost" onPress={() => void admin.refetch()} />
           </View>
         </SettingsCard>
       ) : null}
@@ -50,6 +52,7 @@ export default function AdminMailScreen() {
 }
 
 function DomainsCard({ admin }: { admin: MailAdmin }) {
+  const { t } = useTranslation()
   const save = useSetAdminMail()
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
@@ -58,53 +61,53 @@ function DomainsCard({ admin }: { admin: MailAdmin }) {
     setNotice(null)
     save.mutate(body, {
       onSuccess: () => setNotice({ text: done }),
-      onError: (error) => setNotice({ text: mailProblem(error, 'The setting could not be saved.'), error: true }),
+      onError: (error) => setNotice({ text: mailProblem(error, t('admin.mobile.mail.saveFailed')), error: true }),
     })
   }
   const toggle = () =>
     setConfirm(enabled
       ? {
-          title: 'Disable Mail?',
-          description: 'Mail is hidden for everyone and the workspace mail API refuses. Mail for domains added before still arrives and shows again when you enable it.',
-          confirmLabel: 'Disable',
+          title: t('admin.mobile.mail.disableConfirmTitle'),
+          description: t('admin.mobile.mail.disableConfirmDesc'),
+          confirmLabel: t('admin.mobile.mail.disable'),
           danger: true,
-          onConfirm: () => saveSwitch({ mail_enabled: false }, 'Mail is off'),
+          onConfirm: () => saveSwitch({ mail_enabled: false }, t('admin.mobile.mail.mailOff')),
         }
       : {
-          title: 'Enable Mail?',
-          description: 'Every workspace gets the Mail app and its settings.',
-          confirmLabel: 'Enable',
-          onConfirm: () => saveSwitch({ mail_enabled: true }, 'Mail is on'),
+          title: t('admin.mobile.mail.enableConfirmTitle'),
+          description: t('admin.mobile.mail.enableConfirmDesc'),
+          confirmLabel: t('admin.mobile.mail.enable'),
+          onConfirm: () => saveSwitch({ mail_enabled: true }, t('admin.mobile.mail.mailOn')),
         })
 
   return (
     <SettingsCard
-      title="Mail"
-      description="Orbit receives and sends mail for the verified domains of each workspace, through its own SMTP listener or through a mail provider. Enabled: every workspace gets the Mail app and its settings. Disabled: Mail is hidden for everyone and the workspace mail API refuses. Mail for domains added before still arrives and shows again when you enable it."
-      actions={<Button label={enabled ? 'Disable' : 'Enable'} variant={enabled ? 'outline' : 'primary'} disabled={save.isPending} onPress={toggle} />}
+      title={t('admin.mobile.mail.title')}
+      description={t('admin.mobile.mail.domainsDescription')}
+      actions={<Button label={enabled ? t('admin.mobile.mail.disable') : t('admin.mobile.mail.enable')} variant={enabled ? 'outline' : 'primary'} disabled={save.isPending} onPress={toggle} />}
       flush
     >
       <SettingsRow first>
         <OptionText
-          title="Workspaces can add their own providers"
-          help="Owners and admins connect their own PostShiba, Cloudflare, Postmark, Mailgun, Resend or SES account, and their own send routes. Off: no new ones; existing ones keep working."
+          title={t('admin.mobile.mail.workspaceProviders')}
+          help={t('admin.mobile.mail.workspaceProvidersHelp')}
         />
         <Toggle
-          label="Workspaces can add their own providers"
+          label={t('admin.mobile.mail.workspaceProviders')}
           value={admin.workspace_providers_enabled}
           disabled={save.isPending}
-          onChange={(checked) => saveSwitch({ workspace_providers_enabled: checked }, checked ? 'Workspaces can add their own providers' : 'Workspaces cannot add their own providers')}
+          onChange={(checked) => saveSwitch({ workspace_providers_enabled: checked }, checked ? t('admin.mobile.mail.workspaceProvidersOn') : t('admin.mobile.mail.workspaceProvidersOff'))}
         />
       </SettingsRow>
       <SettingsRow>
-        <OptionText title="Mode">
+        <OptionText title={t('admin.mobile.mail.mode')}>
           <OptionHint>
             {admin.mode === 'relay'
-              ? 'Relay: a trusted mail service receives the mail and sends it to Orbit, which uses its authentication results.'
-              : 'Direct: the MX record points to Orbit, which checks SPF, DKIM and DMARC itself.'}
+              ? t('admin.mobile.mail.modeRelayHelp')
+              : t('admin.mobile.mail.modeDirectHelp')}
           </OptionHint>
         </OptionText>
-        <Badge label={admin.mode === 'relay' ? 'Relay' : 'Direct'} tone="outline" />
+        <Badge label={admin.mode === 'relay' ? t('admin.mobile.mail.modeRelay') : t('admin.mobile.mail.modeDirect')} tone="outline" />
       </SettingsRow>
       {notice ? <SettingsRow><Note error={notice.error}>{notice.text}</Note></SettingsRow> : null}
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
@@ -117,6 +120,7 @@ function DomainsCard({ admin }: { admin: MailAdmin }) {
  * each step says what to do and, where Orbit can do it, has the button.
  */
 function ReceiveSetupCard({ admin, hasProviders, refreshing, onRefresh }: { admin: MailAdmin; hasProviders: boolean; refreshing: boolean; onRefresh: () => void }) {
+  const { t } = useTranslation()
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
   const steps = serverSteps(admin, hasProviders)
@@ -128,16 +132,16 @@ function ReceiveSetupCard({ admin, hasProviders, refreshing, onRefresh }: { admi
     mail: <EnableMailButton setNotice={setNotice} />,
     hostname: <HostnameForm admin={admin} setConfirm={setConfirm} setNotice={setNotice} />,
     certificate: admin.hostname ? <GetCertificateButton /> : null,
-    domain: <View className="items-start"><Button label="Open Mail domains" size="sm" variant="outline" onPress={() => router.push('/settings/mail/domains')} /></View>,
+    domain: <View className="items-start"><Button label={t('admin.mobile.mail.openMailDomains')} size="sm" variant="outline" onPress={() => router.push('/settings/mail/domains')} /></View>,
   }
   return (
     <SettingsCard
-      title="Receive mail on this server"
-      description="The steps to make this server the MX of your domains. With an incoming provider (Admin → Mail → Providers) instead, only the domain step matters. With several servers, each one reports its own listener, certificate and client address."
+      title={t('admin.mobile.mail.receiveTitle')}
+      description={t('admin.mobile.mail.receiveDescription')}
       actions={
         <>
-          <Text className="text-[12px] text-muted-foreground tabular-nums">{done} of {steps.length} done</Text>
-          <Button label={refreshing ? 'Checking…' : 'Check again'} variant="outline" disabled={refreshing} onPress={onRefresh} />
+          <Text className="text-[12px] text-muted-foreground tabular-nums">{t('admin.mobile.mail.stepsDone', { done, total: steps.length })}</Text>
+          <Button label={refreshing ? t('admin.mobile.mail.checking') : t('admin.mobile.mail.checkAgain')} variant="outline" disabled={refreshing} onPress={onRefresh} />
         </>
       }
       flush
@@ -167,18 +171,19 @@ function ReceiveSetupCard({ admin, hasProviders, refreshing, onRefresh }: { admi
 }
 
 function EnableMailButton({ setNotice }: { setNotice: (notice: Notice) => void }) {
+  const { t } = useTranslation()
   const save = useSetAdminMail()
   return (
     <View className="items-start">
       <Button
-        label="Enable Mail"
+        label={t('admin.mobile.mail.enableMail')}
         size="sm"
         disabled={save.isPending}
         onPress={() => {
           setNotice(null)
           save.mutate({ mail_enabled: true }, {
-            onSuccess: () => setNotice({ text: 'Mail is on' }),
-            onError: (error) => setNotice({ text: mailProblem(error, 'The setting could not be saved.'), error: true }),
+            onSuccess: () => setNotice({ text: t('admin.mobile.mail.mailOn') }),
+            onError: (error) => setNotice({ text: mailProblem(error, t('admin.mobile.mail.saveFailed')), error: true }),
           })
         }}
       />
@@ -186,9 +191,8 @@ function EnableMailButton({ setNotice }: { setNotice: (notice: Notice) => void }
   )
 }
 
-const HOSTNAME_HELP = 'The SMTP greeting, the MX target of every domain, the name the certificate must cover and, for direct sending, the name of the sending address. Without it, Orbit cannot send directly.'
-
 function HostnameForm({ admin, setConfirm, setNotice }: { admin: MailAdmin; setConfirm: (request: ConfirmRequest) => void; setNotice: (notice: Notice) => void }) {
+  const { t } = useTranslation()
   const save = useSetMailHostname()
   const [draft, setDraft] = useState(admin.hostname ?? '')
   // a name saved elsewhere (another admin, the other app) replaces a draft that was not edited
@@ -200,40 +204,40 @@ function HostnameForm({ admin, setConfirm, setNotice }: { admin: MailAdmin; setC
   const value = draft.trim().toLowerCase()
   const changed = value !== (admin.hostname ?? '')
   if (admin.hostname_source === 'environment') {
-    return <LabelTip label={admin.hostname ?? ''} text={`Set by ORBIT_MAIL_HOSTNAME. ${HOSTNAME_HELP}`} className="font-mono text-[13px]" />
+    return <LabelTip label={admin.hostname ?? ''} text={t('admin.mobile.mail.hostnameSetByEnv', { help: t('admin.mobile.mail.hostnameHelp') })} className="font-mono text-[13px]" />
   }
   const store = () => {
     setNotice(null)
     save.mutate(value || null, {
       onSuccess: (certificate) => {
         setDraft(certificate.hostname ?? '')
-        setNotice({ text: certificate.hostname ? `The mail hostname is ${certificate.hostname}` : 'The mail hostname is removed' })
+        setNotice({ text: certificate.hostname ? t('admin.mobile.mail.hostnameSaved', { hostname: certificate.hostname }) : t('admin.mobile.mail.hostnameRemoved') })
       },
-      onError: (error) => setNotice({ text: mailProblem(error, 'The mail hostname could not be saved.'), error: true }),
+      onError: (error) => setNotice({ text: mailProblem(error, t('admin.mobile.mail.hostnameSaveFailed')), error: true }),
     })
   }
   const submit = () =>
     admin.hostname
       ? setConfirm({
-          title: value ? `Change the mail hostname to ${value}?` : 'Remove the mail hostname?',
-          description: 'The MX record and the SPF record of every domain must point to the new name, and the certificate must cover it. Get a new certificate after the change. Other servers take the new name within a minute.',
-          confirmLabel: value ? 'Change' : 'Remove',
+          title: value ? t('admin.mobile.mail.hostnameChangeConfirmTitle', { hostname: value }) : t('admin.mobile.mail.hostnameRemoveConfirmTitle'),
+          description: t('admin.mobile.mail.hostnameConfirmDesc'),
+          confirmLabel: value ? t('admin.mobile.mail.change') : t('admin.mobile.mail.remove'),
           danger: true,
           onConfirm: store,
         })
       : store()
   return (
     <Input
-      accessibilityLabel="Mail hostname"
+      accessibilityLabel={t('admin.mobile.mail.hostnameA11y')}
       autoCapitalize="none"
       autoCorrect={false}
       keyboardType="url"
-      placeholder="mx.example.com"
+      placeholder={t('admin.mobile.mail.hostnamePlaceholder')}
       value={draft}
       onChangeText={setDraft}
       editable={!save.isPending}
       onSubmitEditing={() => changed && submit()}
-      accessory={<Button label="Save" variant="outline" disabled={!changed || save.isPending} onPress={submit} />}
+      accessory={<Button label={t('admin.mobile.mail.save')} variant="outline" disabled={!changed || save.isPending} onPress={submit} />}
     />
   )
 }
@@ -244,6 +248,7 @@ function HostnameForm({ admin, setConfirm, setNotice }: { admin: MailAdmin; setC
  * shows that step).
  */
 function GetCertificateButton() {
+  const { t } = useTranslation()
   const certificate = useMailCertificate()
   const { start } = useCertificateWrites()
   const [notice, setNotice] = useState<Notice>(null)
@@ -253,13 +258,13 @@ function GetCertificateButton() {
     setNotice(null)
     start.mutate(data.dns_provider ? 'dns' : 'http', {
       onSuccess: (next) => setNotice(requestResult(next)),
-      onError: (error) => setNotice({ text: mailProblem(error, 'The certificate could not be requested.'), error: true }),
+      onError: (error) => setNotice({ text: mailProblem(error, t('admin.mobile.mail.certRequestFailed')), error: true }),
     })
   }
   return (
     <View className="mt-1.5 items-start gap-1.5">
       <Button
-        label={start.isPending ? 'Getting a certificate…' : data.active ? 'Renew now' : 'Get certificate'}
+        label={start.isPending ? t('admin.mobile.mail.gettingCert') : data.active ? t('admin.mobile.mail.renewNow') : t('admin.mobile.mail.getCert')}
         size="sm"
         variant="outline"
         loading={start.isPending}
@@ -271,18 +276,17 @@ function GetCertificateButton() {
   )
 }
 
-const CERTIFICATE_DESCRIPTION =
-  'The certificate the SMTP listener offers for STARTTLS. Orbit gets it from Let’s Encrypt for the mail hostname and renews it automatically: through Cloudflare when it is connected, else with the HTTP check. Every server of a cluster loads it within a minute.'
+const CERTIFICATE_DESCRIPTION_KEY = 'admin.mobile.mail.certDescription'
 
 /** The line under the card or the certificate step after a request: the web shows it as a toast. */
 function requestResult(next: MailCertificate): Notice {
-  if (next.last_error) return { text: 'No certificate. See the error in the Certificate card.', error: true }
-  if (next.pending && next.dns_provider) return { text: 'Cloudflare and Let’s Encrypt are still checking' }
-  if (next.pending?.method === 'dns') return { text: 'Add the TXT record, then verify it' }
-  return { text: 'Certificate loaded' }
+  if (next.last_error) return { text: i18n.t('admin.mobile.mail.certNoCertificate'), error: true }
+  if (next.pending && next.dns_provider) return { text: i18n.t('admin.mobile.mail.certCloudflareChecking') }
+  if (next.pending?.method === 'dns') return { text: i18n.t('admin.mobile.mail.certAddTxt') }
+  return { text: i18n.t('admin.mobile.mail.certLoaded') }
 }
 
-const METHOD_WORDS: Record<MailCertificateMethod, string> = { http: 'HTTP check', dns: 'DNS record' }
+const METHOD_WORDS: Record<MailCertificateMethod, string> = { http: 'admin.mobile.mail.methodHttp', dns: 'admin.mobile.mail.methodDns' }
 
 /**
  * **Certificate**: Orbit gets one from Let's Encrypt for the mail hostname: with a connected Cloudflare token, through
@@ -290,14 +294,15 @@ const METHOD_WORDS: Record<MailCertificateMethod, string> = { http: 'HTTP check'
  * `ORBIT_MAIL_TLS_CERT` / `ORBIT_MAIL_TLS_KEY` win and make this card read only.
  */
 function CertificateCard() {
+  const { t } = useTranslation()
   const certificate = useMailCertificate()
-  if (certificate.isPending) return <SettingsCard title="Certificate" description={CERTIFICATE_DESCRIPTION}><Note loading>Loading the certificate…</Note></SettingsCard>
+  if (certificate.isPending) return <SettingsCard title={t('admin.mobile.mail.certificate')} description={t(CERTIFICATE_DESCRIPTION_KEY)}><Note loading>{t('admin.mobile.mail.loadingCertificate')}</Note></SettingsCard>
   if (certificate.isError) {
     return (
-      <SettingsCard title="Certificate" description={CERTIFICATE_DESCRIPTION}>
+      <SettingsCard title={t('admin.mobile.mail.certificate')} description={t(CERTIFICATE_DESCRIPTION_KEY)}>
         <View className="flex-row flex-wrap items-center gap-2">
-          <Note error>{mailProblem(certificate.error, 'The certificate could not be loaded.')}</Note>
-          <Button label="Retry" variant="ghost" onPress={() => void certificate.refetch()} />
+          <Note error>{mailProblem(certificate.error, t('admin.mobile.mail.certLoadFailed'))}</Note>
+          <Button label={t('admin.mobile.mail.retry')} variant="ghost" onPress={() => void certificate.refetch()} />
         </View>
       </SettingsCard>
     )
@@ -317,23 +322,24 @@ function CertRow({ label, tip, children, first = false }: { label: string; tip?:
 }
 
 function CertificateBody({ certificate }: { certificate: MailCertificate }) {
+  const { t } = useTranslation()
   const { start, verify, cancel } = useCertificateWrites()
   const [notice, setNotice] = useState<Notice>(null)
   const busy = start.isPending || verify.isPending || cancel.isPending
   const { active, pending, hostname, dns_provider: provider } = certificate
   const fromEnvironment = certificate.source === 'environment'
   const failed = (fallback: string) => (error: unknown) => setNotice({ text: mailProblem(error, fallback), error: true })
-  const loaded = (next: MailCertificate) => setNotice(next.last_error ? { text: 'No certificate. See the error in the card.', error: true } : { text: 'Certificate loaded' })
+  const loaded = (next: MailCertificate) => setNotice(next.last_error ? { text: t('admin.mobile.mail.certNoCertificateCard'), error: true } : { text: t('admin.mobile.mail.certLoaded') })
   const request = (method: MailCertificateMethod) => {
     setNotice(null)
-    start.mutate(method, { onSuccess: (next) => setNotice(requestResult(next)), onError: failed('The certificate could not be requested.') })
+    start.mutate(method, { onSuccess: (next) => setNotice(requestResult(next)), onError: failed(t('admin.mobile.mail.certRequestFailed')) })
   }
   const primary: MailCertificateMethod = provider ? 'dns' : 'http'
   const actions = fromEnvironment || !hostname || pending?.method === 'dns' ? undefined : (
     <>
-      {provider ? null : <Button label="Use a DNS record" variant="outline" disabled={busy} onPress={() => request('dns')} />}
+      {provider ? null : <Button label={t('admin.mobile.mail.useDnsRecord')} variant="outline" disabled={busy} onPress={() => request('dns')} />}
       <Button
-        label={start.isPending && start.variables === primary ? 'Getting a certificate…' : active ? 'Renew now' : 'Get certificate'}
+        label={start.isPending && start.variables === primary ? t('admin.mobile.mail.gettingCert') : active ? t('admin.mobile.mail.renewNow') : t('admin.mobile.mail.getCert')}
         loading={start.isPending && start.variables === primary}
         disabled={busy}
         onPress={() => request(primary)}
@@ -343,37 +349,37 @@ function CertificateBody({ certificate }: { certificate: MailCertificate }) {
   const muted = 'text-[13px] leading-[19px] text-muted-foreground'
 
   return (
-    <SettingsCard title="Certificate" description={CERTIFICATE_DESCRIPTION} actions={actions} flush>
+    <SettingsCard title={t('admin.mobile.mail.certificate')} description={t(CERTIFICATE_DESCRIPTION_KEY)} actions={actions} flush>
       <>
         {fromEnvironment ? (
           <SettingsRow first>
-            <Text className={`flex-1 ${muted}`}>From the files in ORBIT_MAIL_TLS_CERT and ORBIT_MAIL_TLS_KEY. Orbit loads new files within a minute. Remove both settings to let Orbit get the certificate.</Text>
+            <Text className={`flex-1 ${muted}`}>{t('admin.mobile.mail.certFromEnv')}</Text>
           </SettingsRow>
         ) : !hostname ? (
           <SettingsRow first>
-            <Text className={`flex-1 ${muted}`}>Set the mail hostname in the Mail card to get a certificate.</Text>
+            <Text className={`flex-1 ${muted}`}>{t('admin.mobile.mail.certSetHostname')}</Text>
           </SettingsRow>
         ) : null}
         {active ? (
           <>
-            <CertRow label="Names" first={!fromEnvironment && !!hostname}>
+            <CertRow label={t('admin.mobile.mail.names')} first={!fromEnvironment && !!hostname}>
               <Text className={`text-right ${muted}`}>{active.names.join(', ')}</Text>
-              {active.covers_hostname ? null : <Badge label={`Not ${hostname}`} tone="destructive" />}
+              {active.covers_hostname ? null : <Badge label={t('admin.mobile.mail.notHostname', { hostname })} tone="destructive" />}
             </CertRow>
-            <CertRow label="Expires"><Text className={`text-right ${muted}`}>{dateTime(active.not_after)}</Text></CertRow>
+            <CertRow label={t('admin.mobile.mail.expires')}><Text className={`text-right ${muted}`}>{dateTime(active.not_after)}</Text></CertRow>
             {active.method ? (
-              <CertRow label="Checked with" tip="How Let’s Encrypt checked that this server owns the name. Automatic renewal goes through Cloudflare when it is connected, else it uses the HTTP check.">
-                <Text className={`text-right ${muted}`}>{METHOD_WORDS[active.method]}{active.issued_at ? `, ${dateTime(active.issued_at)}` : ''}</Text>
+              <CertRow label={t('admin.mobile.mail.checkedWith')} tip={t('admin.mobile.mail.checkedWithTip')}>
+                <Text className={`text-right ${muted}`}>{t(METHOD_WORDS[active.method])}{active.issued_at ? `, ${dateTime(active.issued_at)}` : ''}</Text>
               </CertRow>
             ) : null}
-            {certificate.renew_after ? <CertRow label="Renews after"><Text className={`text-right ${muted}`}>{dateTime(certificate.renew_after)}</Text></CertRow> : null}
+            {certificate.renew_after ? <CertRow label={t('admin.mobile.mail.renewsAfter')}><Text className={`text-right ${muted}`}>{dateTime(certificate.renew_after)}</Text></CertRow> : null}
           </>
         ) : !fromEnvironment && hostname ? (
           <SettingsRow first>
             <View className="flex-1 min-w-0">
               <LabelTip
-                label="No certificate yet, so the listener offers no STARTTLS."
-                text={`The HTTP check needs port 80 of ${hostname} to reach the reverse proxy, which sends /.well-known/acme-challenge/ to Orbit. Behind Coolify or Traefik, the proxy keeps that path for its own certificates, so connect Cloudflare or use a DNS record: you add a TXT record once, and again for each renewal.`}
+                label={t('admin.mobile.mail.noCertYet')}
+                text={t('admin.mobile.mail.noCertYetTip', { hostname })}
                 className={muted}
               />
             </View>
@@ -381,7 +387,7 @@ function CertificateBody({ certificate }: { certificate: MailCertificate }) {
         ) : null}
         {!fromEnvironment && hostname ? <DnsProviderRow certificate={certificate} onNotice={setNotice} /> : null}
         {pending?.method === 'dns' && provider && !start.isPending ? (
-          <SettingsRow><Text accessibilityRole="text" className={`flex-1 ${muted}`}>Orbit added the TXT record at Cloudflare, and Let’s Encrypt is checking {hostname}.</Text></SettingsRow>
+          <SettingsRow><Text accessibilityRole="text" className={`flex-1 ${muted}`}>{t('admin.mobile.mail.certDnsCloudflare', { hostname })}</Text></SettingsRow>
         ) : null}
         {pending?.method === 'dns' && !provider && pending.dns_name && pending.dns_value ? (
           <DnsStep
@@ -391,24 +397,24 @@ function CertificateBody({ certificate }: { certificate: MailCertificate }) {
             verifying={verify.isPending}
             onVerify={() => {
               setNotice(null)
-              verify.mutate(undefined, { onSuccess: loaded, onError: failed('The record could not be verified.') })
+              verify.mutate(undefined, { onSuccess: loaded, onError: failed(t('admin.mobile.mail.verifyFailed')) })
             }}
             onCancel={() => {
               setNotice(null)
-              cancel.mutate(undefined, { onError: failed('The request could not be cancelled.') })
+              cancel.mutate(undefined, { onError: failed(t('admin.mobile.mail.cancelFailed')) })
             }}
           />
         ) : null}
         {pending?.method === 'http' && !start.isPending ? (
-          <SettingsRow><Text accessibilityRole="text" className={`flex-1 ${muted}`}>Let’s Encrypt is checking {hostname} over HTTP.</Text></SettingsRow>
+          <SettingsRow><Text accessibilityRole="text" className={`flex-1 ${muted}`}>{t('admin.mobile.mail.certHttpChecking', { hostname })}</Text></SettingsRow>
         ) : null}
         {certificate.last_error ? (
           <SettingsRow>
             <View className="flex-1 min-w-0 gap-1">
               <Text accessibilityRole="alert" className="text-[13px] leading-[19px] text-destructive">
-                The last request failed{certificate.last_attempt_at ? ` (${dateTime(certificate.last_attempt_at)})` : ''}: {certificate.last_error}
+                {t('admin.mobile.mail.lastRequestFailed', { when: certificate.last_attempt_at ? ` (${dateTime(certificate.last_attempt_at)})` : '', error: certificate.last_error })}
               </Text>
-              <Text className={muted}>{provider ? 'Check that the Cloudflare token can edit the DNS records of the zone.' : `Check that port 80 of ${hostname} reaches the reverse proxy, or use a DNS record.`}</Text>
+              <Text className={muted}>{provider ? t('admin.mobile.mail.checkCloudflareToken') : t('admin.mobile.mail.checkPort80', { hostname: hostname ?? '' })}</Text>
             </View>
           </SettingsRow>
         ) : null}
@@ -420,40 +426,41 @@ function CertificateBody({ certificate }: { certificate: MailCertificate }) {
 
 /** Cloudflare: connect a token (the dialog) or remove it. */
 function DnsProviderRow({ certificate, onNotice }: { certificate: MailCertificate; onNotice: (notice: Notice) => void }) {
+  const { t } = useTranslation()
   const { removeDnsProvider } = useCertificateWrites()
   const [connecting, setConnecting] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
   const provider = certificate.dns_provider
   const remove = () =>
     setConfirm({
-      title: 'Remove the Cloudflare token?',
-      description: 'Orbit then renews the certificate with the HTTP check.',
-      confirmLabel: 'Remove',
+      title: t('admin.mobile.mail.removeCloudflareTitle'),
+      description: t('admin.mobile.mail.removeCloudflareDesc'),
+      confirmLabel: t('admin.mobile.mail.remove'),
       danger: true,
       onConfirm: () => {
         onNotice(null)
         removeDnsProvider.mutate(undefined, {
-          onSuccess: () => onNotice({ text: 'Cloudflare token removed' }),
-          onError: (error) => onNotice({ text: mailProblem(error, 'The token could not be removed.'), error: true }),
+          onSuccess: () => onNotice({ text: t('admin.mobile.mail.cloudflareRemoved') }),
+          onError: (error) => onNotice({ text: mailProblem(error, t('admin.mobile.mail.tokenRemoveFailed')), error: true }),
         })
       },
     })
   return (
-    <CertRow label="DNS provider" tip="With a Cloudflare API token, Orbit adds the TXT record of the DNS check itself, for each renewal too. This works behind any proxy and without port 80.">
+    <CertRow label={t('admin.mobile.mail.dnsProvider')} tip={t('admin.mobile.mail.dnsProviderTip')}>
       {provider ? (
         <View className="flex-row items-center gap-2">
-          <Text className="text-right text-[13px] leading-[19px] text-muted-foreground">Cloudflare · {provider.zone_name ?? provider.zone_id}</Text>
-          <Button label="Remove" size="sm" variant="ghost" disabled={removeDnsProvider.isPending} onPress={remove} />
+          <Text className="text-right text-[13px] leading-[19px] text-muted-foreground">{t('admin.mobile.mail.cloudflareZone', { zone: provider.zone_name ?? provider.zone_id })}</Text>
+          <Button label={t('admin.mobile.mail.remove')} size="sm" variant="ghost" disabled={removeDnsProvider.isPending} onPress={remove} />
         </View>
       ) : (
-        <Button label="Connect Cloudflare" size="sm" variant="outline" onPress={() => setConnecting(true)} />
+        <Button label={t('admin.mobile.mail.connectCloudflare')} size="sm" variant="outline" onPress={() => setConnecting(true)} />
       )}
       <CloudflareDialog
         visible={connecting}
         onClose={() => setConnecting(false)}
         onConnected={() => {
           setConnecting(false)
-          onNotice({ text: 'Cloudflare connected' })
+          onNotice({ text: t('admin.mobile.mail.cloudflareConnected') })
         }}
       />
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
@@ -462,6 +469,7 @@ function DnsProviderRow({ certificate, onNotice }: { certificate: MailCertificat
 }
 
 function CloudflareDialog({ visible, onClose, onConnected }: { visible: boolean; onClose: () => void; onConnected: () => void }) {
+  const { t } = useTranslation()
   const { connectCloudflare } = useCertificateWrites()
   const [zoneId, setZoneId] = useState('')
   const [token, setToken] = useState('')
@@ -489,28 +497,28 @@ function CloudflareDialog({ visible, onClose, onConnected }: { visible: boolean;
   return (
     <Dialog
       visible={visible}
-      title="Connect Cloudflare"
-      description="Orbit adds the TXT record for Let’s Encrypt itself, gets the certificate and renews it."
+      title={t('admin.mobile.mail.connectCloudflare')}
+      description={t('admin.mobile.mail.cloudflareDialogDesc')}
       onClose={close}
       footer={
         <>
-          <Button label="Cancel" variant="outline" disabled={connectCloudflare.isPending} onPress={close} />
-          <Button label={connectCloudflare.isPending ? 'Checking…' : 'Connect'} loading={connectCloudflare.isPending} disabled={connectCloudflare.isPending || !ready} onPress={submit} />
+          <Button label={t('admin.mobile.mail.cancel')} variant="outline" disabled={connectCloudflare.isPending} onPress={close} />
+          <Button label={connectCloudflare.isPending ? t('admin.mobile.mail.checking') : t('admin.mobile.mail.connect')} loading={connectCloudflare.isPending} disabled={connectCloudflare.isPending || !ready} onPress={submit} />
         </>
       }
     >
       <Input
-        label="Zone ID"
-        help="In Cloudflare, open the zone of the mail hostname. The Overview page shows the Zone ID under API."
+        label={t('admin.mobile.mail.zoneId')}
+        help={t('admin.mobile.mail.zoneIdHelp')}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholder="32 characters, 0–9 and a–f"
+        placeholder={t('admin.mobile.mail.zoneIdPlaceholder')}
         value={zoneId}
         onChangeText={setZoneId}
       />
       <Input
-        label="API token"
-        help="In Cloudflare, open My Profile → API Tokens and create a token with the permission Zone → DNS → Edit, for this zone only. Orbit checks it, stores it encrypted and never shows it again."
+        label={t('admin.mobile.mail.apiToken')}
+        help={t('admin.mobile.mail.apiTokenHelp')}
         autoCapitalize="none"
         autoCorrect={false}
         secureTextEntry
@@ -518,31 +526,32 @@ function CloudflareDialog({ visible, onClose, onConnected }: { visible: boolean;
         onChangeText={setToken}
       />
       <Button
-        label="Open the API tokens page in Cloudflare"
+        label={t('admin.mobile.mail.openApiTokens')}
         variant="ghost"
         onPress={() => void WebBrowser.openBrowserAsync('https://dash.cloudflare.com/profile/api-tokens').catch(() => undefined)}
       />
-      {connectCloudflare.error ? <Note error>{mailProblem(connectCloudflare.error, 'Cloudflare was not connected.')}</Note> : null}
+      {connectCloudflare.error ? <Note error>{mailProblem(connectCloudflare.error, t('admin.mobile.mail.cloudflareConnectFailed'))}</Note> : null}
     </Dialog>
   )
 }
 
 function DnsStep({ name, value, busy, verifying, onVerify, onCancel }: { name: string; value: string; busy: boolean; verifying: boolean; onVerify: () => void; onCancel: () => void }) {
+  const { t } = useTranslation()
   return (
     <View className="gap-3 border-t border-border px-4 py-3">
       <LabelTip
-        label="Add this TXT record at your DNS provider, then click Verify."
-        text="Orbit looks the record up before it asks Let’s Encrypt, so a record that is not visible yet does not use up the check. DNS can take a few minutes. You can delete the record once the certificate is loaded."
+        label={t('admin.mobile.mail.addTxtLabel')}
+        text={t('admin.mobile.mail.addTxtTip')}
         className="text-[13px] leading-[19px] text-foreground"
       />
       <View className="gap-1">
-        <RecordLine label="Name" value={name} copy />
-        <RecordLine label="Type" value="TXT" />
-        <RecordLine label="Value" value={value} copy />
+        <RecordLine label={t('admin.mobile.mail.recordName')} value={name} copy />
+        <RecordLine label={t('admin.mobile.mail.recordType')} value="TXT" />
+        <RecordLine label={t('admin.mobile.mail.recordValue')} value={value} copy />
       </View>
       <View className="flex-row flex-wrap gap-2">
-        <Button label={verifying ? 'Verifying…' : 'Verify'} loading={verifying} disabled={busy} onPress={onVerify} />
-        <Button label="Cancel" variant="outline" disabled={busy} onPress={onCancel} />
+        <Button label={verifying ? t('admin.mobile.mail.verifying') : t('admin.mobile.mail.verify')} loading={verifying} disabled={busy} onPress={onVerify} />
+        <Button label={t('admin.mobile.mail.cancel')} variant="outline" disabled={busy} onPress={onCancel} />
       </View>
     </View>
   )
@@ -565,6 +574,7 @@ const RESULT_TONES: Partial<Record<MailAuthResult, BadgeTone>> = { pass: 'second
  * proves MX, port 25, TLS and the checks; the card asks for the result every 3 s until it arrives or expires.
  */
 function TestCard({ admin, hasProviders }: { admin: MailAdmin; hasProviders: boolean }) {
+  const { t } = useTranslation()
   const create = useCreateTestAddress()
   const [domainId, setDomainId] = useState(admin.test_domains[0]?.id ?? '')
   const [test, setTest] = useState<MailTestAddress | null>(null)
@@ -573,29 +583,29 @@ function TestCard({ admin, hasProviders }: { admin: MailAdmin; hasProviders: boo
   const chosen = options.some((option) => option.value === domainId) ? domainId : (options[0]?.value ?? '')
   // mail from a provider reaches the test address too, so the listener is needed only without one
   const unavailable = !admin.enabled && !hasProviders
-    ? 'Add an incoming provider in Admin → Mail → Providers, or turn on this server’s SMTP listener (ORBIT_MAIL_ENABLED=true, then restart Orbit).'
+    ? t('admin.mobile.mail.testUnavailableProvider')
     : options.length === 0
-      ? 'No workspace has a verified domain yet. Add one in Settings → Mail → Domains of a workspace.'
+      ? t('admin.mobile.mail.testUnavailableDomain')
       : null
 
   return (
     <SettingsCard
-      title="Test message"
-      description="Send a mail from an outside account (for example Gmail) to a one-time address. It does not go to a mailbox; the card shows what Orbit saw."
+      title={t('admin.mobile.mail.testTitle')}
+      description={t('admin.mobile.mail.testDescription')}
       flush
     >
       <View className="gap-2 px-4 py-3">
         {unavailable ? <Note>{unavailable}</Note> : (
           <>
-            <Select label="Domain of the test address" value={chosen} options={options} onChange={setDomainId} />
+            <Select label={t('admin.mobile.mail.testDomain')} value={chosen} options={options} onChange={setDomainId} />
             <View className="flex-row">
               <Button
-                label={create.isPending ? 'Making an address…' : test ? 'New test address' : 'Make a test address'}
+                label={create.isPending ? t('admin.mobile.mail.makingAddress') : test ? t('admin.mobile.mail.newTestAddress') : t('admin.mobile.mail.makeTestAddress')}
                 disabled={!chosen || create.isPending}
                 onPress={() => create.mutate(chosen, { onSuccess: setTest })}
               />
             </View>
-            {create.isError ? <Note error>{mailProblem(create.error, 'The test address could not be made.')}</Note> : null}
+            {create.isError ? <Note error>{mailProblem(create.error, t('admin.mobile.mail.testAddressFailed'))}</Note> : null}
           </>
         )}
       </View>
@@ -605,39 +615,40 @@ function TestCard({ admin, hasProviders }: { admin: MailAdmin; hasProviders: boo
 }
 
 function TestResult({ test, result, failed }: { test: MailTestAddress; result: MailTestResult | undefined; failed: boolean }) {
+  const { t } = useTranslation()
   const status = result?.status ?? 'waiting'
   const okText = useTheme().scheme === 'dark' ? 'text-emerald-400' : 'text-emerald-700'
   return (
     <View className="gap-3 border-t border-border px-4 py-3">
       <View className="flex-row flex-wrap items-center gap-2">
         <Text selectable className="font-mono text-[13px]">{test.address}</Text>
-        <CopyButton text={test.address} label="Address" />
-        <Text className="text-[12px] text-muted-foreground">Valid until {timeOfDay(test.expires_at)}</Text>
+        <CopyButton text={test.address} label={t('admin.mobile.mail.address')} />
+        <Text className="text-[12px] text-muted-foreground">{t('admin.mobile.mail.validUntil', { time: timeOfDay(test.expires_at) })}</Text>
       </View>
       {status === 'waiting' ? (
         <View className="flex-row items-center gap-2">
           {failed ? null : <Spinner />}
-          <Note>{failed ? 'The result could not be read. Orbit tries again.' : 'Waiting for the message…'}</Note>
+          <Note>{failed ? t('admin.mobile.mail.resultFailed') : t('admin.mobile.mail.waitingMessage')}</Note>
         </View>
       ) : null}
-      {status === 'expired' ? <Note>The address expired before a message arrived. Make a new one.</Note> : null}
+      {status === 'expired' ? <Note>{t('admin.mobile.mail.addressExpired')}</Note> : null}
       {status === 'received' && result ? (
         <View className="gap-2">
-          <Text className={`font-noto-medium text-[13px] ${okText}`}>The message arrived{result.received_at ? ` at ${dateTime(result.received_at)}` : ''}.</Text>
+          <Text className={`font-noto-medium text-[13px] ${okText}`}>{t('admin.mobile.mail.messageArrived', { when: result.received_at ? ` at ${dateTime(result.received_at)}` : '' })}</Text>
           <View className="gap-1">
-            <ResultLine label="Client address" value={result.peer_ip ?? 'unknown'} mono />
+            <ResultLine label={t('admin.mobile.mail.clientAddress')} value={result.peer_ip ?? t('admin.mobile.mail.unknown')} mono />
             <ResultLine label="HELO" value={result.helo ?? '—'} mono />
-            <ResultLine label="Sender" value={result.mail_from ?? '<>'} mono />
-            <ResultLine label="TLS" value={result.tls ? `${result.tls.version} (${result.tls.cipher})` : 'None: the message came without TLS'} />
+            <ResultLine label={t('admin.mobile.mail.sender')} value={result.mail_from ?? '<>'} mono />
+            <ResultLine label="TLS" value={result.tls ? t('admin.mobile.mail.tlsValue', { version: result.tls.version, cipher: result.tls.cipher }) : t('admin.mobile.mail.tlsNone')} />
           </View>
           {result.auth ? (
             <View className="flex-row flex-wrap items-center gap-1.5">
-              <Badge label={`SPF: ${result.auth.spf}`} tone={RESULT_TONES[result.auth.spf] ?? 'outline'} />
-              <Badge label={`DKIM: ${result.auth.dkim}`} tone={RESULT_TONES[result.auth.dkim] ?? 'outline'} />
-              <Badge label={`DMARC: ${result.auth.dmarc}`} tone={RESULT_TONES[result.auth.dmarc] ?? 'outline'} />
-              {result.auth.aligned_domain ? <Text className="text-[12px] text-muted-foreground">Aligned with {result.auth.aligned_domain}</Text> : null}
+              <Badge label={t('admin.mobile.mail.authSpf', { result: result.auth.spf })} tone={RESULT_TONES[result.auth.spf] ?? 'outline'} />
+              <Badge label={t('admin.mobile.mail.authDkim', { result: result.auth.dkim })} tone={RESULT_TONES[result.auth.dkim] ?? 'outline'} />
+              <Badge label={t('admin.mobile.mail.authDmarc', { result: result.auth.dmarc })} tone={RESULT_TONES[result.auth.dmarc] ?? 'outline'} />
+              {result.auth.aligned_domain ? <Text className="text-[12px] text-muted-foreground">{t('admin.mobile.mail.alignedWith', { domain: result.auth.aligned_domain })}</Text> : null}
             </View>
-          ) : <Text className="text-[12px] text-muted-foreground">No authentication results were recorded.</Text>}
+          ) : <Text className="text-[12px] text-muted-foreground">{t('admin.mobile.mail.noAuthResults')}</Text>}
         </View>
       ) : null}
     </View>

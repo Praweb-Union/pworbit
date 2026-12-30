@@ -5,6 +5,7 @@ import { View } from 'react-native'
 import { AdminShell, Note, SettingsCard, SettingsRow } from '../../../../components/settings/Shell'
 import { alertRoute, alertTitle } from '../../../../data/admin-api'
 import { useAdminAlerts, useDismissAdminAlert } from '../../../../hooks/admin'
+import { useTranslation } from '../../../../i18n'
 import { errorMessage } from '../../../../session-context'
 import { Button, Text } from '../../../../ui'
 
@@ -14,6 +15,7 @@ import { Button, Text } from '../../../../ui'
  * the screen that fixes it; Dismiss ends the alert now.
  */
 export default function AdminAlertsScreen() {
+  const { t } = useTranslation()
   const alerts = useAdminAlerts()
   const dismiss = useDismissAdminAlert()
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
@@ -21,8 +23,8 @@ export default function AdminAlertsScreen() {
   return (
     <AdminShell onRefresh={() => alerts.refetch()}>
       <SettingsCard
-        title="Alerts"
-        description="Orbit opens an alert when something needs an admin. An alert ends by itself when the problem ends. When System email is set, admins also get an email when a certificate renewal or a backup fails."
+        title={t('admin.mobile.alerts.title')}
+        description={t('admin.mobile.alerts.description')}
         flush
       >
         {notice ? (
@@ -30,14 +32,14 @@ export default function AdminAlertsScreen() {
             <Note error={notice.error}>{notice.text}</Note>
           </View>
         ) : null}
-        {alerts.isPending ? <View className="p-4"><Note loading>Loading alerts…</Note></View> : null}
+        {alerts.isPending ? <View className="p-4"><Note loading>{t('admin.mobile.alerts.loading')}</Note></View> : null}
         {alerts.isError ? (
           <View className="p-4 flex-row items-center gap-2">
-            <Note error>Alerts could not be loaded.</Note>
-            <Button label="Retry" variant="ghost" onPress={() => void alerts.refetch()} />
+            <Note error>{t('admin.mobile.alerts.loadFailed')}</Note>
+            <Button label={t('admin.mobile.alerts.retry')} variant="ghost" onPress={() => void alerts.refetch()} />
           </View>
         ) : null}
-        {alerts.data && list.length === 0 ? <View className="p-4"><Note>No open alerts.</Note></View> : null}
+        {alerts.data && list.length === 0 ? <View className="p-4"><Note>{t('admin.mobile.alerts.noOpen')}</Note></View> : null}
         {list.map((alert, index) => {
           const route = alertRoute(alert.link)
           const title = alertTitle(alert.kind)
@@ -48,20 +50,20 @@ export default function AdminAlertsScreen() {
                 <Text className="font-noto-medium text-[13px] leading-[19.5px] text-foreground">{title}</Text>
                 <Text className="text-[13px] leading-[19px] text-muted-foreground">{alert.message}</Text>
                 <Text className="text-[12px] leading-[16px] text-muted-foreground/70">
-                  {`Since ${new Date(alert.created_at).toLocaleString()} · Last seen ${new Date(alert.updated_at).toLocaleString()}`}
+                  {t('admin.mobile.alerts.sinceLastSeen', { since: new Date(alert.created_at).toLocaleString(), seen: new Date(alert.updated_at).toLocaleString() })}
                 </Text>
                 <View className="mt-1 flex-row flex-wrap gap-1.5">
-                  {route ? <Button label="Open" icon="arrowRight" size="sm" variant="outline" onPress={() => router.push(route)} /> : null}
+                  {route ? <Button label={t('admin.mobile.alerts.open')} icon="arrowRight" size="sm" variant="outline" onPress={() => router.push(route)} /> : null}
                   <Button
-                    label={dismissing ? 'Dismissing…' : 'Dismiss'}
+                    label={dismissing ? t('admin.mobile.alerts.dismissing') : t('admin.mobile.alerts.dismiss')}
                     size="sm"
                     variant="ghost"
                     disabled={dismissing}
                     onPress={() => {
                       setNotice(null)
                       dismiss.mutate(alert.kind, {
-                        onSuccess: () => setNotice({ text: `${title}: dismissed.`, error: false }),
-                        onError: (error) => setNotice({ text: `The alert could not be dismissed. ${errorMessage(error)}`, error: true }),
+                        onSuccess: () => setNotice({ text: t('admin.mobile.alerts.dismissed', { title }), error: false }),
+                        onError: (error) => setNotice({ text: t('admin.mobile.alerts.dismissFailed', { error: errorMessage(error) }), error: true }),
                       })
                     }}
                   />

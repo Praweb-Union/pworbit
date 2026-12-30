@@ -8,6 +8,7 @@ import { MathFormula } from '@/components/common/MathFormula'
 import { MermaidDiagram } from '@/components/common/MermaidDiagram'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useTranslation } from '@/lib/i18n'
 
 /** A language whose block shows a picture of the source: a diagram or a formula. */
 function previewLanguage(language: string) {
@@ -55,6 +56,7 @@ let editNext: string | undefined
  * view), the tabs of a Mermaid or Math block, and the copy button.
  */
 function CodeTools({ editor, id, language, children }: { editor: CodeBlockEditor; id: string; language: string; children?: React.ReactNode }) {
+  const { t } = useTranslation()
   return (
     <div className="absolute top-2 right-2 flex items-center gap-1">
       {editor.isEditable ? (
@@ -70,7 +72,7 @@ function CodeTools({ editor, id, language, children }: { editor: CodeBlockEditor
         >
           <SelectTrigger
             size="sm"
-            aria-label="Language"
+            aria-label={t('docs.editor.language')}
             className="w-auto bg-background/90 text-xs transition-opacity duration-150 focus-visible:opacity-100 data-popup-open:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100 dark:bg-background/90"
           >
             <SelectValue />
@@ -96,6 +98,7 @@ function CodeTools({ editor, id, language, children }: { editor: CodeBlockEditor
  * of these languages, starts in "Edit".
  */
 function SourcePreview({ editor, id, language }: { editor: CodeBlockEditor; id: string; language: string }) {
+  const { t } = useTranslation()
   const text = useSyncExternalStore(
     (onChange) => editor.onChange(onChange),
     () => blockText(editor, id),
@@ -118,10 +121,10 @@ function SourcePreview({ editor, id, language }: { editor: CodeBlockEditor; id: 
           >
             <TabsList className="group-data-horizontal/tabs:h-7">
               <TabsTrigger value="edit" className="px-2 text-[0.6875rem]">
-                Edit
+                {t('docs.editor.editTab')}
               </TabsTrigger>
               <TabsTrigger value="view" className="px-2 text-[0.6875rem]">
-                View
+                {t('docs.editor.viewTab')}
               </TabsTrigger>
             </TabsList>
           </Tabs>

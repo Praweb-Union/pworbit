@@ -16,6 +16,7 @@ import { useChatNavigation } from '@/features/chat/useChatNavigation'
 import { useMembers } from '@/features/workspaces/api'
 import { CHANNEL_NAME_MAX, channelNameFinal, channelNameInput, chatErrorMessage, pickablePeople } from './channelLib'
 import { MemberPicker } from './MemberPicker'
+import { useTranslation } from '@/lib/i18n'
 
 const NO_CATEGORY = 'none'
 
@@ -30,12 +31,13 @@ interface NewChannelDialogProps {
 
 /** Creates a public or private channel, then opens it. The form is mounted only while the dialog is open, so it starts empty each time. */
 export function NewChannelDialog({ open, onOpenChange, defaultCategoryId, defaultName }: NewChannelDialogProps) {
+  const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New channel</DialogTitle>
-          <DialogDescription>Channels keep a conversation about one topic in one place.</DialogDescription>
+          <DialogTitle>{t('chat.dialogs.newChannel.title')}</DialogTitle>
+          <DialogDescription>{t('chat.dialogs.newChannel.description')}</DialogDescription>
         </DialogHeader>
         <NewChannelForm defaultCategoryId={defaultCategoryId ?? null} defaultName={defaultName ?? ''} onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -44,6 +46,7 @@ export function NewChannelDialog({ open, onOpenChange, defaultCategoryId, defaul
 }
 
 function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCategoryId: string | null; defaultName: string; onDone: () => void }) {
+  const { t } = useTranslation()
   const { workspaceId, currentUserId } = useChatContext()
   const categories = useCategories().data ?? []
   const members = useMembers(workspaceId).data ?? []
@@ -60,7 +63,7 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
 
   const finalName = channelNameFinal(name)
   const nameTaken = createChannel.error instanceof ChatError && createChannel.error.code === 'conflict'
-  const categoryOptions = [{ value: NO_CATEGORY, label: 'No category' }, ...categories.map((item) => ({ value: item.id, label: item.name }))]
+  const categoryOptions = [{ value: NO_CATEGORY, label: t('chat.dialogs.common.noCategory') }, ...categories.map((item) => ({ value: item.id, label: item.name }))]
   // the categories can still load when the dialog opens, and the default one can be gone
   const categoryValue = categoryOptions.some((option) => option.value === category) ? category : NO_CATEGORY
 
@@ -91,7 +94,7 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
     >
       <Field data-invalid={nameTaken || undefined}>
         <FieldLabel htmlFor={nameId}>
-          Name <InfoTip text="Lowercase, with hyphens in place of spaces." />
+          {t('chat.dialogs.newChannel.nameLabel')} <InfoTip text={t('chat.dialogs.newChannel.nameTip')} />
         </FieldLabel>
         <InputGroup>
           <InputGroupAddon>
@@ -105,7 +108,7 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
             autoCapitalize="none"
             spellCheck={false}
             maxLength={CHANNEL_NAME_MAX}
-            placeholder="design-team"
+            placeholder={t('chat.dialogs.newChannel.namePlaceholder')}
             value={name}
             aria-invalid={nameTaken || undefined}
             onChange={(event) => {
@@ -114,16 +117,16 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
             }}
           />
         </InputGroup>
-        {nameTaken ? <FieldError>A channel with this name already exists.</FieldError> : null}
+        {nameTaken ? <FieldError>{t('chat.dialogs.newChannel.nameTaken')}</FieldError> : null}
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={topicId}>Topic</FieldLabel>
-        <Input id={topicId} value={topic} maxLength={250} placeholder="What this channel is about" onChange={(event) => setTopic(event.target.value)} />
+        <FieldLabel htmlFor={topicId}>{t('chat.dialogs.newChannel.topicLabel')}</FieldLabel>
+        <Input id={topicId} value={topic} maxLength={250} placeholder={t('chat.dialogs.newChannel.topicPlaceholder')} onChange={(event) => setTopic(event.target.value)} />
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={categoryId}>Category</FieldLabel>
+        <FieldLabel htmlFor={categoryId}>{t('chat.dialogs.newChannel.categoryLabel')}</FieldLabel>
         <Select items={categoryOptions} value={categoryValue} onValueChange={(value) => setCategory(value as string)}>
           <SelectTrigger id={categoryId}>
             <SelectValue />
@@ -139,7 +142,7 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
       </Field>
 
       <FieldSet className="gap-0">
-        <FieldLegend variant="label">Visibility</FieldLegend>
+        <FieldLegend variant="label">{t('chat.dialogs.newChannel.visibility')}</FieldLegend>
         <ToggleGroup
           variant="outline"
           orientation="vertical"
@@ -154,16 +157,16 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
           <ToggleGroupItem value="public" className="h-auto flex-col items-start gap-0.5 py-2 whitespace-normal">
             <span className="flex items-center gap-1.5">
               <Hashtag aria-hidden />
-              Public
+              {t('chat.dialogs.newChannel.public')}
             </span>
-            <span className="text-xs font-normal text-muted-foreground">Everyone in the workspace is in it.</span>
+            <span className="text-xs font-normal text-muted-foreground">{t('chat.dialogs.newChannel.publicDesc')}</span>
           </ToggleGroupItem>
           <ToggleGroupItem value="private" className="h-auto flex-col items-start gap-0.5 py-2 whitespace-normal">
             <span className="flex items-center gap-1.5">
               <Lock aria-hidden />
-              Private
+              {t('chat.dialogs.newChannel.private')}
             </span>
-            <span className="text-xs font-normal text-muted-foreground">Only the people you add can see it.</span>
+            <span className="text-xs font-normal text-muted-foreground">{t('chat.dialogs.newChannel.privateDesc')}</span>
           </ToggleGroupItem>
         </ToggleGroup>
       </FieldSet>
@@ -171,22 +174,22 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
       {kind === 'private' ? (
         <Field>
           <FieldLabel>
-            Add people <InfoTip text="You are a member already. You can add more people later." />
+            {t('chat.dialogs.newChannel.addPeopleLabel')} <InfoTip text={t('chat.dialogs.newChannel.addPeopleTip')} />
           </FieldLabel>
-          <MemberPicker label="Add people" people={pickablePeople(members, currentUserId)} selectedIds={memberIds} onChange={setMemberIds} />
+          <MemberPicker label={t('chat.dialogs.newChannel.addPeopleLabel')} people={pickablePeople(members, currentUserId)} selectedIds={memberIds} onChange={setMemberIds} />
         </Field>
       ) : null}
 
       {createChannel.isError && !nameTaken ? (
         <p role="alert" className="text-sm text-destructive">
-          {chatErrorMessage(createChannel.error, 'The channel was not created. Try again.', { not_found: 'This category no longer exists. Choose another one.' })}
+          {chatErrorMessage(createChannel.error, t('chat.dialogs.newChannel.createFailed'), { not_found: t('chat.dialogs.newChannel.categoryNotFound') })}
         </p>
       ) : null}
 
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('chat.dialogs.common.cancel')}</DialogClose>
         <Button type="submit" disabled={!finalName || createChannel.isPending}>
-          {createChannel.isPending ? 'Creating…' : 'Create channel'}
+          {createChannel.isPending ? t('chat.dialogs.newChannel.creating') : t('chat.dialogs.newChannel.createChannel')}
         </Button>
       </DialogFooter>
     </form>

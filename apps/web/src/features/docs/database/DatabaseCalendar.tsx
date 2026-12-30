@@ -28,6 +28,7 @@ import { loadPage, useRowPages } from './rowsApi'
 import { CellView } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { useWeekStart } from './weekStart'
+import { useTranslation } from '@/lib/i18n'
 
 const DAY_HEADER = 26
 const MONTH_LANE = 24
@@ -63,6 +64,7 @@ type CalendarDrag = { rowId: string; mode: 'move'; grabDay: string } | { rowId: 
  * a row with that date; rows with no date are under "No date (N)".
  */
 export function DatabaseCalendar({ database, config, request, created, onConfig, onAddRow, onOpenRow }: DatabaseCalendarProps) {
+  const { t } = useTranslation()
   const { workspaceId, databaseId, canEditValues, canEditSchema, canEditViews, ctx } = useDatabaseEnv()
   const updateValues = useUpdateValues(workspaceId, databaseId)
   const createProperty = useCreateProperty(workspaceId, databaseId)
@@ -97,8 +99,8 @@ export function DatabaseCalendar({ database, config, request, created, onConfig,
     const choices = database.properties.filter(datable)
     return (
       <div className="flex h-40 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-        Choose a date property
-        <span className="text-xs">A calendar places its rows by a Date, Created time or Last edited time property.</span>
+        {t('docs.calendar.chooseDate')}
+        <span className="text-xs">{t('docs.calendar.hint')}</span>
         {canEditViews && choices.length > 0 ? (
           <div className="flex flex-wrap justify-center gap-1.5">
             {choices.map((property) => (
@@ -108,9 +110,9 @@ export function DatabaseCalendar({ database, config, request, created, onConfig,
             ))}
           </div>
         ) : canEditSchema ? (
-          <Button type="button" variant="outline" size="sm" disabled={createProperty.isPending} onClick={() => createProperty.mutate({ name: 'Date', type: 'date' })}>
+          <Button type="button" variant="outline" size="sm" disabled={createProperty.isPending} onClick={() => createProperty.mutate({ name: t('docs.filterBar.date'), type: 'date' })}>
             <Add />
-            Add a Date property
+            {t('docs.calendar.addDate')}
           </Button>
         ) : null}
       </div>
@@ -164,26 +166,26 @@ export function DatabaseCalendar({ database, config, request, created, onConfig,
     <div className="flex flex-col gap-2 pb-4 text-sm [contain:inline-size]">
       <div className="flex flex-wrap items-center gap-1">
         <h3 className="mr-2 text-base font-semibold">{monthTitle(week ? weeks[0]![0]! : anchor, ctx.locale)}</h3>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={week ? 'Previous week' : 'Previous month'} onClick={() => step(-1)}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={week ? t('docs.calendar.prevWeek') : t('docs.calendar.prevMonth')} onClick={() => step(-1)}>
           <ChevronLeft />
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setAnchor(today)}>
-          Today
+          {t('docs.db.button.today')}
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={week ? 'Next week' : 'Next month'} onClick={() => step(1)}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={week ? t('docs.calendar.nextWeek') : t('docs.calendar.nextMonth')} onClick={() => step(1)}>
           <ChevronRight />
         </Button>
         <span className="flex-1" />
         {undatedTotal > 0 ? (
           <RowListPopover
-            label={`No date (${undatedTotal})`}
+            label={t('docs.calendar.noDate', { count: undatedTotal })}
             rows={undatedPages.rows}
             title={database.properties.find((other) => other.type === 'title')}
             onOpenRow={onOpenRow}
             onMore={undatedPages.query.hasNextPage ? () => loadPage(undatedPages.query, 'next') : undefined}
           />
         ) : null}
-        <div role="radiogroup" aria-label="Calendar range" className="flex rounded-md border border-border p-0.5">
+        <div role="radiogroup" aria-label={t('docs.calendar.range')} className="flex rounded-md border border-border p-0.5">
           {(['month', 'week'] as const).map((mode) => (
             <button
               key={mode}
@@ -196,7 +198,7 @@ export function DatabaseCalendar({ database, config, request, created, onConfig,
                 onConfig(mode === 'week' ? { ...rest, calendar_mode: 'week' } : rest)
               }}
             >
-              {mode === 'month' ? 'Month' : 'Week'}
+              {mode === 'month' ? t('docs.calendar.month') : t('docs.calendar.week')}
             </button>
           ))}
         </div>
@@ -232,7 +234,7 @@ export function DatabaseCalendar({ database, config, request, created, onConfig,
                       {canEditValues && property.type === 'date' ? (
                         <button
                           type="button"
-                          aria-label={`New row on ${day}`}
+                          aria-label={t('docs.calendar.newRowOn', { day })}
                           className="flex size-5 items-center justify-center rounded text-muted-foreground opacity-0 group-hover/day:opacity-100 hover:bg-muted focus-visible:opacity-100"
                           onClick={() => onAddRow({ [property.id]: apiValue({ kind: 'date', date: dayDate(day) }) })}
                         >
@@ -248,7 +250,7 @@ export function DatabaseCalendar({ database, config, request, created, onConfig,
                     {hidden.length > 0 ? (
                       <div className="absolute inset-x-1 bottom-0.5">
                         <RowListPopover
-                          label={`+${hidden.length} more`}
+                          label={t('docs.calendar.more', { count: hidden.length })}
                           rows={barsOn(bars, column).map((bar) => bar.row)}
                           title={database.properties.find((other) => other.type === 'title')}
                           onOpenRow={onOpenRow}
@@ -311,6 +313,7 @@ interface CalendarCardProps {
 
 /** A row on the grid: its title (with the start time) across its days of the week, and in a week its card properties. */
 function CalendarCard({ bar, property, cardProperties, top, height, draggable, dragging, passThrough, onOpen, onMoveStart, onEndStart, onDragEnd }: CalendarCardProps) {
+  const { t } = useTranslation()
   const { ctx } = useDatabaseEnv()
   const { row } = bar
   const time = startTime(row, property, ctx)
@@ -336,7 +339,7 @@ function CalendarCard({ bar, property, cardProperties, top, height, draggable, d
     >
       <div className="flex h-[22px] min-w-0 shrink-0 items-center gap-1">
         {time ? <span className="shrink-0 text-muted-foreground tabular-nums">{time}</span> : null}
-        <span className="min-w-0 flex-1 truncate font-medium">{row.title || <span className="text-muted-foreground">Untitled</span>}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{row.title || <span className="text-muted-foreground">{t('docs.common.untitled')}</span>}</span>
       </div>
       {filled.map((other) => (
         <div key={other.id} className="flex h-[18px] min-w-0 items-center">
@@ -347,7 +350,7 @@ function CalendarCard({ bar, property, cardProperties, top, height, draggable, d
         <span
           draggable
           role="separator"
-          aria-label="Drag to change the end date"
+          aria-label={t('docs.calendar.dragEnd')}
           className="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize"
           onClick={(event) => event.stopPropagation()}
           onDragStart={onEndStart}
@@ -370,6 +373,7 @@ interface RowListPopoverProps {
 }
 
 function RowListPopover({ label, rows, title, onOpenRow, compact = false, onMore }: RowListPopoverProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -396,14 +400,14 @@ function RowListPopover({ label, rows, title, onOpenRow, compact = false, onMore
                   onOpenRow(row.id)
                 }}
               >
-                {title ? <CellView property={title} row={row} width={220} wrap={false} /> : row.title || 'Untitled'}
+                {title ? <CellView property={title} row={row} width={220} wrap={false} /> : row.title || t('docs.common.untitled')}
               </button>
             </li>
           ))}
           {onMore ? (
             <li>
               <Button type="button" variant="ghost" size="sm" className="w-full justify-start text-muted-foreground" onClick={onMore}>
-                Show more
+                {t('docs.db.surface.loadMore')}
               </Button>
             </li>
           ) : null}

@@ -13,6 +13,7 @@ import { Pressable, SectionList, View } from 'react-native'
 
 import { byStartDate, withPageRelations, type ViewRequest } from '../../data/database-rows'
 import { loadNext, useRowPages } from '../../hooks/database'
+import { useTranslation } from '../../i18n'
 import { Text } from '../../ui'
 import { CellValue, PageLoader, RowTitle } from './cells'
 
@@ -31,6 +32,7 @@ export function TimelineList({ databaseId, database, config, request, pins, crea
   empty: ReactElement
   refresh: ReactElement
 }) {
+  const { t } = useTranslation()
   const timeline = timelineOf(config, database.properties)
   const pages = useRowPages(databaseId, { ...byStartDate(request, timeline.start?.id ?? null), limit: PAGE_ROWS }, database.properties)
   const rows = windowRows(rowWindow(pages.data, pages.rows, pins, created, PAGE_ROWS))
@@ -54,7 +56,7 @@ export function TimelineList({ databaseId, database, config, request, pins, crea
   const sections: Section[] = [...months.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([month, data]) => ({ key: month, title: monthName.format(new Date(`${month}-01T00:00:00Z`)), data }))
-  if (undated.length > 0) sections.push({ key: 'none', title: 'No date', data: undated })
+  if (undated.length > 0) sections.push({ key: 'none', title: t('tasks.mobileDb.noDate'), data: undated })
   const columns = timeline.columns
 
   return (
@@ -64,7 +66,7 @@ export function TimelineList({ databaseId, database, config, request, pins, crea
       ListHeaderComponent={
         <>
           {header}
-          <Text className="mx-3 mt-2 px-1.5 text-[12px] text-muted-foreground">Timeline · Edit on the web</Text>
+          <Text className="mx-3 mt-2 px-1.5 text-[12px] text-muted-foreground">{t('tasks.mobileDb.timelineEditOnWeb')}</Text>
         </>
       }
       ListEmptyComponent={pages.query.isPending ? <PageLoader /> : empty}
@@ -80,7 +82,7 @@ export function TimelineList({ databaseId, database, config, request, pins, crea
         const span = spans.get(item.id)
         const shown = filledProperties(item, columns)
         return (
-          <Pressable accessibilityRole="link" accessibilityLabel={item.title || 'Untitled'} onPress={() => router.push(`/docs/${item.id}`)} className="mx-3 py-2.5 px-1.5 gap-1.5 border-b border-border active:bg-muted">
+          <Pressable accessibilityRole="link" accessibilityLabel={item.title || t('tasks.mobileDb.untitled')} onPress={() => router.push(`/docs/${item.id}`)} className="mx-3 py-2.5 px-1.5 gap-1.5 border-b border-border active:bg-muted">
             <RowTitle row={item} />
             {span || shown.length > 0 ? (
               <View className="flex-row flex-wrap items-center gap-1.5">

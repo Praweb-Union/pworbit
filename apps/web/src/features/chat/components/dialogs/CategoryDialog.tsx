@@ -5,6 +5,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useCreateCategory, useRenameCategory } from '@/features/chat/api/mutations'
 import type { Category } from '@/features/chat/api/types'
+import { useTranslation } from '@/lib/i18n'
 import { chatErrorMessage } from './channelLib'
 
 interface CategoryDialogProps {
@@ -16,11 +17,12 @@ interface CategoryDialogProps {
 
 /** Creates a shared category or renames one. The form is mounted only while the dialog is open. */
 export function CategoryDialog({ open, onOpenChange, category }: CategoryDialogProps) {
+  const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{category ? 'Rename category' : 'New category'}</DialogTitle>
+          <DialogTitle>{category ? t('chat.dialogs.category.renameTitle') : t('chat.dialogs.category.newTitle')}</DialogTitle>
         </DialogHeader>
         <CategoryForm category={category} onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -29,6 +31,7 @@ export function CategoryDialog({ open, onOpenChange, category }: CategoryDialogP
 }
 
 function CategoryForm({ category, onDone }: { category?: Category; onDone: () => void }) {
+  const { t } = useTranslation()
   const createCategory = useCreateCategory()
   const renameCategory = useRenameCategory()
   const [name, setName] = useState(category?.name ?? '')
@@ -57,14 +60,14 @@ function CategoryForm({ category, onDone }: { category?: Category; onDone: () =>
       }}
     >
       <Field data-invalid={mutation.isError || undefined}>
-        <FieldLabel htmlFor={nameId}>Name</FieldLabel>
+        <FieldLabel htmlFor={nameId}>{t('chat.dialogs.category.nameLabel')}</FieldLabel>
         <Input
           id={nameId}
           autoFocus
           required
           autoComplete="off"
           maxLength={60}
-          placeholder="Projects"
+          placeholder={t('chat.dialogs.category.namePlaceholder')}
           value={name}
           aria-invalid={mutation.isError || undefined}
           onChange={(event) => {
@@ -74,18 +77,18 @@ function CategoryForm({ category, onDone }: { category?: Category; onDone: () =>
         />
         {mutation.isError ? (
           <FieldError>
-            {chatErrorMessage(mutation.error, category ? 'The category was not renamed. Try again.' : 'The category was not created. Try again.', {
-              conflict: 'A category with this name already exists.',
-              forbidden: 'Only workspace owners and admins can change categories.',
-              not_found: 'This category no longer exists.',
+            {chatErrorMessage(mutation.error, category ? t('chat.dialogs.category.renameFailed') : t('chat.dialogs.category.createFailed'), {
+              conflict: t('chat.dialogs.category.conflict'),
+              forbidden: t('chat.dialogs.category.forbidden'),
+              not_found: t('chat.dialogs.category.notFound'),
             })}
           </FieldError>
         ) : null}
       </Field>
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('chat.dialogs.common.cancel')}</DialogClose>
         <Button type="submit" disabled={!trimmed || mutation.isPending}>
-          {category ? 'Rename category' : 'Create category'}
+          {category ? t('chat.dialogs.category.renameSubmit') : t('chat.dialogs.category.createSubmit')}
         </Button>
       </DialogFooter>
     </form>

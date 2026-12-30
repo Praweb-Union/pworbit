@@ -17,10 +17,11 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { Pane } from '@/components/common/Pane'
 import { confirmAction } from '@/components/common/confirmAction'
 import { relativeTime } from '@/lib/format'
+import { i18n, useTranslation } from '@/lib/i18n'
 import { ApiProblem } from '@orbit/api/problem'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useProjects } from '@/features/tasks/api/projects'
-import { IMPORT_STATUS_LABELS, importStatusVariant as statusVariant, isActiveImport, isFinalImport } from '@/features/tasks/api/importStatus'
+import { importStatusLabel, importStatusVariant as statusVariant, isActiveImport, isFinalImport } from '@/features/tasks/api/importStatus'
 import { ImportBody as Body, ImportHeader, ImportProgressBar as ProgressBar, ImportStat as Stat } from '@/features/tasks/components/ImportLayout'
 import {
   asanaImportErrorMessage,
@@ -38,6 +39,7 @@ const TOKEN_URL = 'https://app.asana.com/0/my-apps'
 
 /** Step 1: paste a personal access token. Also lists the member's recent imports. */
 function ConnectStep({ workspaceId }: { workspaceId: string }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const imports = useAsanaImports(workspaceId)
@@ -67,24 +69,22 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 
   return (
     <>
-      <ImportHeader title="Import from Asana" />
+      <ImportHeader title={t('tasks.project.import.titleAsana')} />
       <Body>
         <section className="flex flex-col gap-4 rounded-lg border border-border p-5">
           <div className="flex flex-col gap-1">
-            <h2 className="text-sm font-semibold text-foreground">Connect Asana</h2>
+            <h2 className="text-sm font-semibold text-foreground">{t('tasks.project.import.asana.connect')}</h2>
             <p className="text-sm text-muted-foreground">
-              In Asana, open{' '}
+              {t('tasks.project.import.asana.connectIntroPrefix')}
               <a className="text-primary underline underline-offset-2" href={TOKEN_URL} target="_blank" rel="noreferrer noopener">
                 {TOKEN_URL}
               </a>
-              , choose <span className="font-medium text-foreground">Create new token</span>, name it (for example “Orbit import”) and copy it. The
-              token can read everything you can see in Asana. Orbit keeps it encrypted only until the import finishes; you can delete it in Asana
-              afterwards.
+              {t('tasks.project.import.asana.connectIntroMiddle')}<span className="font-medium text-foreground">{t('tasks.project.import.asana.createNewToken')}</span>{t('tasks.project.import.asana.connectIntroSuffix')}
             </p>
           </div>
           <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)} autoComplete="off">
             <div className="grid gap-1.5">
-              <Label htmlFor="asana-token">Asana personal access token</Label>
+              <Label htmlFor="asana-token">{t('tasks.project.import.asana.tokenLabel')}</Label>
               <PasswordInput
                 id="asana-token"
                 name="asana-token"
@@ -102,7 +102,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
                 {asanaImportErrorMessage(error)}{' '}
                 {isAsanaImportInProgress(error) && running ? (
                   <Link className="text-primary underline underline-offset-2" to={`/tasks-import/${running.id}`}>
-                    Open the running import
+                    {t('tasks.project.import.openRunning')}
                   </Link>
                 ) : null}
               </p>
@@ -110,7 +110,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
             <div>
               <Button type="submit" disabled={!token.trim() || pending}>
                 {pending ? <Spinner className="size-4" /> : null}
-                Find projects
+                {t('tasks.project.import.asana.findProjects')}
               </Button>
             </div>
           </form>
@@ -122,10 +122,11 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 }
 
 function RecentImports({ imports }: { imports: AsanaImport[] | undefined }) {
+  const { t } = useTranslation()
   if (!imports?.length) return null
   return (
-    <section className="flex flex-col gap-2" aria-label="Recent imports">
-      <h2 className="text-xs font-medium text-muted-foreground">Recent imports</h2>
+    <section className="flex flex-col gap-2" aria-label={t('tasks.project.import.recent')}>
+      <h2 className="text-xs font-medium text-muted-foreground">{t('tasks.project.import.recent')}</h2>
       <div className="flex flex-col border-t border-border">
         {imports.map((item) => (
           <Link
@@ -136,10 +137,10 @@ function RecentImports({ imports }: { imports: AsanaImport[] | undefined }) {
             <span className="min-w-0 flex-1 truncate text-foreground">{item.asana_user_name || 'Asana'}</span>
             {item.progress.total > 0 ? (
               <span className="shrink-0 text-xs text-muted-foreground">
-                {item.progress.done} of {item.progress.total} tasks
+                {t('tasks.project.import.progressTasks', { done: item.progress.done, total: item.progress.total })}
               </span>
             ) : null}
-            <Badge variant={statusVariant(item.status)}>{IMPORT_STATUS_LABELS[item.status]}</Badge>
+            <Badge variant={statusVariant(item.status)}>{importStatusLabel(item.status)}</Badge>
             <span className="w-12 shrink-0 text-right text-xs text-muted-foreground" title={new Date(item.created_at).toLocaleString()}>
               {relativeTime(item.created_at)}
             </span>
@@ -154,12 +155,12 @@ function useCancel(workspaceId: string, item: AsanaImport) {
   const cancel = useCancelAsanaImport(workspaceId)
   const request = async (started: boolean) => {
     const confirmed = await confirmAction({
-      title: started ? 'Cancel the import?' : 'Cancel this import?',
+      title: started ? i18n.t('tasks.project.import.cancelStartedTitle') : i18n.t('tasks.project.import.cancelQueuedTitle'),
       description: started
-        ? 'Projects and tasks already imported stay. The import stops before the next task.'
-        : 'Orbit deletes the Asana token. You can start a new import at any time.',
-      confirmLabel: 'Cancel import',
-      cancelLabel: 'Keep going',
+        ? i18n.t('tasks.project.import.asana.cancelStartedDescription')
+        : i18n.t('tasks.project.import.asana.cancelQueuedDescription'),
+      confirmLabel: i18n.t('tasks.project.import.cancelImport'),
+      cancelLabel: i18n.t('tasks.project.import.keepGoing'),
       danger: true,
     })
     if (!confirmed) return
@@ -170,17 +171,18 @@ function useCancel(workspaceId: string, item: AsanaImport) {
 
 /** Step 2: the scan job lists the workspaces and projects the token can see. */
 function ScanningStep({ workspaceId, item }: { workspaceId: string; item: AsanaImport }) {
+  const { t } = useTranslation()
   const cancel = useCancel(workspaceId, item)
   return (
     <>
-      <ImportHeader title="Import from Asana" detail={item.asana_user_name} />
+      <ImportHeader title={t('tasks.project.import.titleAsana')} detail={item.asana_user_name} />
       <Body>
         <div className="flex flex-col items-center gap-3 py-16 text-center" role="status">
           <Spinner className="size-6 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">Finding your Asana projects…</p>
-          <p className="max-w-sm text-sm text-muted-foreground">Listing every workspace and project the token can see.</p>
+          <p className="text-sm font-medium text-foreground">{t('tasks.project.import.asana.finding')}</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{t('tasks.project.import.asana.scanning')}</p>
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('tasks.project.cancel')}
           </Button>
         </div>
       </Body>
@@ -192,7 +194,7 @@ function ScanningStep({ workspaceId, item }: { workspaceId: string; item: AsanaI
 function groupByTeam(projects: AsanaImportProject[]): { team: string; projects: AsanaImportProject[] }[] {
   const groups = new Map<string, AsanaImportProject[]>()
   for (const project of projects) {
-    const team = project.team_name ?? 'No team'
+    const team = project.team_name ?? i18n.t('tasks.project.import.noTeam')
     groups.set(team, [...(groups.get(team) ?? []), project])
   }
   return [...groups].map(([team, list]) => ({ team, projects: list }))
@@ -205,6 +207,7 @@ function checkState(gids: string[], selected: ReadonlySet<string>): { checked: b
 
 /** Step 3: pick projects. Active projects start selected, archived ones do not. */
 function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item: AsanaImport; tree: AsanaImportTree }) {
+  const { t } = useTranslation()
   const [selected, setSelected] = useState<ReadonlySet<string>>(
     () => new Set(tree.workspaces.flatMap((workspace) => workspace.projects.filter((project) => !project.archived).map((project) => project.gid))),
   )
@@ -241,7 +244,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
       {tree.truncated ? (
         <p role="status" className="flex items-start gap-2 border-b border-border bg-amber-500/5 px-4 py-2 text-xs text-foreground">
           <Warning className="mt-px size-3.5 shrink-0 text-amber-600" />
-          This token can see more than 5,000 projects. Only the first 5,000 are listed.
+          {t('tasks.project.import.asana.truncated')}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2">
@@ -252,28 +255,28 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
           <InputGroupInput
             type="search"
             className="text-xs"
-            placeholder="Filter projects"
-            aria-label="Filter projects"
+            placeholder={t('tasks.project.import.filterProjects')}
+            aria-label={t('tasks.project.import.filterProjects')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </InputGroup>
         <div className="flex items-center gap-2 text-[0.8125rem] text-foreground">
           <Checkbox
-            aria-label="Select all projects"
+            aria-label={t('tasks.project.import.selectAllProjects')}
             checked={all.checked}
             indeterminate={all.indeterminate}
             disabled={visible.length === 0}
             onCheckedChange={() => toggle(visible, !all.checked)}
           />
           <button type="button" tabIndex={-1} disabled={visible.length === 0} onClick={() => toggle(visible, !all.checked)}>
-            Select all
+            {t('tasks.project.import.selectAll')}
           </button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {workspaces.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">{needle ? 'No project matches the filter.' : 'This token cannot see any project.'}</p>
+          <p className="p-4 text-sm text-muted-foreground">{needle ? t('tasks.project.import.asana.noProjectMatch') : t('tasks.project.import.asana.noProjects')}</p>
         ) : (
           workspaces.map((workspace) => (
             <section key={workspace.gid} className="flex flex-col gap-1 pb-3" aria-label={workspace.name}>
@@ -285,7 +288,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
                   <div key={group.team} className="flex flex-col">
                     <div className="flex h-8 items-center gap-2 px-2 text-xs font-medium text-muted-foreground">
                       <Checkbox
-                        aria-label={`Select team ${group.team}`}
+                        aria-label={t('tasks.project.import.selectTeam', { team: group.team })}
                         checked={state.checked}
                         indeterminate={state.indeterminate}
                         onCheckedChange={() => toggle(gids, !state.checked)}
@@ -300,7 +303,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
                         className="flex h-8 items-center gap-2 rounded-md pr-2 pl-8 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
                       >
                         <Checkbox
-                          aria-label={`Select ${project.name}`}
+                          aria-label={t('tasks.project.import.selectItem', { name: project.name })}
                           checked={selected.has(project.gid)}
                           onCheckedChange={(checked) => toggle([project.gid], checked)}
                         />
@@ -313,7 +316,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
                         >
                           {project.name}
                         </button>
-                        {project.archived ? <Badge variant="outline">Archived</Badge> : null}
+                        {project.archived ? <Badge variant="outline">{t('tasks.project.import.archived')}</Badge> : null}
                       </div>
                     ))}
                   </div>
@@ -325,7 +328,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-3">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          Each project becomes a new Orbit project with its sections, tasks, subtasks, comments, files and dependencies. Nobody is notified.
+          {t('tasks.project.import.asana.footer')}
         </p>
         <div className="flex flex-col items-end gap-1.5">
           {start.isError ? (
@@ -339,7 +342,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
             disabled={count === 0 || start.isPending}
             onClick={() => start.mutate({ importId: item.id, projectGids: [...selected] })}
           >
-            Import {count} {count === 1 ? 'project' : 'projects'}
+            {t('tasks.project.import.importProjects', { count })}
           </Button>
         </div>
       </div>
@@ -348,16 +351,17 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
 }
 
 function ChooseStep({ workspaceId, item }: { workspaceId: string; item: AsanaImport }) {
+  const { t } = useTranslation()
   const cancel = useCancel(workspaceId, item)
   const scan = useAsanaImportTree(workspaceId, item.id)
   return (
     <>
       <ImportHeader
-        title="Choose projects"
+        title={t('tasks.project.import.chooseProjects')}
         detail={item.asana_user_name}
         actions={
           <Button type="button" variant="ghost" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('tasks.project.cancel')}
           </Button>
         }
       />
@@ -365,9 +369,9 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
         <ProjectChooser workspaceId={workspaceId} item={item} tree={scan.data} />
       ) : scan.isError || (scan.isSuccess && !scan.data) ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
-          <p className="text-sm text-muted-foreground">{scan.isError ? asanaImportErrorMessage(scan.error) : 'The project list is not available.'}</p>
+          <p className="text-sm text-muted-foreground">{scan.isError ? asanaImportErrorMessage(scan.error) : t('tasks.project.import.asana.listUnavailable')}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.refetch()}>
-            Retry
+            {t('tasks.project.retry')}
           </Button>
         </div>
       ) : (
@@ -381,33 +385,33 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
 
 /** Step 4: the import job runs. */
 function ImportingStep({ workspaceId, item }: { workspaceId: string; item: AsanaImport }) {
+  const { t } = useTranslation()
   const cancel = useCancel(workspaceId, item)
   const { done, total, failed } = item.progress
   return (
     <>
-      <ImportHeader title="Import from Asana" detail={item.asana_user_name} />
+      <ImportHeader title={t('tasks.project.import.titleAsana')} detail={item.asana_user_name} />
       <Body>
         <section className="flex flex-col gap-4 py-10" role="status" aria-live="polite">
           <div className="flex items-center gap-2">
             <Spinner className="size-4 text-muted-foreground" />
             <p className="text-sm font-medium text-foreground">
-              {item.status === 'queued' ? 'Waiting for the import to start…' : total === 0 ? 'Reading projects…' : 'Importing tasks…'}
+              {item.status === 'queued' ? t('tasks.project.import.waiting') : total === 0 ? t('tasks.project.import.readingProjects') : t('tasks.project.import.importingTasks')}
             </p>
           </div>
           <ProgressBar done={done + failed} total={total} />
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span>
-              {done} of {total} tasks imported
+              {t('tasks.project.import.importedTasks', { done, total })}
             </span>
-            {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
+            {failed > 0 ? <span className="text-destructive">{t('tasks.project.import.failedCount', { count: failed })}</span> : null}
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
-              Cancel import
+              {t('tasks.project.import.cancelImport')}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            You can leave this page; the import continues on the server. Asana allows about two requests per second, so large projects take a
-            while.
+            {t('tasks.project.import.asana.leavePageNote')}
           </p>
         </section>
       </Body>
@@ -417,31 +421,32 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Asana
 
 /** Step 5: completed, failed, cancelled or expired. */
 function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImport }) {
+  const { t } = useTranslation()
   const projects = useProjects(workspaceId)
   const names = new Map((projects.data ?? []).map((project) => [project.id, project]))
   const report = item.report
   const headline =
     item.status === 'completed'
-      ? 'Import complete'
+      ? t('tasks.project.import.complete')
       : item.status === 'failed'
-        ? 'Import failed'
+        ? t('tasks.project.import.failed')
         : item.status === 'cancelled'
-          ? 'Import cancelled'
-          : 'Import expired'
+          ? t('tasks.project.import.cancelled')
+          : t('tasks.project.import.expired')
   const notes: string[] = []
   if (report) {
-    if (report.dependencies_linked > 0) notes.push(`${report.dependencies_linked} dependencies became “blocked by” relations.`)
-    if (report.links_added > 0) notes.push(`${report.links_added} linked files (Google Drive, Dropbox and others) were added to descriptions as links.`)
+    if (report.dependencies_linked > 0) notes.push(t('tasks.project.import.asana.noteDependencies', { count: report.dependencies_linked }))
+    if (report.links_added > 0) notes.push(t('tasks.project.import.asana.noteLinks', { count: report.links_added }))
     if (report.unmatched_assignees > 0)
-      notes.push(`${report.unmatched_assignees} tasks had an assignee with no Orbit member of the same email; they are unassigned and name the assignee. Assign them to a member in Settings → Import.`)
-    if (report.missing_files > 0) notes.push(`${report.missing_files} Asana files could not be downloaded.`)
-    if (report.skipped_subtasks > 0) notes.push(`${report.skipped_subtasks} subtasks deeper than five levels were not imported.`)
-    if (report.time_entries_imported > 0) notes.push(`${report.time_entries_imported} time entries were imported.`)
-    if (report.skipped_time_entries > 0) notes.push(`${report.skipped_time_entries} time entries were not imported: no duration, more than 24 hours, or no valid day.`)
+      notes.push(t('tasks.project.import.asana.noteUnmatched', { count: report.unmatched_assignees }))
+    if (report.missing_files > 0) notes.push(t('tasks.project.import.asana.noteMissingFiles', { count: report.missing_files }))
+    if (report.skipped_subtasks > 0) notes.push(t('tasks.project.import.asana.noteSkippedSubtasks', { count: report.skipped_subtasks }))
+    if (report.time_entries_imported > 0) notes.push(t('tasks.project.import.noteTimeEntries', { count: report.time_entries_imported }))
+    if (report.skipped_time_entries > 0) notes.push(t('tasks.project.import.noteSkippedTimeEntries', { count: report.skipped_time_entries }))
   }
   return (
     <>
-      <ImportHeader title="Import from Asana" detail={item.asana_user_name} />
+      <ImportHeader title={t('tasks.project.import.titleAsana')} detail={item.asana_user_name} />
       <Body>
         <section className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
@@ -456,15 +461,15 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
         </section>
         {report ? (
           <div className="grid grid-cols-4 gap-2 max-[599px]:grid-cols-2">
-            <Stat label="Tasks imported" value={item.progress.done} />
-            <Stat label="Comments" value={report.comments_imported} />
-            <Stat label="Files" value={report.files_imported} />
-            <Stat label="Failed" value={item.progress.failed} />
+            <Stat label={t('tasks.project.import.statTasksImported')} value={item.progress.done} />
+            <Stat label={t('tasks.project.import.statComments')} value={report.comments_imported} />
+            <Stat label={t('tasks.project.import.statFiles')} value={report.files_imported} />
+            <Stat label={t('tasks.project.import.statFailed')} value={item.progress.failed} />
           </div>
         ) : null}
         {item.project_ids.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Imported projects">
-            <h3 className="text-xs font-medium text-muted-foreground">Imported projects</h3>
+          <section className="flex flex-col gap-2" aria-label={t('tasks.project.import.importedProjects')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('tasks.project.import.importedProjects')}</h3>
             <ul className="flex flex-col border-t border-border">
               {item.project_ids.map((id) => {
                 const project = names.get(id)
@@ -475,7 +480,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
                       className="flex h-9 items-center gap-2 px-1 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
                     >
                       <span className="mx-[3px] size-2 shrink-0 rounded-[2px]" style={{ background: project?.color }} />
-                      <span className="truncate">{project?.name ?? 'Imported project'}</span>
+                      <span className="truncate">{project?.name ?? t('tasks.project.import.importedProject')}</span>
                     </Link>
                   </li>
                 )
@@ -484,8 +489,8 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
           </section>
         ) : null}
         {notes.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Import notes">
-            <h3 className="text-xs font-medium text-muted-foreground">Notes</h3>
+          <section className="flex flex-col gap-2" aria-label={t('tasks.project.import.notesAria')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('tasks.project.import.notes')}</h3>
             {notes.map((note) => (
               <p key={note} className="text-sm text-foreground">
                 {note}
@@ -494,14 +499,14 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
           </section>
         ) : null}
         {report && report.failures.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Failed items">
-            <h3 className="text-xs font-medium text-muted-foreground">Not imported</h3>
+          <section className="flex flex-col gap-2" aria-label={t('tasks.project.import.failedItems')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('tasks.project.import.notImported')}</h3>
             <ul className="flex flex-col border-t border-border">
               {report.failures.map((failure) => (
                 <li key={`${failure.kind}-${failure.asana_gid}`} className="flex flex-col gap-0.5 border-b border-border px-1 py-2">
                   <span className="text-[0.8125rem] text-foreground">
-                    {failure.title.trim() ? failure.title : 'Untitled'}
-                    {failure.kind === 'project' ? <span className="text-muted-foreground"> (project)</span> : null}
+                    {failure.title.trim() ? failure.title : t('tasks.project.import.untitled')}
+                    {failure.kind === 'project' ? <span className="text-muted-foreground">{t('tasks.project.import.kindProject')}</span> : null}
                   </span>
                   <span className="text-xs text-muted-foreground">{failure.error}</span>
                 </li>
@@ -512,7 +517,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
         <div>
           <Link className={buttonVariants({ variant: 'outline' })} to="/tasks-import">
             <Import className="size-4" />
-            Import more
+            {t('tasks.project.import.more')}
           </Link>
         </div>
       </Body>
@@ -525,6 +530,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
  * in the Tasks area like the task trash. The URL survives reloads during a long import.
  */
 export function AsanaImportPage() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const { importId } = useParams()
   const query = useAsanaImport(workspace.id, importId)
@@ -541,21 +547,21 @@ export function AsanaImportPage() {
     const missing = query.error instanceof ApiProblem && query.error.status === 404
     content = (
       <>
-        <ImportHeader title="Import from Asana" />
+        <ImportHeader title={t('tasks.project.import.titleAsana')} />
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={Import}
-            title={missing ? 'Import not found' : 'Import unavailable'}
-            description={missing ? 'This import does not exist or belongs to someone else.' : 'The server could not load this import.'}
+            title={missing ? t('tasks.project.import.notFound') : t('tasks.project.import.unavailable')}
+            description={missing ? t('tasks.project.import.notFoundDescription') : t('tasks.project.import.unavailableDescription')}
             action={
               <div className="flex gap-2">
                 {missing ? null : (
                   <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-                    Retry
+                    {t('tasks.project.retry')}
                   </Button>
                 )}
                 <Link className={buttonVariants({ variant: 'outline' })} to="/tasks-import">
-                  New import
+                  {t('tasks.project.import.new')}
                 </Link>
               </div>
             }
@@ -566,7 +572,7 @@ export function AsanaImportPage() {
   } else {
     content = (
       <>
-        <ImportHeader title="Import from Asana" />
+        <ImportHeader title={t('tasks.project.import.titleAsana')} />
         <div className="flex flex-1 items-center justify-center">
           <Spinner className="text-muted-foreground" />
         </div>

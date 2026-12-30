@@ -5,10 +5,11 @@ import { useConfirmEmailChange } from '@/features/auth/api'
 import { AuthCard } from '@/features/auth/components/AuthForm'
 import { AuthMessage } from '@/features/auth/components/AuthMessage'
 import { useConsumedToken } from '@/features/auth/useConsumedToken'
+import { useTranslation } from '@/lib/i18n'
 
-const ERROR_TITLES: Record<string, string> = {
-  invalid_email_change_token: 'This link does not work',
-  email_taken: 'This email is taken',
+const ERROR_TITLE_KEYS: Record<string, string> = {
+  invalid_email_change_token: 'auth.confirmEmail.invalidTokenTitle',
+  email_taken: 'auth.confirmEmail.emailTakenTitle',
 }
 
 /**
@@ -16,6 +17,7 @@ const ERROR_TITLES: Record<string, string> = {
  * since the person may read the email on another device.
  */
 export function ConfirmEmailPage() {
+  const { t } = useTranslation()
   const token = useConsumedToken()
   const confirm = useConfirmEmailChange()
   const started = useRef(false)
@@ -27,13 +29,13 @@ export function ConfirmEmailPage() {
     confirm.mutate(token)
   }, [confirm, token])
 
-  if (!token) return <AuthMessage title="This link does not work" detail="The link is missing its token. Open the link from the email again." />
+  if (!token) return <AuthMessage title={t('auth.confirmEmail.invalidLinkTitle')} detail={t('auth.confirmEmail.missingToken')} />
   if (confirm.isSuccess) {
     return (
       <AuthCard>
-        <h1 className="mb-1 text-xl font-semibold">Your email is changed</h1>
-        <p className="text-[0.8125rem] leading-[1.6] text-muted-foreground">You now sign in with {confirm.data}. Your other devices are signed out.</p>
-        <p className="mt-4 text-[0.8125rem]"><Link to="/" className="font-medium text-foreground">Continue to Orbit</Link></p>
+        <h1 className="mb-1 text-xl font-semibold">{t('auth.confirmEmail.changedTitle')}</h1>
+        <p className="text-[0.8125rem] leading-[1.6] text-muted-foreground">{t('auth.confirmEmail.changedDetail', { email: confirm.data })}</p>
+        <p className="mt-4 text-[0.8125rem]"><Link to="/" className="font-medium text-foreground">{t('auth.confirmEmail.continue')}</Link></p>
       </AuthCard>
     )
   }
@@ -41,11 +43,11 @@ export function ConfirmEmailPage() {
     const problem = confirm.error instanceof ApiProblem ? confirm.error : null
     return (
       <AuthCard>
-        <h1 className="mb-1 text-xl font-semibold">{(problem && ERROR_TITLES[problem.code]) ?? 'Your email is not changed'}</h1>
-        <p role="alert" className="text-[0.8125rem] leading-[1.6] text-muted-foreground">{problem ? problem.detail : 'The server could not change the email. Try opening the link again.'}</p>
-        <p className="mt-4 text-[0.8125rem]"><Link to="/profile" className="font-medium text-foreground">Go to your account settings</Link></p>
+        <h1 className="mb-1 text-xl font-semibold">{problem && ERROR_TITLE_KEYS[problem.code] ? t(ERROR_TITLE_KEYS[problem.code]) : t('auth.confirmEmail.notChangedTitle')}</h1>
+        <p role="alert" className="text-[0.8125rem] leading-[1.6] text-muted-foreground">{problem ? problem.detail : t('auth.confirmEmail.changeError')}</p>
+        <p className="mt-4 text-[0.8125rem]"><Link to="/profile" className="font-medium text-foreground">{t('auth.confirmEmail.accountSettings')}</Link></p>
       </AuthCard>
     )
   }
-  return <AuthMessage title="Changing your email" detail="One moment." />
+  return <AuthMessage title={t('auth.confirmEmail.changingTitle')} detail={t('auth.confirmEmail.oneMoment')} />
 }

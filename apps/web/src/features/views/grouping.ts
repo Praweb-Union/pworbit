@@ -4,6 +4,7 @@ import { cycleName, cycleTiming } from '@/features/tasks/planningLib'
 import { labelKeyOf, labelRepresentatives, PRIORITY_LABEL, PRIORITY_ORDER, projectLabels, statusKeyOf } from '@/features/tasks/taskMeta'
 import { statusGroups } from '@/features/tasks/tasksLib'
 import type { User } from '@/features/workspaces/models'
+import { i18n } from '@/lib/i18n'
 import { isGroup, resolveDateValue, type Condition, type DateValue, type FilterGroup, type GroupBy } from '@/features/views/viewState'
 
 export type TaskGroup = { key: string; field: GroupBy; value: string | null; label: string; tasks: Task[] }
@@ -38,19 +39,19 @@ function bucketsFor(groupBy: GroupBy, ctx: GroupContext): Bucket[] {
     case 'assignee': {
       const me = ctx.members.filter((member) => member.id === ctx.currentUserId)
       const others = ctx.members.filter((member) => member.id !== ctx.currentUserId).sort(byName)
-      return [...[...me, ...others].map((member): Bucket => ({ value: member.id, label: member.name })), { value: null, label: 'No assignee' }]
+      return [...[...me, ...others].map((member): Bucket => ({ value: member.id, label: member.name })), { value: null, label: i18n.t('tasks.views.grouping.noAssignee') }]
     }
     // same-named labels of different projects share a group, keyed by their representative's id
     case 'label':
-      return [...labelRepresentatives(ctx.labels).labels.map((label): Bucket => ({ value: label.id, label: label.name })), { value: null, label: 'No label' }]
+      return [...labelRepresentatives(ctx.labels).labels.map((label): Bucket => ({ value: label.id, label: label.name })), { value: null, label: i18n.t('tasks.views.grouping.noLabel') }]
     case 'project':
       return [...ctx.projects].sort(byName).map((project): Bucket => ({ value: project.id, label: project.name }))
     case 'milestone':
-      return [...[...ctx.milestones].sort((a, b) => a.position - b.position).map((milestone): Bucket => ({ value: milestone.id, label: milestone.name })), { value: null, label: 'No milestone' }]
+      return [...[...ctx.milestones].sort((a, b) => a.position - b.position).map((milestone): Bucket => ({ value: milestone.id, label: milestone.name })), { value: null, label: i18n.t('tasks.views.grouping.noMilestone') }]
     case 'cycle':
-      return [...[...ctx.cycles].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((cycle): Bucket => ({ value: cycle.id, label: cycleName(cycle) })), { value: null, label: 'No cycle' }]
+      return [...[...ctx.cycles].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((cycle): Bucket => ({ value: cycle.id, label: cycleName(cycle) })), { value: null, label: i18n.t('tasks.views.grouping.noCycle') }]
     case 'none':
-      return [{ value: null, label: 'All tasks' }]
+      return [{ value: null, label: i18n.t('tasks.views.allTasks') }]
   }
 }
 
@@ -145,7 +146,14 @@ export function dropUpdate(task: Task, field: GroupBy, from: string | null, to: 
     case 'status': {
       if (to === null) return null
       const target = ctx.statuses.find((status) => status.projectId === task.projectId && statusKeyOf(status) === to)
-      if (!target) return { error: `No matching status in ${ctx.projects.find((project) => project.id === task.projectId)?.name ?? 'this project'}` }
+      if (!target) {
+        const project = ctx.projects.find((item) => item.id === task.projectId)?.name
+        return {
+          error: project
+            ? i18n.t('tasks.views.grouping.noMatchingStatus', { project })
+            : i18n.t('tasks.views.grouping.noMatchingStatusHere'),
+        }
+      }
       return target.id === task.statusId ? null : update({ status_id: target.id })
     }
     case 'priority':
@@ -162,7 +170,14 @@ export function dropUpdate(task: Task, field: GroupBy, from: string | null, to: 
         return group ? own.find((label) => labelKeyOf(label) === labelKeyOf(group)) : undefined
       }
       const target = ownWithKeyOf(to)
-      if (to !== null && !target) return { error: `No matching label in ${ctx.projects.find((project) => project.id === task.projectId)?.name ?? 'this project'}` }
+      if (to !== null && !target) {
+        const project = ctx.projects.find((item) => item.id === task.projectId)?.name
+        return {
+          error: project
+            ? i18n.t('tasks.views.grouping.noMatchingLabel', { project })
+            : i18n.t('tasks.views.grouping.noMatchingLabelHere'),
+        }
+      }
       const next = swapValue(task.labels, ownWithKeyOf(from)?.id ?? null, target?.id ?? null)
       return next ? update({ label_ids: next }) : null
     }

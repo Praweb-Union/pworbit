@@ -3,6 +3,7 @@ import { Attachments } from '@/components/common/Attachments'
 import { Button } from '@/components/ui/button'
 import { CustomEmojiContext } from '@/lib/customEmojiContext'
 import { InternalLinkContext } from '@/lib/internalLinkContext'
+import { useTranslation } from '@/lib/i18n'
 import { renderMarkdownBlocks } from '@/lib/markdown'
 import { MarkdownTextContext } from '@/lib/markdownTextContext'
 import type { Message } from '../../api/types'
@@ -41,6 +42,7 @@ function LinkCards({ body }: { body: string }) {
  * or a backslash is before it (`\ENG-12`). A message of only emoji shows them large.
  */
 export function MessageBody({ message }: { message: Message }) {
+  const { t } = useTranslation()
   const people = useChatPeople()
   const { renderLink, taskKeys } = useChatHost()
   const customEmoji = useContext(CustomEmojiContext)
@@ -50,7 +52,7 @@ export function MessageBody({ message }: { message: Message }) {
   if (message.deleted) {
     return (
       <p data-slot="message-body" data-deleted="" className="text-muted-foreground italic">
-        This message was deleted
+        {t('chat.messages.deletedMessage')}
       </p>
     )
   }
@@ -108,14 +110,14 @@ export function MessageBody({ message }: { message: Message }) {
           </InternalLinkContext>
           {message.editedAt ? (
             <span data-slot="message-edited" className="ml-1 text-xs text-muted-foreground">
-              (edited)
+              {t('chat.messages.edited')}
             </span>
           ) : null}
         </div>
       ) : null}
       {long ? (
         <Button variant="link" size="xs" className="mt-0.5 h-6 px-0" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Show less' : 'Show more'}
+          {expanded ? t('chat.messages.showLess') : t('chat.messages.showMore')}
         </Button>
       ) : null}
       {message.sticker && !stickerGone ? (
@@ -133,7 +135,7 @@ export function MessageBody({ message }: { message: Message }) {
         />
       ) : message.stickerId ? (
         <p data-slot="message-sticker" data-deleted="" className="text-muted-foreground italic">
-          Sticker was deleted
+          {t('chat.messages.stickerDeleted')}
         </p>
       ) : null}
       {message.media ? <MessageMediaImage key={message.media.url} media={message.media} /> : null}

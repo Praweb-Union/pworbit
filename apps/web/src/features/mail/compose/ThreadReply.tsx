@@ -21,6 +21,7 @@ import { problemText, sendingOutboundId } from '../mailLib'
 import { useComposerDock } from './useComposerDock'
 import { draftText, recipientSummary } from './composeLib'
 import { endPendingSend } from './undoSend'
+import { useTranslation } from '@/lib/i18n'
 
 export type ReplyMode = 'reply' | 'reply_all' | 'forward'
 
@@ -37,6 +38,7 @@ interface ThreadReplyProps {
 }
 
 export function ThreadReply({ threadId, last, ref }: ThreadReplyProps) {
+  const { t } = useTranslation()
   const { state: dock, store } = useComposerDock()
   const create = useCreateDraft()
   // a draft left in this thread
@@ -76,7 +78,7 @@ export function ThreadReply({ threadId, last, ref }: ThreadReplyProps) {
             setSending({ id: held, since: Date.now() })
             void queryClient.invalidateQueries({ queryKey: mailKeys.outboundAll(workspaceId) })
           }
-          else toast.error(problemText(error, 'The reply could not be started.'))
+          else toast.error(problemText(error, t('mail.web.reply.startFailed')))
         },
       },
     )
@@ -100,8 +102,8 @@ export function ThreadReply({ threadId, last, ref }: ThreadReplyProps) {
       onError: (error) => {
         if (error instanceof ApiProblem && error.code === 'already_sent') {
           setSending(null)
-          toast.error('Too late: the message was already sent.')
-        } else toast.error(problemText(error, 'The message could not be stopped. Check Sent.'))
+          toast.error(t('mail.web.common.tooLateSent'))
+        } else toast.error(problemText(error, t('mail.web.common.stopFailed')))
       },
     })
   }
@@ -118,33 +120,53 @@ export function ThreadReply({ threadId, last, ref }: ThreadReplyProps) {
           type="button"
           className="flex min-w-0 items-baseline gap-2 rounded-xl border bg-card px-4 py-3 text-left text-[0.8125rem] shadow-xs transition-colors duration-100 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() => start(saved.mode, true)}
-          aria-label="Continue the draft"
+          aria-label={t('mail.web.reply.continueDraft')}
         >
-          <span className="shrink-0 font-semibold text-destructive">Draft</span>
+          <span className="shrink-0 font-semibold text-destructive">{t('mail.web.common.draft')}</span>
           <span className="shrink-0 text-muted-foreground">{recipientSummary(saved.to, saved.cc, saved.bcc)}</span>
           <span className="min-w-0 truncate text-foreground/80">{draftText(saved.body_html)}</span>
         </button>
       ) : null}
       {saved && savedInDock ? (
         <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
-          Your reply is open in a window.
+          {t('mail.web.reply.openInWindow')}
           <Button size="xs" variant="outline" onClick={() => store.open(saved.id, { animate: true })}>
-            Show
+            {t('mail.web.reply.show')}
           </Button>
         </p>
       ) : null}
       {sendingId ? (
         <p role="status" data-slot="reply-sending" className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
-          This reply is being sent.
+          {t('mail.web.reply.sending')}
           <Button ref={undoButton} size="xs" variant="outline" disabled={cancel.isPending} onClick={undoToEdit}>
-            Undo to edit
+            {t('mail.web.reply.undoToEdit')}
           </Button>
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <ReplyButton label="Reply" command="mail.reply" icon={<Reply />} disabled={create.isPending} onClick={() => start('reply', true)} />
-        {replyAll ? <ReplyButton label="Reply all" command="mail.replyAll" icon={<Reply />} disabled={create.isPending} onClick={() => start('reply_all', true)} /> : null}
-        <ReplyButton label="Forward" command="mail.forward" icon={<ForwardRight />} disabled={create.isPending} onClick={() => start('forward', true)} />
+        <ReplyButton
+          label={t('mail.web.actions.reply')}
+          command="mail.reply"
+          icon={<Reply />}
+          disabled={create.isPending}
+          onClick={() => start('reply', true)}
+        />
+        {replyAll ? (
+          <ReplyButton
+            label={t('mail.web.actions.replyAll')}
+            command="mail.replyAll"
+            icon={<Reply />}
+            disabled={create.isPending}
+            onClick={() => start('reply_all', true)}
+          />
+        ) : null}
+        <ReplyButton
+          label={t('mail.web.actions.forward')}
+          command="mail.forward"
+          icon={<ForwardRight />}
+          disabled={create.isPending}
+          onClick={() => start('forward', true)}
+        />
       </div>
     </div>
   )

@@ -11,6 +11,7 @@ import { TextInput } from '../../ui/scaled'
 import { Segmented } from '../settings/Shell'
 import { ChatImage } from './ChatImage'
 import type { StickerPick } from './Composer'
+import { useTranslation } from '../../i18n'
 
 type Tab = 'gifs' | 'stickers'
 
@@ -59,6 +60,7 @@ export function StickerPicker({
   onPick: (pick: StickerPick) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const { colors, scheme } = useTheme()
   const image = useServerImage()
   const { width } = useWindowDimensions()
@@ -81,19 +83,19 @@ export function StickerPicker({
     const klipyCells = klipyItems
       // a page boundary can repeat an item: keys must stay unique
       .filter((item, index, all) => all.findIndex((other) => other.id === item.id) === index)
-      .map((item): Cell => ({ key: `klipy-${item.id}`, label: item.title || (item.kind === 'gif' ? 'GIF' : 'Sticker'), uri: item.preview.url, server: false, pick: { kind: 'klipy', item } }))
+      .map((item): Cell => ({ key: `klipy-${item.id}`, label: item.title || (item.kind === 'gif' ? 'GIF' : t('chat.mobile.sticker')), uri: item.preview.url, server: false, pick: { kind: 'klipy', item } }))
     const words = query.trim()
-    const klipyTitle = words ? 'From KLIPY' : 'Trending on KLIPY'
+    const klipyTitle = words ? t('chat.mobile.fromKlipy') : t('chat.mobile.trendingOnKlipy')
     if (tab === 'gifs') return klipyCells.length > 0 ? [{ key: 'gifs', title: klipyTitle, data: rowsOf(klipyCells, columns, 'gifs') }] : []
     const lower = words.toLowerCase()
     const own = stickers
       .filter((sticker) => sticker.name.toLowerCase().includes(lower))
       .map((sticker): Cell => ({ key: `own-${sticker.id}`, label: sticker.name, uri: sticker.url, server: true, pick: { kind: 'sticker', sticker } }))
     return [
-      ...(own.length > 0 ? [{ key: 'own', title: 'Workspace', data: rowsOf(own, columns, 'own') }] : []),
+      ...(own.length > 0 ? [{ key: 'own', title: t('chat.mobile.workspace'), data: rowsOf(own, columns, 'own') }] : []),
       ...(klipy && klipyCells.length > 0 ? [{ key: 'klipy', title: klipyTitle, data: rowsOf(klipyCells, columns, 'klipy') }] : []),
     ]
-  }, [klipyItems, stickers, query, tab, columns, klipy])
+  }, [klipyItems, stickers, query, tab, columns, klipy, t])
 
   const close = () => {
     setQuery('')
@@ -107,7 +109,7 @@ export function StickerPicker({
     if (active.hasNextPage && !active.isFetchingNextPage && !active.isError) void active.fetchNextPage()
   }
 
-  const placeholder = tab === 'gifs' ? 'Search KLIPY' : klipy ? 'Search stickers and KLIPY' : 'Search stickers'
+  const placeholder = tab === 'gifs' ? t('chat.mobile.searchKlipy') : klipy ? t('chat.mobile.searchStickersAndKlipy') : t('chat.mobile.searchStickers')
   // what KLIPY's part of the list says while it has no items
   const klipyState = !klipy ? null : active.isPending ? 'loading' : active.isError && klipyItems.length === 0 ? 'error' : null
   // KLIPY can send an empty page (all its items were ads) that has a next page: "Load more" shows then, not "none found"
@@ -134,16 +136,16 @@ export function StickerPicker({
               className="font-noto text-[16px] leading-[1.45] flex-1 py-0 text-foreground"
             />
           </View>
-          <Button label="Close" variant="ghost" onPress={close} />
+          <Button label={t('chat.mobile.close')} variant="ghost" onPress={close} />
         </View>
         {klipy ? (
           <View className="px-2 pb-1">
             <Segmented
-              label="GIFs or stickers"
+              label={t('chat.mobile.gifsOrStickers')}
               value={tab}
               options={[
-                { value: 'gifs', label: 'GIFs' },
-                { value: 'stickers', label: 'Stickers' },
+                { value: 'gifs', label: t('chat.mobile.gifs') },
+                { value: 'stickers', label: t('chat.mobile.stickers') },
               ]}
               onChange={setChosen}
             />
@@ -166,7 +168,7 @@ export function StickerPicker({
                 <Pressable
                   key={cell.key}
                   accessibilityRole="button"
-                  accessibilityLabel={`Send ${cell.label}`}
+                  accessibilityLabel={t('chat.mobile.sendSticker', { name: cell.label })}
                   onPress={() => pick(cell)}
                   className={`items-center justify-center rounded-md overflow-hidden active:opacity-70 ${tab === 'gifs' ? 'bg-muted' : ''}`}
                   style={{ width: cellWidth, height: cellHeight }}
@@ -184,24 +186,24 @@ export function StickerPicker({
             ) : klipyState === 'error' ? (
               <View className="p-4 items-center gap-2">
                 <Text className="text-[13px] text-center text-muted-foreground">{chat.klipyProblem(active.error)}</Text>
-                <Button label="Try again" variant="outline" onPress={() => void active.refetch()} />
+                <Button label={t('chat.mobile.tryAgain')} variant="outline" onPress={() => void active.refetch()} />
               </View>
             ) : (active.isError && klipyItems.length > 0) || klipyMore ? (
               <View className="p-4 items-center">
-                <Button label="Load more" variant="ghost" onPress={() => void active.fetchNextPage()} />
+                <Button label={t('chat.mobile.loadMore')} variant="ghost" onPress={() => void active.fetchNextPage()} />
               </View>
             ) : undefined
           }
           ListEmptyComponent={
             empty ? (
               <Text className="text-[14px] p-4 text-center text-muted-foreground">
-                {tab === 'gifs' ? 'No GIFs found.' : query.trim() ? 'No stickers found.' : 'This workspace has no stickers yet.'}
+                {tab === 'gifs' ? t('chat.mobile.noGifsFound') : query.trim() ? t('chat.mobile.noStickersFound') : t('chat.mobile.noWorkspaceStickers')}
               </Text>
             ) : undefined
           }
         />
         {klipy && (tab === 'gifs' || klipyItems.length > 0) ? (
-          <Text className="text-[11px] leading-[16px] py-1.5 text-center text-muted-foreground border-t border-border">Powered by KLIPY</Text>
+          <Text className="text-[11px] leading-[16px] py-1.5 text-center text-muted-foreground border-t border-border">{t('chat.mobile.poweredByKlipy')}</Text>
         ) : null}
       </SafeAreaView>
     </Modal>

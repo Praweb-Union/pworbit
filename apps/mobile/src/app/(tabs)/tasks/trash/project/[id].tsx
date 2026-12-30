@@ -8,10 +8,12 @@ import { useTaskTrashWrites, useTrashedProject } from '../../../../../hooks/task
 import { useOrbit } from '../../../../../orbit-context'
 import { usePeople } from '../../../../../queries'
 import { errorMessage } from '../../../../../session-context'
+import { useTranslation } from '../../../../../i18n'
 import { Button, StatusIcon, Text } from '../../../../../ui'
 
 /** The web's `/tasks-trash/project/:projectId`: a trashed project and its tasks, read-only. */
 export default function TrashedProjectScreen() {
+  const { t } = useTranslation()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { workspace } = useOrbit()
   const { project, tasks } = useTrashedProject(id)
@@ -33,17 +35,17 @@ export default function TrashedProjectScreen() {
       banner={
         <TrashBanner text={trashedNotice('project', deletedBy, record.deleted_at ?? record.updated_at)}>
           {canRestore ? (
-            <Button label="Restore project" icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => writes.restoreProject.mutate(record, { onSuccess: () => router.replace({ pathname: '/tasks', params: { project: record.id } }) })} />
+            <Button label={t('tasks.mobile.restoreProject')} icon="refresh" size="sm" variant="outline" disabled={busy} onPress={() => writes.restoreProject.mutate(record, { onSuccess: () => router.replace({ pathname: '/tasks', params: { project: record.id } }) })} />
           ) : null}
           {canPurge ? (
             <Button
-              label="Delete forever"
+              label={t('tasks.mobile.deleteForever')}
               icon="trash"
               size="sm"
               variant="destructive"
               disabled={busy}
               onPress={() =>
-                confirmDeleteForever(record.name, 'The project and all its tasks are deleted permanently. They can’t be restored.', () =>
+                confirmDeleteForever(record.name, t('tasks.mobile.deleteProjectForeverDesc'), () =>
                   writes.purgeProject.mutate(record.id, { onSuccess: () => router.navigate('/tasks/trash') }),
                 )
               }
@@ -56,10 +58,10 @@ export default function TrashedProjectScreen() {
         {record.name}
       </Text>
       <Text className="mt-1 text-[13px] text-muted-foreground">
-        {record.key} · {tasks.data.length === 1 ? '1 task' : `${tasks.data.length} tasks`}
+        {record.key} · {tasks.data.length === 1 ? t('tasks.mobile.taskCountOne', { count: tasks.data.length }) : t('tasks.mobile.taskCountMany', { count: tasks.data.length })}
       </Text>
       {tasks.data.length === 0 ? (
-        <Text className="mt-6 text-[13px] text-muted-foreground">This project has no tasks.</Text>
+        <Text className="mt-6 text-[13px] text-muted-foreground">{t('tasks.mobile.projectNoTasks')}</Text>
       ) : (
         <View className="mt-4 border-t border-border">
           {tasks.data.map((task) => (
@@ -74,7 +76,7 @@ export default function TrashedProjectScreen() {
               </Text>
               <StatusIcon status={statuses.get(task.status_id)} size={14} />
               <Text numberOfLines={1} className="flex-1 min-w-0 text-[13px]">
-                {task.title || 'Untitled task'}
+                {task.title || t('tasks.mobile.untitledTask')}
               </Text>
             </Pressable>
           ))}

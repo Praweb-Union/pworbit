@@ -1,4 +1,5 @@
 import type { Mentions } from '../api/types'
+import { i18n } from '@/lib/i18n'
 
 /** The stored form of a mention. Names are for display only, so a rename never breaks an old message. */
 const TOKEN = /<@([^<>\s]+)>|<#([^<>\s]+)>|<!(channel|here)>/g
@@ -18,8 +19,8 @@ function isBoundary(char: string | undefined): boolean {
 export function decodeMentions(body: string, people: readonly MentionTarget[], conversations: readonly MentionTarget[]): string {
   return body.replace(TOKEN, (_token, userId?: string, conversationId?: string, global?: string) => {
     if (global) return `@${global}`
-    if (userId) return `@${people.find((person) => person.id === userId)?.name ?? 'unknown'}`
-    return `#${conversations.find((conversation) => conversation.id === conversationId)?.name ?? 'unknown'}`
+    if (userId) return `@${people.find((person) => person.id === userId)?.name ?? i18n.t('chat.lib.mention.unknown')}`
+    return `#${conversations.find((conversation) => conversation.id === conversationId)?.name ?? i18n.t('chat.lib.mention.unknown')}`
   })
 }
 

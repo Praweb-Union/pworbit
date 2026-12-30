@@ -6,6 +6,7 @@ import { TextInput } from '../../../ui/scaled'
 import { viewSections, type SavedView } from '../../../data/saved-views'
 import { useSavedViews } from '../../../queries'
 import { alpha, useTheme } from '../../../theme'
+import { useTranslation } from '../../../i18n'
 import { EmptyState, ErrorView, Icon, IconButton, LoadingView, PaneHeader, PullRefresh, SafeAreaView, Text } from '../../../ui'
 
 /**
@@ -13,6 +14,7 @@ import { EmptyState, ErrorView, Icon, IconButton, LoadingView, PaneHeader, PullR
  * A row opens the view's tasks. Views are made and changed on the web.
  */
 export default function ViewsScreen() {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const views = useSavedViews()
   const [search, setSearch] = useState('')
@@ -22,9 +24,9 @@ export default function ViewsScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <PaneHeader className="min-h-12 px-3">
-        <IconButton icon="back" label="Back to tasks" color={alpha(colors.mutedForeground, 0.7)} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/tasks'))} />
+        <IconButton icon="back" label={t('tasks.mobile.backToTasks')} color={alpha(colors.mutedForeground, 0.7)} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/tasks'))} />
         <Text numberOfLines={1} className="font-noto-semibold text-[13px] flex-1 min-w-0">
-          Views
+          {t('tasks.mobile.views')}
         </Text>
       </PaneHeader>
       {/* its own row under the header row: as a wrapped item of the row (basis 100%), it ran past the right safe area on the iPhone Duo */}
@@ -34,8 +36,8 @@ export default function ViewsScreen() {
             <Icon name="search" size={14} color={colors.mutedForeground} />
           </View>
           <TextInput
-            accessibilityLabel="Search views"
-            placeholder="Search views"
+            accessibilityLabel={t('tasks.mobile.searchViews')}
+            placeholder={t('tasks.mobile.searchViews')}
             placeholderTextColor={colors.mutedForeground}
             selectionColor={colors.primary}
             value={search}
@@ -48,9 +50,9 @@ export default function ViewsScreen() {
       {!views.data ? (
         views.isError ? <ErrorView error={views.error} onRetry={() => void views.refetch()} /> : <LoadingView />
       ) : all.length === 0 ? (
-        <EmptyState icon="layer" title="No views yet" description="Filter or rearrange a task page on the web, then save it as a view to come back to it." />
+        <EmptyState icon="layer" title={t('tasks.mobile.noViewsTitle')} description={t('tasks.mobile.noViewsDesc')} />
       ) : sections.length === 0 ? (
-        <EmptyState icon="search" title="No results" description={`No views match “${search.trim()}”.`} />
+        <EmptyState icon="search" title={t('tasks.mobile.noResults')} description={t('tasks.mobile.noViewsMatch', { query: search.trim() })} />
       ) : (
         <ScrollView contentContainerClassName="pb-6" keyboardShouldPersistTaps="handled" refreshControl={<PullRefresh onRefresh={() => views.refetch()} />}>
           {sections.map((section) => (
@@ -68,11 +70,12 @@ export default function ViewsScreen() {
 }
 
 function ViewRow({ view }: { view: SavedView }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`Open ${view.name}`}
+      accessibilityLabel={t('tasks.mobile.openItem', { name: view.name })}
       onPress={() => router.push(`/tasks/view/${view.id}`)}
       className="min-h-11 flex-row items-center gap-2.5 border-b border-border px-3 py-1.5 active:bg-muted"
     >

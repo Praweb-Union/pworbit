@@ -2,6 +2,7 @@ import { Fragment, useEffect, type ComponentProps, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { DirectInbox as Inbox, DocumentText as FileText } from 'reicon-react'
 import { relativeTime } from '@/lib/format'
+import { useTranslation } from '@/lib/i18n'
 import { cn } from 'cn'
 import { buttonVariants } from '@/components/ui/button'
 import { Pane } from '@/components/common/Pane'
@@ -43,41 +44,44 @@ function RowMeta({ className, children }: { className?: string; children: React.
   return <span data-slot="row-meta" className={cn('shrink-0 text-xs text-muted-foreground/70', className)}>{children}</span>
 }
 
-function greetingFor(hour: number): string {
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
+function greetingFor(hour: number, t: (key: string) => string): string {
+  if (hour < 12) return t('tasks.home.greeting.morning')
+  if (hour < 18) return t('tasks.home.greeting.afternoon')
+  return t('tasks.home.greeting.evening')
 }
 
 /** `Overdue`, `Today`, `Tomorrow` or the weekday and date. */
-function dueLabel(dueAt: string, now: Date): string {
+function dueLabel(dueAt: string, now: Date, t: (key: string) => string): string {
   const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
   const days = Math.round((day(new Date(dueAt)) - day(now)) / 86_400_000)
-  if (days < 0) return 'Overdue'
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Tomorrow'
+  if (days < 0) return t('tasks.home.due.overdue')
+  if (days === 0) return t('tasks.home.due.today')
+  if (days === 1) return t('tasks.home.due.tomorrow')
   return new Date(dueAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 function TaskRow({ task, status, now }: { task: Task; status: ComponentProps<typeof TaskStatusIcon>['status']; now: Date }) {
+  const { t } = useTranslation()
+  const overdue = task.dueAt ? dueLabel(task.dueAt, now, t) === t('tasks.home.due.overdue') : false
   return (
     <CardRow to={taskPath(task)}>
       <TaskStatusIcon status={status} />
       <RowMeta>{task.identifier}</RowMeta>
       <span className="flex-1 truncate text-[0.8125rem]">{task.title}</span>
-      {task.dueAt ? <RowMeta className={cn(dueLabel(task.dueAt, now) === 'Overdue' && 'text-destructive')}>{dueLabel(task.dueAt, now)}</RowMeta> : null}
+      {task.dueAt ? <RowMeta className={cn(overdue && 'text-destructive')}>{dueLabel(task.dueAt, now, t)}</RowMeta> : null}
     </CardRow>
   )
 }
 
 function HomeCard({ title, viewAllTo, children }: { title: string; viewAllTo: string; children: React.ReactNode }) {
+  const { t } = useTranslation()
   return (
     <section className="flex w-full min-w-0 flex-col rounded-lg bg-card shadow-[0_0_0_1px_var(--border)]">
       <header className="flex min-h-12 items-center gap-2 py-2 pr-2 pl-4 text-sm font-medium text-muted-foreground">
         {title}
         <span className="flex-1" />
         <Link to={viewAllTo} className={buttonVariants({ variant: 'ghost' })}>
-          View all
+          {t('tasks.home.card.viewAll')}
         </Link>
       </header>
       <div className="relative min-w-0 overflow-hidden rounded-lg bg-background shadow-[0_0_0_1px_var(--muted)]">{children}</div>
@@ -86,6 +90,7 @@ function HomeCard({ title, viewAllTo, children }: { title: string; viewAllTo: st
 }
 
 export function HomePage() {
+  const { t } = useTranslation()
   const { workspace } = useWorkspace()
   const me = useCurrentUser()
   const projects = useProjects(workspace.id)
@@ -105,7 +110,7 @@ export function HomePage() {
   const overdueTasks = toTasks(overdue).filter((task) => task.assigneeIds.includes(myId ?? ''))
   const weekTasks = toTasks(thisWeek)
   // a full card with a next page means there are more tasks than the card shows
-  const weekCount = `${weekTasks.length}${thisWeek.data?.pages[0]?.next_cursor ? '+' : ''}`
+  const hasMoreWeek = Boolean(thisWeek.data?.pages[0]?.next_cursor)
   const unread = notifications.data ?? []
   const recentDocs = [...(pageTree.data ?? [])].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, CARD_LIMIT)
   const { layout, isPending: layoutPending, loaded, failed, retry, save } = useHomeLayout()
@@ -124,25 +129,25 @@ export function HomePage() {
   const listed = (id: string): id is HomeSectionId => isHomeSectionId(id) && id !== 'pages' && !(id === 'docs' && docsHidden)
   const cards: Record<HomeSectionId, ReactNode> = {
     overdue: overdueTasks.length === 0 ? null : (
-      <HomeCard title="Overdue" viewAllTo="/tasks?view=overdue">
+      <HomeCard title={t('tasks.home.card.overdue')} viewAllTo="/tasks?view=overdue">
         {overdueTasks.map((task) => (
           <TaskRow key={task.id} task={task} status={statuses.data.find((s) => s.id === task.statusId)} now={now} />
         ))}
       </HomeCard>
     ),
     week: (
-      <HomeCard title="Due this week" viewAllTo="/tasks?view=my_week">
+      <HomeCard title={t('tasks.home.card.week')} viewAllTo="/tasks?view=my_week">
         {weekTasks.length === 0 ? (
-          <CardEmpty>Nothing due this week.</CardEmpty>
+          <CardEmpty>{t('tasks.home.empty.nothingDueWeek')}</CardEmpty>
         ) : (
           weekTasks.map((task) => <TaskRow key={task.id} task={task} status={statuses.data.find((s) => s.id === task.statusId)} now={now} />)
         )}
       </HomeCard>
     ),
     inbox: (
-      <HomeCard title="Unread in Inbox" viewAllTo="/inbox">
+      <HomeCard title={t('tasks.home.card.inbox')} viewAllTo="/inbox">
         {unread.length === 0 ? (
-          <CardEmpty>You are all caught up.</CardEmpty>
+          <CardEmpty>{t('tasks.home.empty.allCaughtUp')}</CardEmpty>
         ) : (
           unread.slice(0, CARD_LIMIT).map((notification) => {
             const page = pageTree.data?.find((item) => item.id === notification.page_id)
@@ -160,14 +165,14 @@ export function HomePage() {
     ),
     pages: null,
     docs: (
-      <HomeCard title="Recently updated docs" viewAllTo="/docs">
+      <HomeCard title={t('tasks.home.card.docs')} viewAllTo="/docs">
         {recentDocs.length === 0 ? (
-          <CardEmpty>No docs yet.</CardEmpty>
+          <CardEmpty>{t('tasks.home.empty.noDocs')}</CardEmpty>
         ) : (
           recentDocs.map((page) => (
             <CardRow key={page.id} to={`/docs/${page.id}`}>
               {page.icon ? <Emoji value={page.icon} /> : <FileText className="size-4 shrink-0 text-muted-foreground/70" />}
-              <span className="flex-1 truncate text-[0.8125rem]">{page.title.trim() || 'Untitled'}</span>
+              <span className="flex-1 truncate text-[0.8125rem]">{page.title.trim() || t('tasks.home.untitled')}</span>
               <RowMeta>{relativeTime(page.updated_at)}</RowMeta>
             </CardRow>
           ))
@@ -187,7 +192,7 @@ export function HomePage() {
             <div>
               <div className="mb-1.5 flex items-start gap-2">
                 <h1 className="flex-1">
-                  {greetingFor(now.getHours())}, {firstName}
+                  {greetingFor(now.getHours(), t)}, {firstName}
                 </h1>
                 <CustomizeHomeDialog
                   layout={layout}
@@ -205,11 +210,11 @@ export function HomePage() {
               </div>
               <p className="text-[0.8125rem] text-muted-foreground [&_a]:text-muted-foreground [&_a]:no-underline [&_a:hover]:text-foreground [&_a:hover]:underline">
                 <Link to="/tasks?view=my_week">
-                  {weekCount} {weekCount === '1' ? 'task' : 'tasks'} due this week
+                  {t('tasks.home.summary.tasksDue', { count: weekTasks.length, plus: hasMoreWeek ? '+' : '' })}
                 </Link>
                 {' · '}
                 <Link to="/inbox">
-                  {unread.length} unread {unread.length === 1 ? 'notification' : 'notifications'}
+                  {t('tasks.home.summary.unread', { count: unread.length })}
                 </Link>
               </p>
             </div>

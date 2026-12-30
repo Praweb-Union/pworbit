@@ -1,4 +1,5 @@
 import { apiClient, CONTRACT_ID, type createApiClient } from '@/api/client'
+import { i18n } from '@/lib/i18n'
 import {
   addChatMembers,
   addChatReaction,
@@ -214,7 +215,7 @@ export function createHttpChatClient(options: HttpChatClientOptions): ChatClient
   async function call<T>(request: Promise<{ data: T | undefined }>): Promise<T> {
     try {
       const { data } = await request
-      if (data === undefined) throw new ChatError('offline', 'The server sent an empty response.')
+      if (data === undefined) throw new ChatError('offline', i18n.t('chat.api.emptyResponse'))
       return data
     } catch (error) {
       throw toChatError(error)
@@ -469,7 +470,7 @@ export function createHttpChatClient(options: HttpChatClientOptions): ChatClient
      */
     async uploadAttachment(original, { onProgress, signal } = {}) {
       const failed = (message: string) => new ChatError('upload_failed', message)
-      if (signal?.aborted) throw failed('The upload was cancelled.')
+      if (signal?.aborted) throw failed(i18n.t('chat.api.uploadCancelled'))
       // A video is compressed first, which can take a while: that fills the first half of the progress bar.
       const video = original.type.startsWith('video/')
       const sent = video ? (progress: number) => onProgress?.(0.5 + progress / 2) : onProgress
@@ -477,11 +478,11 @@ export function createHttpChatClient(options: HttpChatClientOptions): ChatClient
       try {
         file = await shrinkUpload(original, { signal, onProgress: video ? (progress) => onProgress?.(progress / 2) : undefined })
       } catch {
-        throw failed('The upload was cancelled.')
+        throw failed(i18n.t('chat.api.uploadCancelled'))
       }
       const size = await imageSize(file)
       // A cancel while the file was compressed or measured: the listener below would never fire.
-      if (signal?.aborted) throw failed('The upload was cancelled.')
+      if (signal?.aborted) throw failed(i18n.t('chat.api.uploadCancelled'))
       return new Promise((resolve, reject) => {
         const request = new XMLHttpRequest()
         const query = size ? `?width=${size.width}&height=${size.height}` : ''
@@ -496,12 +497,12 @@ export function createHttpChatClient(options: HttpChatClientOptions): ChatClient
           if (request.status === 201) resolve(toAttachment(request.response as ChatFileRecord))
           else {
             const problem = request.response as { code?: string; detail?: string } | null
-            const detail = problem?.detail ?? 'The upload failed.'
+            const detail = problem?.detail ?? i18n.t('chat.api.uploadFailed')
             reject(problem?.code === 'storage_quota_exceeded' ? new ChatError('storage_full', detail) : failed(detail))
           }
         }
-        request.onerror = () => reject(failed('The server could not be reached.'))
-        request.onabort = () => reject(failed('The upload was cancelled.'))
+        request.onerror = () => reject(failed(i18n.t('chat.api.serverUnreachable')))
+        request.onabort = () => reject(failed(i18n.t('chat.api.uploadCancelled')))
         signal?.addEventListener('abort', () => request.abort(), { once: true })
         const body = new FormData()
         body.append('file', file)

@@ -6,11 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { DatabaseSortDirection, DatabaseViewSort, Property, ViewConfig } from '@orbit/database/types'
 import { PropertyPicker } from './FilterBar'
 import { GripIcon } from './GripIcon'
+import { useTranslation } from '@/lib/i18n'
 
 const MAX_SORTS = 10
 const DIRECTIONS = [
-  { value: 'asc', label: 'Ascending' },
-  { value: 'desc', label: 'Descending' },
+  { value: 'asc', label: 'docs.db.sort.ascending' },
+  { value: 'desc', label: 'docs.db.sort.descending' },
 ]
 
 /** The sorts of the view (spec 7.1): property, direction, drag to reorder, remove, "+ Add sort". */
@@ -20,6 +21,7 @@ export function SortPopover({ properties, config, onConfig, trigger }: {
   onConfig: (config: ViewConfig) => void
   trigger: ReactElement
 }) {
+  const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
   const dragFrom = useRef<number | null>(null)
   const sorts = config.sorts
@@ -34,8 +36,8 @@ export function SortPopover({ properties, config, onConfig, trigger }: {
     <Popover>
       <PopoverTrigger render={trigger} />
       <PopoverContent align="end" className="w-auto min-w-72 gap-1 p-1.5">
-        {sorts.length === 0 ? <p className="px-1.5 py-1 text-sm text-muted-foreground">No sorts. Rows keep their manual order.</p> : null}
-        <ul aria-label="Sorts" className="flex flex-col gap-1">
+        {sorts.length === 0 ? <p className="px-1.5 py-1 text-sm text-muted-foreground">{t('docs.db.sort.none')}</p> : null}
+        <ul aria-label={t('docs.db.sort.sorts')} className="flex flex-col gap-1">
           {sorts.map((sort, index) => (
             <li
               key={sort.property_id}
@@ -58,7 +60,7 @@ export function SortPopover({ properties, config, onConfig, trigger }: {
                 draggable
                 role="button"
                 tabIndex={-1}
-                aria-label="Drag to reorder"
+                aria-label={t('docs.db.sort.dragToReorder')}
                 className="flex h-7 w-4 cursor-grab items-center justify-center text-muted-foreground"
                 onDragStart={(event) => {
                   dragFrom.current = index
@@ -76,29 +78,29 @@ export function SortPopover({ properties, config, onConfig, trigger }: {
                 value={sort.property_id}
                 onValueChange={(value) => value && setSorts(sorts.map((other, at) => (at === index ? { ...other, property_id: value as string } : other)))}
               >
-                <SelectTrigger size="sm" aria-label="Sort property" className="w-40">
+                <SelectTrigger size="sm" aria-label={t('docs.db.sort.property')} className="w-40">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {propertyItems(sort.property_id).map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                      {t(item.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Select
-                items={DIRECTIONS}
+                items={DIRECTIONS.map((item) => ({ value: item.value, label: t(item.label) }))}
                 value={sort.direction}
                 onValueChange={(value) => value && setSorts(sorts.map((other, at) => (at === index ? { ...other, direction: value as DatabaseSortDirection } : other)))}
               >
-                <SelectTrigger size="sm" aria-label="Sort direction" className="w-32">
+                <SelectTrigger size="sm" aria-label={t('docs.db.sort.direction')} className="w-32">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {DIRECTIONS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                      {t(item.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -107,7 +109,7 @@ export function SortPopover({ properties, config, onConfig, trigger }: {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Remove sort"
+                aria-label={t('docs.db.sort.remove')}
                 className="text-muted-foreground"
                 onClick={() => setSorts(sorts.filter((_, at) => at !== index))}
               >
@@ -119,21 +121,21 @@ export function SortPopover({ properties, config, onConfig, trigger }: {
         {sorts.length < MAX_SORTS && unsorted.length > 0 ? (
           <PropertyPicker
             properties={unsorted}
-            label="Sort by"
+            label={t('docs.db.sort.sortBy')}
             open={adding}
             onOpenChange={setAdding}
             onPick={(property) => setSorts([...sorts, { property_id: property.id, direction: 'asc' }])}
             trigger={
               <Button type="button" variant="ghost" size="sm" className="justify-start text-muted-foreground">
                 <Add />
-                Add sort
+                {t('docs.db.sort.add')}
               </Button>
             }
           />
         ) : null}
         {sorts.length > 0 ? (
           <Button type="button" variant="ghost" size="sm" className="justify-start text-muted-foreground" onClick={() => setSorts([])}>
-            Delete all sorts
+            {t('docs.db.sort.deleteAll')}
           </Button>
         ) : null}
       </PopoverContent>

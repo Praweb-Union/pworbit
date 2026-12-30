@@ -5,6 +5,7 @@ import { Emoji } from '@/components/common/Emoji'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { MessageBot } from '@/features/chat/api/types'
 import { CustomEmojiContext } from '@/lib/customEmojiContext'
+import { useTranslation } from '@/lib/i18n'
 import { emojiNamed, loadEmojiIndex } from '../../lib/emojiSearch'
 
 /** The emoji of a name: a custom emoji of the workspace (`:name:`), or a standard one once the index has loaded. */
@@ -38,9 +39,10 @@ export function BotAvatar({ bot, size = 24 }: { bot: Pick<MessageBot, 'name' | '
 
 /** "APP" after an integration's name, as Slack marks bots. */
 export function BotBadge() {
+  const { t } = useTranslation()
   return (
     <span data-slot="bot-badge" className="shrink-0 rounded-sm bg-muted px-1 py-px text-[0.625rem] leading-4 font-semibold tracking-wide text-muted-foreground uppercase">
-      App
+      {t('chat.messages.botAppBadge')}
     </span>
   )
 }

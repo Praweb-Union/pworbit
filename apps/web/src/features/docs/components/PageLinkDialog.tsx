@@ -7,11 +7,12 @@ import type { PageSummary } from '@orbit/api/generated/types.gen'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Emoji } from '@/components/common/Emoji'
 import { Modal } from '@/components/common/Modal'
+import { useTranslation } from '@/lib/i18n'
 import { ancestorsOf, pageTitle } from '@/features/docs/pageTree'
 
-const TEXT = {
-  page: { title: 'Link a page', placeholder: 'Search pages…', empty: 'No pages found' },
-  database: { title: 'Link a database', placeholder: 'Search databases…', empty: 'No databases found' },
+const TEXT_KEYS = {
+  page: { title: 'docs.components.linkDialog.pageTitle', placeholder: 'docs.components.linkDialog.pagePlaceholder', empty: 'docs.components.linkDialog.noPages' },
+  database: { title: 'docs.components.linkDialog.databaseTitle', placeholder: 'docs.components.linkDialog.databasePlaceholder', empty: 'docs.components.linkDialog.noDatabases' },
 }
 
 export function PageLinkDialog({
@@ -25,11 +26,13 @@ export function PageLinkDialog({
   /** The current page: linking to itself makes no sense (the docs reference excludeId). */
   excludeId: string
   /** What the dialog picks: any page, or a database (the caller passes only databases). */
-  kind?: keyof typeof TEXT
+  kind?: keyof typeof TEXT_KEYS
   onPick: (page: PageSummary) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
+  const text = { page: { title: t(TEXT_KEYS.page.title), placeholder: t(TEXT_KEYS.page.placeholder), empty: t(TEXT_KEYS.page.empty) }, database: { title: t(TEXT_KEYS.database.title), placeholder: t(TEXT_KEYS.database.placeholder), empty: t(TEXT_KEYS.database.empty) } }
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -39,11 +42,11 @@ export function PageLinkDialog({
   }, [pages, excludeId, query])
 
   return (
-    <Modal title={TEXT[kind].title} onClose={onClose}>
-      <Command shouldFilter={false} label={TEXT[kind].title} className="gap-2 bg-transparent p-0">
-        <CommandInput autoFocus placeholder={TEXT[kind].placeholder} value={query} onValueChange={setQuery} />
+    <Modal title={text[kind].title} onClose={onClose}>
+      <Command shouldFilter={false} label={text[kind].title} className="gap-2 bg-transparent p-0">
+        <CommandInput autoFocus placeholder={text[kind].placeholder} value={query} onValueChange={setQuery} />
         <CommandList className="max-h-[320px]">
-          <CommandEmpty className="px-3 py-7 text-[0.8125rem] text-muted-foreground/70">{TEXT[kind].empty}</CommandEmpty>
+          <CommandEmpty className="px-3 py-7 text-[0.8125rem] text-muted-foreground/70">{text[kind].empty}</CommandEmpty>
           {results.map((page) => {
             const parent = ancestorsOf(pages, page.id).at(-1)
             return (

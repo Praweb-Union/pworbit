@@ -6,6 +6,7 @@ import { fileSize } from '../../data/tasks'
 import { useOrbit } from '../../orbit-context'
 import { errorMessage } from '../../session-context'
 import { useTheme } from '../../theme'
+import { useTranslation } from '../../i18n'
 import { Icon, Text } from '../../ui'
 import { openFile } from './files'
 
@@ -25,6 +26,7 @@ export interface ShownFile {
  * session token and opens it in the system preview. `onRemove` adds a remove button (a file waiting in the composer).
  */
 export function Attachments({ files, onRemove }: { files: readonly ShownFile[]; onRemove?: (key: string) => void }) {
+  const { t } = useTranslation()
   const { session } = useOrbit()
   const [opening, setOpening] = useState<string | null>(null)
   if (files.length === 0) return null
@@ -34,7 +36,7 @@ export function Attachments({ files, onRemove }: { files: readonly ShownFile[]; 
     try {
       await openFile(`${session.server}${file.path}`, file.name, sessionHeaders(session))
     } catch (error) {
-      Alert.alert(`Could not open “${file.name}”`, errorMessage(error))
+      Alert.alert(t('tasks.mobile.couldNotOpenFile', { name: file.name }), errorMessage(error))
     } finally {
       setOpening(null)
     }
@@ -60,11 +62,12 @@ export function Attachments({ files, onRemove }: { files: readonly ShownFile[]; 
 }
 
 function Thumbnail({ file, opening, onPress, onRemove }: { file: ShownFile; opening: boolean; onPress: () => void; onRemove?: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const { session } = useOrbit()
   return (
     <View>
-      <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Open ${file.name}`} onPress={onPress} className="size-24 rounded-md overflow-hidden border border-border bg-muted">
+      <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('tasks.mobile.openFile', { name: file.name })} onPress={onPress} className="size-24 rounded-md overflow-hidden border border-border bg-muted">
         {file.path ? (
           <Image source={{ uri: `${session.server}${file.path}`, headers: sessionHeaders(session) }} resizeMode="cover" className="size-full" accessibilityIgnoresInvertColors />
         ) : null}
@@ -76,12 +79,13 @@ function Thumbnail({ file, opening, onPress, onRemove }: { file: ShownFile; open
 }
 
 function FileChip({ file, opening, onPress, onRemove }: { file: ShownFile; opening: boolean; onPress: () => void; onRemove?: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   return (
     <View className="self-start max-w-full">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Open ${file.name}`}
+        accessibilityLabel={t('tasks.mobile.openFile', { name: file.name })}
         onPress={onPress}
         className={`min-h-9 flex-row items-center gap-2 pl-2.5 rounded-md border border-border bg-card active:bg-muted ${onRemove ? 'pr-8' : 'pr-2.5'}`}
       >
@@ -97,11 +101,12 @@ function FileChip({ file, opening, onPress, onRemove }: { file: ShownFile; openi
 }
 
 function DeletedChip({ name }: { name: string }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   return (
-    <View accessibilityLabel={`Deleted file ${name}`} className="self-start max-w-full min-h-9 flex-row items-center gap-2 px-2.5 rounded-md border border-dashed border-border">
+    <View accessibilityLabel={t('tasks.mobile.deletedFileA11y', { name })} className="self-start max-w-full min-h-9 flex-row items-center gap-2 px-2.5 rounded-md border border-dashed border-border">
       <Icon name="documentDownload" size={16} color={colors.mutedForeground} />
-      <Text className="font-noto-medium text-[13px] text-muted-foreground">Deleted file</Text>
+      <Text className="font-noto-medium text-[13px] text-muted-foreground">{t('tasks.mobile.deletedFile')}</Text>
       <Text numberOfLines={1} className="text-[12px] text-muted-foreground shrink">{name}</Text>
     </View>
   )
@@ -109,11 +114,12 @@ function DeletedChip({ name }: { name: string }) {
 
 /** Sits over the corner of a thumbnail, or (`center`) at the end of a file chip; a sibling, never inside the open button. */
 function RemoveButton({ name, onPress, center = false }: { name: string; onPress: () => void; center?: boolean }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Remove ${name}`}
+      accessibilityLabel={t('tasks.mobile.removeName', { name })}
       hitSlop={8}
       onPress={onPress}
       className={`absolute size-5 rounded-full items-center justify-center bg-popover border border-border ${center ? 'top-2 right-2' : 'top-1 right-1'}`}

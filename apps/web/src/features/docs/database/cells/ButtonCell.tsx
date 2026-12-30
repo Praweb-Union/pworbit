@@ -14,11 +14,13 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { usePressButton } from '../buttonApi'
 import { useDatabaseEnv } from '../context'
+import { useTranslation } from '@/lib/i18n'
 
 type ButtonProperty = Extract<Property, { type: 'button' }>
 
 /** A button property's cell (spec P3 17.4): a press asks the confirmation when set, then shows a spinner until the server answers. */
 export function ButtonCell({ property, row, className }: { property: ButtonProperty; row: Row; className?: string }) {
+  const { t } = useTranslation()
   const { workspaceId, databaseId, canEditValues } = useDatabaseEnv()
   const { press, pending } = usePressButton(workspaceId, databaseId)
   const [confirming, setConfirming] = useState(false)
@@ -56,7 +58,7 @@ export function ButtonCell({ property, row, className }: { property: ButtonPrope
             </AlertDialogHeader>
             <AlertDialogFooter>
               <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
-                Cancel
+                {t('docs.common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -65,7 +67,7 @@ export function ButtonCell({ property, row, className }: { property: ButtonPrope
                   run()
                 }}
               >
-                Continue
+                {t('docs.db.button.continue')}
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>
