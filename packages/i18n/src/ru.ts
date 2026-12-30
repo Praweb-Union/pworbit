@@ -46,7 +46,7 @@ export const ru = {
       thisWeek: 'На этой неделе',
       myWeek: 'Моя неделя',
       overdue: 'Просрочено',
-      dueSoon: 'Скоро срок',
+      dueSoon: 'Скоро дедлайн',
       projects: 'Проекты',
       allProjects: 'Все проекты',
       newProject: 'Новый проект',

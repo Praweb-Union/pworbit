@@ -525,7 +525,7 @@ export const tasks = {
       preset: {
         mine: "Мои задачи",
         overdue: "Просроченные",
-        due_soon: "Скоро срок",
+        due_soon: "Скоро дедлайн",
         current_week: "На этой неделе",
         my_week: "Моя неделя",
       },
@@ -1133,7 +1133,7 @@ export const tasks = {
       placeholderDescription: "описание",
       placeholderReply: "ответ",
       pointsRange: "Баллы (0–{{max}})",
-      presetDueSoon: "Скоро срок",
+      presetDueSoon: "Скоро дедлайн",
       presetMine: "Мои задачи",
       presetMyWeek: "Моя неделя",
       presetOverdue: "Просрочено",
