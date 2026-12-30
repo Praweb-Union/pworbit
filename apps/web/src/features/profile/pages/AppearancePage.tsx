@@ -14,46 +14,49 @@ import {
 } from '@/lib/customTheme'
 import { CustomThemeDialog, CustomThemeSwatch } from '@/features/profile/components/CustomThemeDialog'
 import { TEXT_SIZES, useTheme, type Appearance } from '@/lib/themeContext'
+import { LANGUAGES, LANGUAGE_NAMES, useLanguage, useTranslation } from '@/lib/i18n'
 
-const THEMES: { value: Appearance['theme']; label: string; description: string; preview: string }[] = [
-  { value: 'light', label: 'Light', description: 'Bright surfaces and dark text.', preview: 'bg-white' },
-  { value: 'system', label: 'System', description: 'Follow your operating system.', preview: 'bg-linear-to-r from-white via-neutral-400 to-[#050505]' },
-  { value: 'dark', label: 'Dark', description: 'Dark surfaces and soft contrast.', preview: 'bg-[#181818]' },
+const THEMES: { value: Appearance['theme']; labelKey: string; descriptionKey: string; preview: string }[] = [
+  { value: 'light', labelKey: 'appearance.light', descriptionKey: 'appearance.lightDesc', preview: 'bg-white' },
+  { value: 'system', labelKey: 'appearance.system', descriptionKey: 'appearance.systemDesc', preview: 'bg-linear-to-r from-white via-neutral-400 to-[#050505]' },
+  { value: 'dark', labelKey: 'appearance.dark', descriptionKey: 'appearance.darkDesc', preview: 'bg-[#181818]' },
 ]
 
-const SECTION_LABELS: Record<AppSection, string> = { docs: 'Docs', chat: 'Chat', tasks: 'Tasks', mail: 'Mail' }
+const SECTION_LABEL_KEYS: Record<AppSection, string> = { docs: 'appearance.docs', chat: 'appearance.chat', tasks: 'appearance.tasks', mail: 'appearance.mail' }
 
-const NAV_STYLES: { value: Appearance['navStyle']; label: string; description: string }[] = [
-  { value: 'default', label: 'Default', description: 'The sidebar and the content run edge to edge.' },
-  { value: 'floating', label: 'Floating', description: 'Framed panels float on a dotted backdrop. Only on wide screens.' },
+const NAV_STYLES: { value: Appearance['navStyle']; labelKey: string; descriptionKey: string }[] = [
+  { value: 'default', labelKey: 'appearance.navDefault', descriptionKey: 'appearance.navDefaultDesc' },
+  { value: 'floating', labelKey: 'appearance.navFloating', descriptionKey: 'appearance.navFloatingDesc' },
 ]
 
-const STYLES: { value: Appearance['style']; label: string; description: string }[] = [
-  { value: '3d', label: '3D', description: 'Buttons and sidebar icons sit on a raised edge that lifts on hover.' },
-  { value: 'flat', label: 'Flat', description: 'No raised edges. Sidebar items are plain rows with a highlight for the current page.' },
+const STYLES: { value: Appearance['style']; labelKey: string; descriptionKey: string }[] = [
+  { value: '3d', labelKey: 'appearance.style3d', descriptionKey: 'appearance.style3dDesc' },
+  { value: 'flat', labelKey: 'appearance.flat', descriptionKey: 'appearance.flatDesc' },
 ]
 
 // each tile draws its sample in its own font: `data-font` sets `--font-ui` there (index.css)
-const FONT_OPTIONS: { value: Appearance['font']; label: string }[] = [
+const FONT_OPTIONS: { value: Appearance['font']; label?: string; labelKey?: string }[] = [
   { value: 'noto-sans', label: 'Noto Sans' },
   { value: 'geist', label: 'Geist' },
   { value: 'inter', label: 'Inter' },
   { value: 'ibm-plex-sans', label: 'IBM Plex Sans' },
-  { value: 'system', label: 'System' },
+  { value: 'system', labelKey: 'appearance.fontSystem' },
   { value: 'literata', label: 'Literata' },
-  { value: 'mono', label: 'Mono' },
+  { value: 'mono', labelKey: 'appearance.fontMono' },
 ]
 
-const TEXT_SIZE_OPTIONS: { value: Appearance['textSize']; label: string; sample: string }[] = [
-  { value: 'small', label: 'Small', sample: 'text-sm' },
-  { value: 'compact', label: 'Compact', sample: 'text-[0.9375rem]' },
-  { value: 'default', label: 'Default', sample: 'text-base' },
-  { value: 'large', label: 'Large', sample: 'text-lg' },
-  { value: 'extra-large', label: 'Extra large', sample: 'text-xl' },
+const TEXT_SIZE_OPTIONS: { value: Appearance['textSize']; labelKey: string; sample: string }[] = [
+  { value: 'small', labelKey: 'appearance.small', sample: 'text-sm' },
+  { value: 'compact', labelKey: 'appearance.compact', sample: 'text-[0.9375rem]' },
+  { value: 'default', labelKey: 'appearance.default', sample: 'text-base' },
+  { value: 'large', labelKey: 'appearance.large', sample: 'text-lg' },
+  { value: 'extra-large', labelKey: 'appearance.extraLarge', sample: 'text-xl' },
 ]
 
 /** Coolify's Profile → Appearance: how Orbit looks in this browser. */
 export function AppearancePage() {
+  const { t } = useTranslation()
+  const { language, setLanguage } = useLanguage()
   const { appearance, setAppearance } = useTheme()
   const choice = useCustomThemeChoice()
   const appLooks = choice && 'apps' in choice ? choice.apps : null
@@ -63,13 +66,13 @@ export function AppearancePage() {
 
   return (
     <>
-      <SettingsCard title="Color theme" description="Choose the color scheme used in this browser.">
+      <SettingsCard title={t('appearance.colorTheme')} description={t('appearance.colorThemeDesc')}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {THEMES.map((option) => (
             <AppearanceOption
               key={option.value}
-              label={option.label}
-              description={option.description}
+              label={t(option.labelKey)}
+              description={t(option.descriptionKey)}
               selected={!choice && appearance.theme === option.value}
               onClick={() => {
                 setCustomTheme(null)
@@ -82,8 +85,8 @@ export function AppearancePage() {
           ))}
           {/* the custom theme opens its editor: it is a theme of its own, and picking one above turns it off */}
           <AppearanceOption
-            label={customTheme ? `Custom · ${themeName(customTheme)}` : 'Custom'}
-            description="Your own colors for the whole app. Pick a preset or your own."
+            label={customTheme ? t('appearance.customWithName', { name: themeName(customTheme) }) : t('appearance.custom')}
+            description={t('appearance.customDesc')}
             selected={Boolean(customTheme)}
             aria-haspopup="dialog"
             onClick={() => setEditing('all')}
@@ -91,8 +94,8 @@ export function AppearancePage() {
             <CustomThemeSwatch theme={customTheme} className="h-12 w-24" />
           </AppearanceOption>
           <AppearanceOption
-            label="Per app"
-            description="Different colors for docs, chat, tasks and mail. Starts as Notion, Slack, Linear and Gmail."
+            label={t('appearance.perApp')}
+            description={t('appearance.perAppDesc')}
             selected={Boolean(appLooks)}
             onClick={() => {
               if (!appLooks) setCustomTheme({ apps: DEFAULT_APP_LOOKS })
@@ -107,12 +110,12 @@ export function AppearancePage() {
       </SettingsCard>
 
       {appLooks ? (
-        <SettingsCard title="Per app colors" description="Pick the colors of each part of Orbit. Orbit uses your Light, System or Dark theme, as set above.">
+        <SettingsCard title={t('appearance.perAppColors')} description={t('appearance.perAppColorsDesc')}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {APP_SECTIONS.map((section) => (
               <AppearanceOption
                 key={section}
-                label={SECTION_LABELS[section]}
+                label={t(SECTION_LABEL_KEYS[section])}
                 description={themeName(appLooks[section])}
                 aria-haspopup="dialog"
                 onClick={() => setEditing(section)}
@@ -124,15 +127,15 @@ export function AppearancePage() {
         </SettingsCard>
       ) : null}
 
-      <SettingsCard title="Navigation style" description="Choose how the sidebar and the content sit on the page.">
+      <SettingsCard title={t('appearance.navigationStyle')} description={t('appearance.navigationStyleDesc')}>
         <div className="grid gap-3 sm:grid-cols-2">
           {NAV_STYLES.map((option) => {
             const floating = option.value === 'floating'
             return (
               <AppearanceOption
                 key={option.value}
-                label={option.label}
-                description={option.description}
+                label={t(option.labelKey)}
+                description={t(option.descriptionKey)}
                 selected={appearance.navStyle === option.value}
                 onClick={() => setAppearance({ navStyle: option.value })}
                 previewClassName={cn('items-stretch justify-start', floating && 'gap-1.5 p-1.5')}
@@ -151,15 +154,15 @@ export function AppearancePage() {
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Style" description="Choose how buttons and sidebar items look.">
+      <SettingsCard title={t('appearance.style')} description={t('appearance.styleDesc')}>
         <div className="grid gap-3 sm:grid-cols-2">
           {STYLES.map((option) => {
             const tiles = option.value === '3d'
             return (
               <AppearanceOption
                 key={option.value}
-                label={option.label}
-                description={option.description}
+                label={t(option.labelKey)}
+                description={t(option.descriptionKey)}
                 selected={appearance.style === option.value}
                 onClick={() => setAppearance({ style: option.value })}
                 previewClassName="flex-col items-start gap-1.5 px-4"
@@ -178,12 +181,12 @@ export function AppearancePage() {
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Font" description="The typeface for the whole interface.">
+      <SettingsCard title={t('appearance.font')} description={t('appearance.fontDesc')}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {FONT_OPTIONS.map((option) => (
             <AppearanceOption
               key={option.value}
-              label={option.label}
+              label={option.labelKey ? t(option.labelKey) : option.label ?? option.value}
               selected={appearance.font === option.value}
               onClick={() => setAppearance({ font: option.value })}
             >
@@ -193,9 +196,9 @@ export function AppearancePage() {
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Text size" description="Scales the whole interface, text and spacing together.">
+      <SettingsCard title={t('appearance.textSize')} description={t('appearance.textSizeDesc')}>
         <ToggleGroup
-          aria-label="Text size"
+          aria-label={t('appearance.textSize')}
           spacing={1}
           className="w-full rounded-[10px] border bg-card p-1"
           value={[appearance.textSize]}
@@ -212,18 +215,35 @@ export function AppearancePage() {
               className="h-auto min-w-0 flex-1 shrink flex-col gap-0.5 px-1 py-2 font-normal whitespace-normal text-muted-foreground aria-pressed:text-foreground"
             >
               <span aria-hidden="true" className={cn('leading-none', option.sample)}>Aa</span>
-              <span className="text-xs max-sm:text-[0.6875rem]">{option.label}</span>
+              <span className="text-xs max-sm:text-[0.6875rem]">{t(option.labelKey)}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
+      </SettingsCard>
+
+      <SettingsCard title={t('appearance.language')} description={t('appearance.languageDesc')}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {LANGUAGES.map((option) => (
+            <AppearanceOption
+              key={option}
+              label={LANGUAGE_NAMES[option]}
+              description={t(option === 'ru' ? 'appearance.russianDesc' : 'appearance.englishDesc')}
+              selected={language === option}
+              onClick={() => void setLanguage(option)}
+              previewClassName="text-2xl font-semibold text-foreground"
+            >
+              <span aria-hidden="true">{option === 'ru' ? 'Я' : 'A'}</span>
+            </AppearanceOption>
+          ))}
+        </div>
       </SettingsCard>
 
       {editing === 'all' ? (
         <CustomThemeDialog
           open
           onOpenChange={(open) => !open && setEditing(null)}
-          title="Custom theme"
-          description="Colours of the whole app, in place of Light, System or Dark. Only you see them, and text stays readable on every colour."
+          title={t('appearance.customThemeTitle')}
+          description={t('appearance.customThemeDesc')}
           value={customTheme}
           onSave={setCustomTheme}
         />
@@ -231,8 +251,8 @@ export function AppearancePage() {
         <CustomThemeDialog
           open
           onOpenChange={(open) => !open && setEditing(null)}
-          title={`${SECTION_LABELS[editing]} colours`}
-          description={`Colours of ${SECTION_LABELS[editing].toLowerCase()} pages. Orbit uses your Light, System or Dark theme. Only you see them.`}
+          title={t('appearance.sectionColoursTitle', { section: t(SECTION_LABEL_KEYS[editing]) })}
+          description={t('appearance.sectionColoursDesc', { section: t(SECTION_LABEL_KEYS[editing]).toLowerCase() })}
           value={appLooks?.[editing] ?? null}
           onSave={(theme) => setAppLook(editing, theme)}
         />

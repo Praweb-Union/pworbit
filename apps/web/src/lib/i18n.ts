@@ -1,0 +1,69 @@
+import i18n from 'i18next'
+import { initReactI18next, useTranslation as useReactTranslation } from 'react-i18next'
+import { useSyncExternalStore } from 'react'
+import { detectLanguage, LANGUAGE_NAMES, LANGUAGES, parseLanguage, resources, type Language } from '@orbit/i18n'
+
+export { LANGUAGES, LANGUAGE_NAMES, type Language }
+export { i18n }
+
+const STORAGE_KEY = 'orbit:language'
+
+/** The language saved in this browser, or the one its locale asks for. */
+export function initialLanguage(): Language {
+  try {
+    return parseLanguage(localStorage.getItem(STORAGE_KEY)) ?? detectLanguage(navigator.language)
+  } catch {
+    return 'en'
+  }
+}
+
+const language = initialLanguage()
+
+if (!i18n.isInitialized) {
+  void i18n.use(initReactI18next).init({
+    resources,
+    lng: language,
+    fallbackLng: 'en',
+    supportedLngs: [...LANGUAGES],
+    interpolation: { escapeValue: false },
+    initAsync: false,
+    react: { useSuspense: false },
+  })
+}
+
+const listeners = new Set<() => void>()
+i18n.on('languageChanged', (next) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = next
+  listeners.forEach((listener) => listener())
+})
+
+/** Changes the interface language, saves it for this browser and updates `<html lang>`. */
+export async function setLanguage(next: Language): Promise<void> {
+  try {
+    localStorage.setItem(STORAGE_KEY, next)
+  } catch {
+    // storage off: the choice lives until the page reloads
+  }
+  await i18n.changeLanguage(next)
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** The current interface language and the way to change it. Re-renders on a change. */
+export function useLanguage(): { language: Language; setLanguage: (next: Language) => Promise<void> } {
+  const current = useSyncExternalStore(
+    subscribe,
+    () => parseLanguage(i18n.resolvedLanguage) ?? parseLanguage(i18n.language) ?? 'en',
+  )
+  return { language: current, setLanguage }
+}
+
+/** `useTranslation` from react-i18next, after this module has initialised the one i18next instance. */
+export function useTranslation(namespace?: string) {
+  return useReactTranslation(namespace)
+}
+
+if (typeof document !== 'undefined') document.documentElement.lang = language

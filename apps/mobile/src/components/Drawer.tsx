@@ -27,6 +27,7 @@ import * as WebBrowser from 'expo-web-browser'
 import { moveProject, orderProjects } from '@orbit/api/projectOrder'
 import { DRAWER_AREA_TITLES, type DrawerArea, drawerAreaOf, drawerSections, TASK_PRESETS, tasksHref } from './drawerAreas'
 import { ACCOUNT_NAV, ADMIN_NAV, allowedNav, WORKSPACE_NAV } from './settings/Shell'
+import { useTranslation } from '../i18n'
 import { guestSettings, isGuestRole } from '../data/guest'
 import { ProjectMark } from '../ui/ProjectMark'
 
@@ -191,6 +192,7 @@ function Drawer({
  * instead of the app links; Back shows the app links again without leaving the page.
  */
 function DrawerPanel({ mounted, width, onClose }: { mounted: boolean; width: number; onClose: () => void }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const { user, workspace } = useOrbit()
   const cloud = useAuthOptions().data?.billing_enabled ?? false
@@ -238,8 +240,8 @@ function DrawerPanel({ mounted, width, onClose }: { mounted: boolean; width: num
   const onSettings = pathname === '/settings' || pathname.startsWith('/settings/')
   const onAdmin = pathname.startsWith('/settings/admin')
   const workspaceLinks: NavLink[] = [
-    { label: 'Home', icon: 'home', href: '/', active: pathname === '/' },
-    { label: 'Tasks', icon: 'tasks', href: tasksHref({ project }, {}), active: onTasks && !view },
+    { label: t('nav.home'), icon: 'home', href: '/', active: pathname === '/' },
+    { label: t('nav.tasks'), icon: 'tasks', href: tasksHref({ project }, {}), active: onTasks && !view },
   ]
 
   return (
@@ -266,24 +268,24 @@ function DrawerPanel({ mounted, width, onClose }: { mounted: boolean; width: num
             <MailArea onList={pathname === '/mail'} onBack={backToApp} go={go} />
           ) : area ? (
             <>
-              <BackRow label={DRAWER_AREA_TITLES[area]} onPress={backToApp} />
+              <BackRow label={t(DRAWER_AREA_TITLES[area])} onPress={backToApp} />
               {drawerSections(area, allowedNav(navs[area], workspace.permissions, cloud, mailEnabled, guest)).map((section) => (
                 <Fragment key={section.label}>
-                  <Section label={section.label} />
+                  <Section label={t(section.label)} />
                   {section.items.map((item) => (
-                    <NavRow key={item.href} link={{ label: item.label, icon: item.icon, href: item.href, active: pathname === item.href }} onPress={() => go(item.href)} />
+                    <NavRow key={item.href} link={{ label: t(item.label), icon: item.icon, href: item.href, active: pathname === item.href }} onPress={() => go(item.href)} />
                   ))}
                 </Fragment>
               ))}
             </>
           ) : guest ? (
             <>
-              <NavRow link={{ label: 'Chat', icon: 'chat', href: '/chat', active: pathname.startsWith('/chat'), badge: chatBadge.count, dot: chatBadge.unread }} onPress={() => go('/chat')} />
-              <NavRow link={{ label: 'Settings', icon: 'settings', href: guestSettings, active: onSettings && !onAdmin }} onPress={() => go(guestSettings)} />
+              <NavRow link={{ label: t('nav.chat'), icon: 'chat', href: '/chat', active: pathname.startsWith('/chat'), badge: chatBadge.count, dot: chatBadge.unread }} onPress={() => go('/chat')} />
+              <NavRow link={{ label: t('nav.settings'), icon: 'settings', href: guestSettings, active: onSettings && !onAdmin }} onPress={() => go(guestSettings)} />
               {user.installation_admin ? (
                 <>
                   <View className="flex-1" />
-                  <NavRow link={{ label: 'Admin', icon: 'admin', href: '/settings/admin', active: onAdmin }} tone="neutral" onPress={() => go('/settings/admin')} />
+                  <NavRow link={{ label: t('nav.admin'), icon: 'admin', href: '/settings/admin', active: onAdmin }} tone="neutral" onPress={() => go('/settings/admin')} />
                   <AlertsRow go={go} />
                   <UpdateRow />
                 </>
@@ -294,16 +296,16 @@ function DrawerPanel({ mounted, width, onClose }: { mounted: boolean; width: num
               {workspaceLinks.map((link) => (
                 <NavRow key={link.label} link={link} onPress={() => go(link.href)} />
               ))}
-              <NavRow link={{ label: 'Docs', icon: 'docs', href: '/docs', active: pathname.startsWith('/docs') }} onPress={() => go('/docs')} />
-              <NavRow link={{ label: 'Chat', icon: 'chat', href: '/chat', active: pathname.startsWith('/chat'), badge: chatBadge.count, dot: chatBadge.unread }} onPress={() => go('/chat')} />
-              {mailEnabled ? <NavRow link={{ label: 'Mail', icon: 'mail', href: '/mail', active: pathname.startsWith('/mail'), badge: mailBadge, beta: cloud }} onPress={() => go('/mail')} /> : null}
-              <Section label="Manage" />
-              <NavRow link={{ label: 'Settings', icon: 'settings', href: '/settings', active: onSettings && !onAdmin }} onPress={() => setOpenedArea('workspace')} />
+              <NavRow link={{ label: t('nav.docs'), icon: 'docs', href: '/docs', active: pathname.startsWith('/docs') }} onPress={() => go('/docs')} />
+              <NavRow link={{ label: t('nav.chat'), icon: 'chat', href: '/chat', active: pathname.startsWith('/chat'), badge: chatBadge.count, dot: chatBadge.unread }} onPress={() => go('/chat')} />
+              {mailEnabled ? <NavRow link={{ label: t('nav.mail'), icon: 'mail', href: '/mail', active: pathname.startsWith('/mail'), badge: mailBadge, beta: cloud }} onPress={() => go('/mail')} /> : null}
+              <Section label={t('nav.manage')} />
+              <NavRow link={{ label: t('nav.settings'), icon: 'settings', href: '/settings', active: onSettings && !onAdmin }} onPress={() => setOpenedArea('workspace')} />
               {user.installation_admin ? (
                 <>
                   {/* the installation, not the workspace: it sits apart at the bottom */}
                   <View className="flex-1" />
-                  <NavRow link={{ label: 'Admin', icon: 'admin', href: '/settings/admin', active: onAdmin }} tone="neutral" onPress={() => setOpenedArea('admin')} />
+                  <NavRow link={{ label: t('nav.admin'), icon: 'admin', href: '/settings/admin', active: onAdmin }} tone="neutral" onPress={() => setOpenedArea('admin')} />
                   <AlertsRow go={go} />
                   <UpdateRow />
                 </>
@@ -322,6 +324,7 @@ function DrawerPanel({ mounted, width, onClose }: { mounted: boolean; width: num
  * preset keeps the project and a project keeps the preset.
  */
 function TasksArea({ view, project, onTasks, onBack, go }: { view?: string; project?: string; onTasks: boolean; onBack: () => void; go: (href: Href) => void }) {
+  const { t } = useTranslation()
   const { order, save } = useProjectOrder()
   const projects = orderProjects(useProjects().data ?? [], order)
   const connected = useGithubSettings(projects.length > 0).data?.connected_projects ?? []
@@ -340,21 +343,21 @@ function TasksArea({ view, project, onTasks, onBack, go }: { view?: string; proj
   const row = (link: NavLink) => <NavRow key={String(link.href)} link={link} onPress={() => go(link.href)} />
   return (
     <>
-      <BackRow label={DRAWER_AREA_TITLES.tasks} onPress={onBack} />
-      {row({ label: 'All tasks', icon: 'tasks', href: tasksHref(current, { view: null }), active: onTasks && !view })}
-      {row({ label: 'Views', icon: 'layer', href: '/tasks/views', active: pathname === '/tasks/views' })}
+      <BackRow label={t(DRAWER_AREA_TITLES.tasks)} onPress={onBack} />
+      {row({ label: t('nav.allTasks'), icon: 'tasks', href: tasksHref(current, { view: null }), active: onTasks && !view })}
+      {row({ label: t('nav.views'), icon: 'layer', href: '/tasks/views', active: pathname === '/tasks/views' })}
       {favorites.length > 0 ? (
         <>
-          <Section label="Favorite views" />
+          <Section label={t('nav.favoriteViews')} />
           {favorites.map((item) => row({ label: item.name, icon: 'layer', href: `/tasks/view/${item.id}`, active: pathname === `/tasks/view/${item.id}` }))}
         </>
       ) : null}
-      <Section label="My work" />
-      {TASK_PRESETS.map((preset) => row({ label: preset.label, icon: preset.icon, href: tasksHref(current, { view: preset.view }), active: onTasks && view === preset.view }))}
+      <Section label={t('nav.myWork')} />
+      {TASK_PRESETS.map((preset) => row({ label: t(preset.label), icon: preset.icon, href: tasksHref(current, { view: preset.view }), active: onTasks && view === preset.view }))}
       {projects.length > 0 ? (
         <>
-          <Section label="Projects" />
-          {row({ label: 'All projects', icon: 'folder', href: tasksHref(current, { project: null }), active: onTasks && !project })}
+          <Section label={t('nav.projects')} />
+          {row({ label: t('nav.allProjects'), icon: 'folder', href: tasksHref(current, { project: null }), active: onTasks && !project })}
           {projects.map((item) => {
             const link: NavLink = { label: item.name, icon: 'folder', project: item, locked: item.private, href: tasksHref(current, { project: item.id }), active: onTasks && project === item.id }
             return <NavRow key={item.id} link={link} onPress={() => go(link.href)} onLongPress={() => setMoving({ id: item.id, name: item.name })} />
@@ -362,9 +365,9 @@ function TasksArea({ view, project, onTasks, onBack, go }: { view?: string; proj
           {/* the open project's pull requests, when it has a GitHub repository (the web's hover link on the project) */}
           {project && connected.includes(project) ? row({ label: 'Pull requests', icon: 'code', href: `/tasks/project/${project}/pulls`, active: false }) : null}
         </>
-      ) : <Section label="Projects" />}
-      <NavRow link={{ label: 'New project', icon: 'plus', href: '/tasks', active: false }} onPress={() => setCreating(true)} />
-      <NavRow link={{ label: 'Trash', icon: 'trash', href: '/tasks/trash', active: false }} onPress={() => go('/tasks/trash')} />
+      ) : <Section label={t('nav.projects')} />}
+      <NavRow link={{ label: t('nav.newProject'), icon: 'plus', href: '/tasks', active: false }} onPress={() => setCreating(true)} />
+      <NavRow link={{ label: t('nav.trash'), icon: 'trash', href: '/tasks/trash', active: false }} onPress={() => go('/tasks/trash')} />
       <ActionSheet
         visible={moving !== null}
         title={moving?.name}
@@ -398,6 +401,7 @@ function mailHref(params: { tab?: MailTab; mailbox?: string; label?: string }): 
  * mailbox's. The last row opens the mailbox settings, or the mail preferences of a member.
  */
 function MailArea({ onList, onBack, go }: { onList: boolean; onBack: () => void; go: (href: Href) => void }) {
+  const { t } = useTranslation()
   const params = useGlobalSearchParams<{ tab?: string; mailbox?: string; label?: string }>()
   const tab = parseTab(params.tab)
   const me = useMailMe()
@@ -415,7 +419,7 @@ function MailArea({ onList, onBack, go }: { onList: boolean; onBack: () => void;
   const row = (link: NavLink) => <NavRow key={String(link.href)} link={link} onPress={() => go(link.href)} />
   return (
     <>
-      <BackRow label={DRAWER_AREA_TITLES.mail} onPress={onBack} />
+      <BackRow label={t(DRAWER_AREA_TITLES.mail)} onPress={onBack} />
       {/* the web rail's main action: a new message */}
       {mailboxes.length > 0 ? (
         <View className="mb-2">

@@ -15,6 +15,7 @@ import { BottomSheet, Icon, type IconName, type PickerSurface, StatusMark, Text 
 import { useAfterDismiss } from '../ui/Modal'
 import { Emoji } from './chat/EmojiPicker'
 import { CustomStatusSheet } from './CustomStatusSheet'
+import { useTranslation } from '../i18n'
 
 const SURFACE: Record<PickerSurface, string> = { popover: 'bg-popover', sidebarPopover: 'bg-sidebar-popover' }
 
@@ -35,6 +36,7 @@ export function AccountMenu({
   onNavigate: (href: Href) => void
   surface?: PickerSurface
 }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const { user, session, signOut } = useOrbit()
@@ -123,16 +125,16 @@ export function AccountMenu({
             ) : null}
             <Row icon="plus" label="Add account" onPress={run(() => onNavigate('/add-account'))} />
             <Separator />
-            <Row icon="user" label="Account settings" onPress={run(() => onNavigate('/settings/profile'))} />
-            <Row icon="brush" label="Appearance" onPress={run(() => onNavigate('/settings/appearance'))} />
-            <Row icon="bell" label="Notifications" onPress={run(() => onNavigate('/settings/notifications'))} />
+            <Row icon="user" label={t('shell.accountSettings')} onPress={run(() => onNavigate('/settings/profile'))} />
+            <Row icon="brush" label={t('shell.appearance')} onPress={run(() => onNavigate('/settings/appearance'))} />
+            <Row icon="bell" label={t('shell.notifications')} onPress={run(() => onNavigate('/settings/notifications'))} />
             <Separator />
             <Row icon="shield" label="Privacy policy" onPress={run(() => void WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL).catch(() => undefined))} />
             <Row icon="docs" label="Terms of service" onPress={run(() => void WebBrowser.openBrowserAsync(TERMS_OF_SERVICE_URL).catch(() => undefined))} />
             <Separator />
             <Row
               icon="logout"
-              label={signingOut ? 'Logging out…' : 'Log out'}
+              label={signingOut ? t('shell.loggingOut') : t('shell.logOut')}
               destructive
               disabled={signingOut}
               onPress={() => {
@@ -146,7 +148,7 @@ export function AccountMenu({
             />
             {signOutError ? (
               <Text accessibilityRole="alert" className="px-3 py-1.5 text-[13px] leading-[18px] text-destructive">
-                {`Could not log out. ${signOutError}`}
+                {t('shell.logoutError')}
               </Text>
             ) : null}
           </ScrollView>

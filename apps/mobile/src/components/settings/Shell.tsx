@@ -7,6 +7,7 @@ import { useOrbit } from '../../orbit-context'
 import { guestMayOpen } from '../../data/guest'
 import { alpha, cssColors, useButtonStyle, useTheme } from '../../theme'
 import { Icon, type IconName, HelpTip, KeyboardSpace, LabelTip, PaneHeader, PickerSheet, type Presence, PullRefresh, SafeAreaView, Spinner, StatusMark, Text } from '../../ui'
+import { useTranslation } from '../../i18n'
 
 export interface SettingsNavItem {
   href: Href & string
@@ -25,30 +26,30 @@ export interface SettingsNavItem {
  * The web's workspace settings in its order; `drawerAreas.ts` groups them under the web's section labels.
  */
 export const WORKSPACE_NAV: readonly SettingsNavItem[] = [
-  { href: '/settings', label: 'General', icon: 'settings' },
-  { href: '/settings/members', label: 'Members', icon: 'people' },
-  { href: '/settings/roles', label: 'Roles', icon: 'shieldUser', permission: 'roles.manage' },
-  { href: '/settings/billing', label: 'Billing', icon: 'card', cloud: true },
-  { href: '/settings/task-fields', label: 'Task fields', icon: 'tasks' },
-  { href: '/settings/emoji', label: 'Emoji', icon: 'smile', permission: 'chat.manage' },
-  { href: '/settings/stickers', label: 'Stickers', icon: 'sticker', permission: 'chat.manage' },
-  { href: '/settings/reports', label: 'Reports', icon: 'flag', permission: 'chat.manage' },
-  { href: '/settings/mail/domains', label: 'Domains', icon: 'global', permission: 'mail.manage', mail: true },
-  { href: '/settings/mail/providers', label: 'Providers', icon: 'routing', permission: 'mail.manage', mail: true },
-  { href: '/settings/mail/mailboxes', label: 'Mailboxes', icon: 'directInbox', permission: 'mail.manage', mail: true },
-  { href: '/settings/mail/labels', label: 'Mail labels', icon: 'tag', permission: 'mail.manage', mail: true },
-  { href: '/settings/mail/sending', label: 'Sending', icon: 'send', permission: 'mail.manage', mail: true },
-  { href: '/settings/mail/suppressions', label: 'Suppressions', icon: 'shieldCross', permission: 'mail.manage', mail: true },
-  { href: '/settings/mail/failed', label: 'Failed messages', icon: 'smsTracking', permission: 'mail.manage', mail: true },
+  { href: '/settings', label: 'settingsNav.general', icon: 'settings' },
+  { href: '/settings/members', label: 'settingsNav.members', icon: 'people' },
+  { href: '/settings/roles', label: 'settingsNav.roles', icon: 'shieldUser', permission: 'roles.manage' },
+  { href: '/settings/billing', label: 'settingsNav.billing', icon: 'card', cloud: true },
+  { href: '/settings/task-fields', label: 'settingsNav.taskFields', icon: 'tasks' },
+  { href: '/settings/emoji', label: 'settingsNav.emoji', icon: 'smile', permission: 'chat.manage' },
+  { href: '/settings/stickers', label: 'settingsNav.stickers', icon: 'sticker', permission: 'chat.manage' },
+  { href: '/settings/reports', label: 'settingsNav.reports', icon: 'flag', permission: 'chat.manage' },
+  { href: '/settings/mail/domains', label: 'settingsNav.domains', icon: 'global', permission: 'mail.manage', mail: true },
+  { href: '/settings/mail/providers', label: 'settingsNav.providers', icon: 'routing', permission: 'mail.manage', mail: true },
+  { href: '/settings/mail/mailboxes', label: 'settingsNav.mailboxes', icon: 'directInbox', permission: 'mail.manage', mail: true },
+  { href: '/settings/mail/labels', label: 'settingsNav.mailLabels', icon: 'tag', permission: 'mail.manage', mail: true },
+  { href: '/settings/mail/sending', label: 'settingsNav.sending', icon: 'send', permission: 'mail.manage', mail: true },
+  { href: '/settings/mail/suppressions', label: 'settingsNav.suppressions', icon: 'shieldCross', permission: 'mail.manage', mail: true },
+  { href: '/settings/mail/failed', label: 'settingsNav.failedMessages', icon: 'smsTracking', permission: 'mail.manage', mail: true },
   // every member's own: signatures, undo send, snippets, vacation reply
-  { href: '/settings/mail/me', label: 'Mail preferences', icon: 'mail', mail: true },
-  { href: '/settings/file-storage', label: 'File storage', icon: 'cloudConnection' },
-  { href: '/settings/github', label: 'GitHub', icon: 'link2' },
-  { href: '/settings/api', label: 'API & MCP', icon: 'key' },
-  { href: '/settings/webhooks', label: 'Webhooks', icon: 'global', permission: 'integrations.manage' },
-  { href: '/settings/import', label: 'Import', icon: 'import' },
-  { href: '/settings/export', label: 'Export', icon: 'documentDownload', permission: 'workspace.export', alternatePermission: 'workspace.export_personal' },
-  { href: '/settings/danger-zone', label: 'Danger zone', icon: 'danger', permission: 'workspace.delete' },
+  { href: '/settings/mail/me', label: 'settingsNav.mailPreferences', icon: 'mail', mail: true },
+  { href: '/settings/file-storage', label: 'settingsNav.fileStorage', icon: 'cloudConnection' },
+  { href: '/settings/github', label: 'settingsNav.github', icon: 'link2' },
+  { href: '/settings/api', label: 'settingsNav.apiMcp', icon: 'key' },
+  { href: '/settings/webhooks', label: 'settingsNav.webhooks', icon: 'global', permission: 'integrations.manage' },
+  { href: '/settings/import', label: 'settingsNav.import', icon: 'import' },
+  { href: '/settings/export', label: 'settingsNav.export', icon: 'documentDownload', permission: 'workspace.export', alternatePermission: 'workspace.export_personal' },
+  { href: '/settings/danger-zone', label: 'settingsNav.dangerZone', icon: 'danger', permission: 'workspace.delete' },
 ]
 
 /**
@@ -60,37 +61,40 @@ export function allowedNav<T extends SettingsNavItem>(nav: readonly T[], permiss
 }
 
 export const ACCOUNT_NAV: readonly SettingsNavItem[] = [
-  { href: '/settings/profile', label: 'Profile', icon: 'user' },
-  { href: '/settings/security', label: 'Security', icon: 'lock' },
-  { href: '/settings/sessions', label: 'Sessions', icon: 'shield' },
-  { href: '/settings/github-account', label: 'GitHub', icon: 'link2' },
-  { href: '/settings/blocked-people', label: 'Blocked people', icon: 'shieldCross' },
-  { href: '/settings/appearance', label: 'Appearance', icon: 'brush' },
-  { href: '/settings/notifications', label: 'Notifications', icon: 'bell' },
-  { href: '/settings/agentic', label: 'Agentic', icon: 'robot' },
+  { href: '/settings/profile', label: 'settingsNav.profile', icon: 'user' },
+  { href: '/settings/security', label: 'settingsNav.security', icon: 'lock' },
+  { href: '/settings/sessions', label: 'settingsNav.sessions', icon: 'shield' },
+  { href: '/settings/github-account', label: 'settingsNav.github', icon: 'link2' },
+  { href: '/settings/blocked-people', label: 'settingsNav.blockedPeople', icon: 'shieldCross' },
+  { href: '/settings/appearance', label: 'settingsNav.appearance', icon: 'brush' },
+  { href: '/settings/notifications', label: 'settingsNav.notifications', icon: 'bell' },
+  { href: '/settings/agentic', label: 'settingsNav.agentic', icon: 'robot' },
 ]
 
 /** The web's Admin pages in its order; General is the area's first page, as `/admin` is on the web. */
 export const ADMIN_NAV: readonly SettingsNavItem[] = [
-  { href: '/settings/admin', label: 'General', icon: 'settings' },
-  { href: '/settings/admin/alerts', label: 'Alerts', icon: 'warning' },
-  { href: '/settings/admin/users', label: 'Users', icon: 'people' },
-  { href: '/settings/admin/sign-in-providers', label: 'Sign-in providers', icon: 'login' },
-  { href: '/settings/admin/limits', label: 'Limits', icon: 'chart' },
-  { href: '/settings/admin/mail', label: 'Server', icon: 'directInbox' },
-  { href: '/settings/admin/mail/providers', label: 'Providers', icon: 'routing' },
-  { href: '/settings/admin/email', label: 'System email', icon: 'mail' },
-  { href: '/settings/admin/storage', label: 'Storage', icon: 'cloudConnection' },
-  { href: '/settings/admin/backups', label: 'Backups', icon: 'archiveBox' },
-  { href: '/settings/admin/audit', label: 'Audit log', icon: 'clipboardText' },
-  { href: '/settings/admin/jobs', label: 'Background jobs', icon: 'cpu' },
+  { href: '/settings/admin', label: 'settingsNav.general', icon: 'settings' },
+  { href: '/settings/admin/alerts', label: 'settingsNav.alerts', icon: 'warning' },
+  { href: '/settings/admin/users', label: 'settingsNav.users', icon: 'people' },
+  { href: '/settings/admin/sign-in-providers', label: 'settingsNav.signInProviders', icon: 'login' },
+  { href: '/settings/admin/limits', label: 'settingsNav.limits', icon: 'chart' },
+  { href: '/settings/admin/mail', label: 'settingsNav.server', icon: 'directInbox' },
+  { href: '/settings/admin/mail/providers', label: 'settingsNav.providers', icon: 'routing' },
+  { href: '/settings/admin/email', label: 'settingsNav.systemEmail', icon: 'mail' },
+  { href: '/settings/admin/storage', label: 'settingsNav.storage', icon: 'cloudConnection' },
+  { href: '/settings/admin/backups', label: 'settingsNav.backups', icon: 'archiveBox' },
+  { href: '/settings/admin/audit', label: 'settingsNav.auditLog', icon: 'clipboardText' },
+  { href: '/settings/admin/jobs', label: 'settingsNav.backgroundJobs', icon: 'cpu' },
 ]
 
 /**
  * The web's `SettingsShell` on a phone: the topbar, then the cards. No back button: the drawer lists the area's pages,
  * and the dock leaves the area.
  */
+const AREA_TITLE_KEYS: Record<string, string> = { Settings: 'settingsAreas.settings', 'Account settings': 'settingsAreas.profile', Admin: 'settingsAreas.admin' }
+
 export function SettingsShell({ title, nav, children, onRefresh }: { title: string; nav: readonly SettingsNavItem[]; children: ReactNode; onRefresh?: () => Promise<unknown> }) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const pathname = usePathname()
   // the longest matching link names the page, so `/settings/admin/users` beats `/settings/admin`
@@ -103,13 +107,13 @@ export function SettingsShell({ title, nav, children, onRefresh }: { title: stri
       <PaneHeader className="min-h-12 gap-[7px] pl-5">
         <Icon name={AREA_ICON[title] ?? 'settings'} size={15} color={colors.mutedForeground} />
         <Text numberOfLines={1} className="shrink font-noto-semibold text-[13px] text-muted-foreground">
-          {title}
+          {AREA_TITLE_KEYS[title] ? t(AREA_TITLE_KEYS[title]) : title}
         </Text>
         {page ? (
           <>
             <Text className="text-[13px] text-muted-foreground">/</Text>
             <Text accessibilityRole="header" numberOfLines={1} className="shrink font-noto-semibold text-[13px] text-foreground">
-              {page.label}
+              {t(page.label)}
             </Text>
           </>
         ) : null}
@@ -132,10 +136,11 @@ const AREA_ICON: Record<string, IconName> = { Settings: 'settings', 'Account set
 
 /** The Admin area: only instance admins see it (the server refuses the others anyway). */
 export function AdminShell({ children, onRefresh }: { children: ReactNode; onRefresh?: () => Promise<unknown> }) {
+  const { t } = useTranslation()
   const { user } = useOrbit()
   return (
     <SettingsShell title="Admin" nav={ADMIN_NAV} onRefresh={onRefresh}>
-      {user.installation_admin ? children : <Note>Only the instance admins of this Orbit server see the Admin area.</Note>}
+      {user.installation_admin ? children : <Note>{t('settingsAreas.adminOnlyNote')}</Note>}
     </SettingsShell>
   )
 }

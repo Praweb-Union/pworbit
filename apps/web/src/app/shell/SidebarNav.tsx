@@ -1,4 +1,5 @@
 import { Kbd } from '@/components/ui/kbd'
+import { useTranslation } from '@/lib/i18n'
 import { shortcutText } from '@/shortcuts/shortcutText'
 import { useBindings } from '@/shortcuts/useCommand'
 import { createContext, Fragment, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
@@ -31,11 +32,11 @@ import { hostsPageList } from './sidebarSlot'
 import { projectSettingsGroups, projectSettingsPath, projectSettingsProjectOf } from '@/features/tasks/projectSettingsNav'
 
 const WORKSPACE_LINKS = [
-  { to: '/', label: 'Home', icon: Home, enabled: true },
-  { to: '/tasks', label: 'Tasks', icon: SquareCheck, enabled: true },
-  { to: '/docs', label: 'Docs', icon: FileText, enabled: true },
-  { to: '/chat', label: 'Chat', icon: MessageSquare, enabled: false },
-  { to: '/mail', label: 'Mail', icon: Mail, enabled: true },
+  { to: '/', labelKey: 'nav.home', icon: Home, enabled: true },
+  { to: '/tasks', labelKey: 'nav.tasks', icon: SquareCheck, enabled: true },
+  { to: '/docs', labelKey: 'nav.docs', icon: FileText, enabled: true },
+  { to: '/chat', labelKey: 'nav.chat', icon: MessageSquare, enabled: false },
+  { to: '/mail', labelKey: 'nav.mail', icon: Mail, enabled: true },
 ].filter((link) => !(docsHidden && link.to === '/docs'))
 
 // Coolify tile navigation: the row never fills; the icon sits in a 3D tile and the current row shows a pink tile.
@@ -76,12 +77,13 @@ const SidebarNavCollapsed = createContext(false)
 
 /** Installation admins of a self-hosted server only: a newer Orbit release is out. Opens its GitHub release page. */
 function UpdateAvailableItem() {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   // Orbit Cloud does not check for updates: ask only a self-hosted server
   const options = useAuthOptions().data
   const update = useUpdateStatus(options !== undefined && !options.billing_enabled).data
   if (!update?.latest_version || !update.release_url) return null
-  const label = `Update to v${update.latest_version}`
+  const label = t('nav.updateTo', { version: update.latest_version })
   return (
     <Tip label={collapsed ? label : undefined} side="right">
       {/* pink like the current page's tile, on a pink row, so an admin notices it */}
@@ -106,10 +108,11 @@ function UpdateAvailableItem() {
 
 /** Installation admins only, self-hosted or Orbit Cloud: open instance problems. Opens Admin → Alerts. */
 function AdminAlertsItem({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   const count = useAdminAlerts(true).data?.length ?? 0
   if (count === 0) return null
-  const label = count === 1 ? '1 alert' : `${count} alerts`
+  const label = count === 1 ? t('nav.alertOne') : t('nav.alertsCount', { count })
   return (
     <Tip label={collapsed ? label : undefined} side="right">
       {/* red on a red row, so an admin notices it */}
@@ -159,10 +162,11 @@ function SidebarNavItem({
   /** A mark right after the label, hidden with the label when the sidebar is collapsed. */
   trailing?: ReactNode
 }) {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   const match = useMatch({ path: useResolvedPath(to).pathname, end })
   const isActive = active ?? match !== null
-  const name = badge > 0 ? `${ariaLabel}, ${badge} unread` : unread ? `${ariaLabel}, unread` : ariaLabel
+  const name = badge > 0 ? t('nav.unreadWithCount', { label: ariaLabel, count: badge }) : unread ? t('nav.unreadNoCount', { label: ariaLabel }) : ariaLabel
   return (
     <Tip label={collapsed ? name : undefined} side="right">
       <Link
@@ -199,14 +203,16 @@ function SidebarNavItem({
 
 /** A small "Beta" pill after a sidebar label. */
 function BetaMark() {
-  return <span className="rounded-sm bg-primary/10 px-1 py-px text-[0.625rem] leading-3.5 font-semibold text-primary">Beta</span>
+  const { t } = useTranslation()
+  return <span className="rounded-sm bg-primary/10 px-1 py-px text-[0.625rem] leading-3.5 font-semibold text-primary">{t('nav.beta')}</span>
 }
 
 /** A product area that is not built yet: shown, but disabled. */
 function SidebarNavComingSoon({ icon: Icon, label }: { icon: SidebarNavIcon; label: string }) {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   return (
-    <Tip label={collapsed ? `${label} — Coming soon` : undefined} side="right">
+    <Tip label={collapsed ? `${label} — ${t('nav.comingSoon')}` : undefined} side="right">
       <Button
         data-slot="sidebar-nav-item"
         variant="ghost"
@@ -215,7 +221,7 @@ function SidebarNavComingSoon({ icon: Icon, label }: { icon: SidebarNavIcon; lab
       >
         <SidebarNavTile icon={Icon} />
         <SidebarNavLabel>{label}</SidebarNavLabel>
-        <span className="ml-auto text-[0.625rem] text-muted-foreground/70 group-data-[collapsed=true]/sidebar-nav:hidden">Coming soon</span>
+        <span className="ml-auto text-[0.625rem] text-muted-foreground/70 group-data-[collapsed=true]/sidebar-nav:hidden">{t('nav.comingSoon')}</span>
       </Button>
     </Tip>
   )
@@ -231,7 +237,7 @@ function SidebarSection({ label, collapsed }: { label: string; collapsed: boolea
   )
 }
 
-const PAGE_LIST_TITLES: Record<string, string> = { docs: 'Docs', chat: 'Chat', mail: 'Mail' }
+const PAGE_LIST_TITLES: Record<string, string> = { docs: 'nav.docs', chat: 'nav.chat', mail: 'nav.mail' }
 
 // The pages opened in this tab, newest last, so Back can leave the current area. Shared by the sidebar and the drawer.
 const recentPaths: string[] = []
@@ -254,11 +260,11 @@ const linkArea = (pathname: string): 'tasks' | 'project-settings' | null =>
 
 /** The task pages ("presets") of the URL's `view`, as the old Personal section listed them. */
 const TASK_PRESETS = [
-  { view: 'mine', label: 'My tasks', icon: SquareCheck },
-  { view: 'current_week', label: 'This week', icon: Calendar },
-  { view: 'my_week', label: 'My week', icon: CalendarTick },
-  { view: 'overdue', label: 'Overdue', icon: Danger },
-  { view: 'due_soon', label: 'Due soon', icon: Timer },
+  { view: 'mine', labelKey: 'nav.myTasks', icon: SquareCheck },
+  { view: 'current_week', labelKey: 'nav.thisWeek', icon: Calendar },
+  { view: 'my_week', labelKey: 'nav.myWeek', icon: CalendarTick },
+  { view: 'overdue', labelKey: 'nav.overdue', icon: Danger },
+  { view: 'due_soon', labelKey: 'nav.dueSoon', icon: Timer },
 ] as const
 
 // One icon component per colour and image, so a project's tile keeps its identity between renders.
@@ -292,12 +298,13 @@ function CustomPageLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function CustomPageList({ workspaceId, onNavigate }: { workspaceId: string; onNavigate?: () => void }) {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   const pages = useCustomPages(workspaceId).data?.items ?? []
   if (pages.length === 0) return null
   return (
     <>
-      <SidebarSection label="Pages" collapsed={collapsed} />
+      <SidebarSection label={t('nav.pages')} collapsed={collapsed} />
       {pages.map((page) => <SidebarNavItem key={page.id} to={`/pages/${page.slug}`} icon={emojiIcon(page.icon)} label={page.name} onClick={onNavigate} />)}
     </>
   )
@@ -307,6 +314,7 @@ function CustomPageList({ workspaceId, onNavigate }: { workspaceId: string; onNa
  * The Tasks area: Views, the task pages, the projects and favourite views, as sidebar links.
  */
 function TasksAreaNav({ onNavigate, onBack }: { onNavigate?: () => void; onBack?: () => void }) {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   const location = useLocation()
   const params = new URLSearchParams(location.search)
@@ -332,24 +340,24 @@ function TasksAreaNav({ onNavigate, onBack }: { onNavigate?: () => void; onBack?
 
   return (
     <>
-      <BackToApp label="Tasks" onNavigate={onNavigate} onBack={onBack} />
-      <SidebarNavItem to={tasksPath({ view: null })} active={onTasks && !view} icon={SquareCheck} label="All tasks" onClick={onNavigate} />
-      <SidebarNavItem to="/views" end icon={Layer} label="Views" aria-label="Task views" onClick={onNavigate} />
-      <SidebarSection label="My work" collapsed={collapsed} />
+      <BackToApp label={t('nav.tasks')} onNavigate={onNavigate} onBack={onBack} />
+      <SidebarNavItem to={tasksPath({ view: null })} active={onTasks && !view} icon={SquareCheck} label={t('nav.allTasks')} onClick={onNavigate} />
+      <SidebarNavItem to="/views" end icon={Layer} label={t('nav.views')} aria-label={t('nav.taskViews')} onClick={onNavigate} />
+      <SidebarSection label={t('nav.myWork')} collapsed={collapsed} />
       {TASK_PRESETS.map((preset) => (
-        <SidebarNavItem key={preset.view} to={tasksPath({ view: preset.view })} active={onTasks && view === preset.view} icon={preset.icon} label={preset.label} onClick={onNavigate} />
+        <SidebarNavItem key={preset.view} to={tasksPath({ view: preset.view })} active={onTasks && view === preset.view} icon={preset.icon} label={t(preset.labelKey)} onClick={onNavigate} />
       ))}
       {projects.length > 0 ? (
         <>
-          <SidebarSection label="Projects" collapsed={collapsed} />
-          <SidebarNavItem to={tasksPath({ project: null })} active={onTasks && !project} icon={Folder} label="All projects" onClick={onNavigate} />
+          <SidebarSection label={t('nav.projects')} collapsed={collapsed} />
+          <SidebarNavItem to={tasksPath({ project: null })} active={onTasks && !project} icon={Folder} label={t('nav.allProjects')} onClick={onNavigate} />
           <ProjectLinks workspaceId={workspaceId} projects={projects} selected={onTasks ? project : null} pathOf={(id) => tasksPath({ project: id })} onNavigate={onNavigate} />
         </>
-      ) : <SidebarSection label="Projects" collapsed={collapsed} />}
-      <Tip label={collapsed ? 'New project' : undefined} side="right">
-        <button type="button" data-slot="sidebar-nav-item" className={sidebarNavItemClass} aria-label="New project" onClick={() => setCreating(true)}>
+      ) : <SidebarSection label={t('nav.projects')} collapsed={collapsed} />}
+      <Tip label={collapsed ? t('nav.newProject') : undefined} side="right">
+        <button type="button" data-slot="sidebar-nav-item" className={sidebarNavItemClass} aria-label={t('nav.newProject')} onClick={() => setCreating(true)}>
           <SidebarNavTile icon={Plus} />
-          <SidebarNavLabel>New project</SidebarNavLabel>
+          <SidebarNavLabel>{t('nav.newProject')}</SidebarNavLabel>
         </button>
       </Tip>
       {creating ? (
@@ -364,7 +372,7 @@ function TasksAreaNav({ onNavigate, onBack }: { onNavigate?: () => void; onBack?
       ) : null}
       {favorites.length > 0 ? (
         <>
-          <SidebarSection label="Favorite views" collapsed={collapsed} />
+          <SidebarSection label={t('nav.favoriteViews')} collapsed={collapsed} />
           {favorites.map((saved) => (
             <SidebarNavItem key={saved.id} to={`/views/${saved.id}`} icon={Star} label={saved.name} onClick={onNavigate} />
           ))}
@@ -372,7 +380,7 @@ function TasksAreaNav({ onNavigate, onBack }: { onNavigate?: () => void; onBack?
       ) : null}
       {/* at the bottom, like the Docs trash */}
       <div className="flex-1" aria-hidden="true" />
-      <SidebarNavItem to="/tasks-trash" icon={Trash} label="Trash" aria-label="Task trash" onClick={onNavigate} />
+      <SidebarNavItem to="/tasks-trash" icon={Trash} label={t('nav.trash')} aria-label={t('nav.taskTrash')} onClick={onNavigate} />
     </>
   )
 }
@@ -388,6 +396,7 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
   pathOf: (projectId: string) => string
   onNavigate?: () => void
 }) {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   const setOrder = useSetProjectOrder(workspaceId)
   // projects with a GitHub repository get a link to their pull requests
@@ -439,7 +448,7 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
           active={selected === item.id}
           icon={projectIcon(item)}
           label={item.name}
-          aria-label={item.private ? `${item.name}, private` : item.name}
+          aria-label={item.private ? t('nav.privateName', { name: item.name }) : item.name}
           trailing={item.private ? <ProjectLock project={item} className="text-sidebar-nav" /> : undefined}
           className={withPulls.has(item.id) ? 'pr-14' : 'pr-8'}
           // the row is the drag source, not the link (a dragged link carries its URL and a text drag image)
@@ -491,6 +500,7 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
  * It opens the last page outside the current area.
  */
 function BackToApp({ label, fallback = '/', onNavigate, onBack }: { label: string; fallback?: string; onNavigate?: () => void; onBack?: () => void }) {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   const area = areaOf(useLocation().pathname)
   const index = recentPaths.findLastIndex((path) => areaOf(path.split('?')[0]) !== area)
@@ -503,8 +513,8 @@ function BackToApp({ label, fallback = '/', onNavigate, onBack }: { label: strin
   }
   const props = {
     'data-slot': 'sidebar-nav-back',
-    title: 'Back to the main menu',
-    'aria-label': 'Back to the main menu',
+    title: t('nav.backToMainMenu'),
+    'aria-label': t('nav.backToMainMenu'),
     className: 'mb-1 flex h-9 w-full min-w-0 shrink-0 items-center gap-2.5 rounded-md pr-2.5 pl-1 text-[0.8125rem] outline-none transition-colors duration-120 hover:bg-neutral-100 focus-visible:outline-1 focus-visible:outline-primary dark:hover:bg-white/6 group-data-[collapsed=true]/sidebar-nav:justify-center group-data-[collapsed=true]/sidebar-nav:px-0 flat:h-8 flat:pl-2.5',
     children: (
       <>
@@ -517,7 +527,7 @@ function BackToApp({ label, fallback = '/', onNavigate, onBack }: { label: strin
     ),
   }
   return (
-    <Tip label={collapsed ? 'Back to the main menu' : undefined} side="right">
+    <Tip label={collapsed ? t('nav.backToMainMenu') : undefined} side="right">
       {/* with `onBack` (the mobile drawer) Back only shows the main menu, like Coolify's drawer: the page stays */}
       {onBack ? <button type="button" {...props} onClick={onBack} /> : <Link {...props} to={target} onClick={goBack} />}
     </Tip>
@@ -526,6 +536,7 @@ function BackToApp({ label, fallback = '/', onNavigate, onBack }: { label: strin
 
 /** A project's settings: Back to Tasks under the project's name, then the settings pages in their groups. */
 function ProjectSettingsAreaNav({ onNavigate, onBack }: { onNavigate?: () => void; onBack?: () => void }) {
+  const { t } = useTranslation()
   const collapsed = useContext(SidebarNavCollapsed)
   const projectId = projectSettingsProjectOf(useLocation().pathname) ?? ''
   const workspace = useContext(WorkspaceContext)?.workspace
@@ -533,7 +544,7 @@ function ProjectSettingsAreaNav({ onNavigate, onBack }: { onNavigate?: () => voi
   const project = useProjects(workspaceId, workspaceId !== '').data?.find((item) => item.id === projectId)
   return (
     <>
-      <BackToApp label={project?.name ?? 'Project settings'} fallback={`/tasks?project=${projectId}`} onNavigate={onNavigate} onBack={onBack} />
+      <BackToApp label={project?.name ?? t('nav.projectSettings')} fallback={`/tasks?project=${projectId}`} onNavigate={onNavigate} onBack={onBack} />
       {projectSettingsGroups(workspace).map((group) => (
         <Fragment key={group.label}>
           <SidebarSection label={group.label} collapsed={collapsed} />
@@ -548,10 +559,11 @@ function ProjectSettingsAreaNav({ onNavigate, onBack }: { onNavigate?: () => voi
 
 /** Admin → Limits: Back to Admin, then a page for each kind of limit. */
 function AdminLimitsAreaNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation()
   return (
     <>
       {/* Back always opens Admin, also in the drawer: Admin is the menu above this one */}
-      <BackToApp label="Limits" fallback="/admin" onNavigate={onNavigate} />
+      <BackToApp label={t('nav.limits')} fallback="/admin" onNavigate={onNavigate} />
       {useAdminLimitsItems().map((item) => (
         <SidebarNavItem key={item.to} to={item.to} icon={item.icon} label={item.label} onClick={onNavigate} />
       ))}
@@ -619,6 +631,7 @@ export function SidebarNav({
   /** Set while the open page's own list (docs, chat, mail; in the drawer only mail) shows here instead of the app links: the element it renders in. */
   pageListRef?: (element: HTMLDivElement | null) => void
 }) {
+  const { t } = useTranslation()
   const location = useLocation()
   // inside Tasks, Settings, Account settings or Admin the area's links and Back replace the app links;
   // a guest has Chat and its account settings only (`GuestWorkspaceGate`)
@@ -666,9 +679,9 @@ export function SidebarNav({
       <div data-slot="sidebar-nav" data-collapsed={collapsed} className="group/sidebar-nav flex min-h-0 flex-1 flex-col">
         {guest ? null : (
         <div className="px-1 pb-3">
-        <Tip label={collapsed ? 'Search' : undefined} side="right">
+        <Tip label={collapsed ? t('nav.search') : undefined} side="right">
           {collapsed ? (
-            <button type="button" data-slot="sidebar-nav-item" className={sidebarNavItemClass} aria-label="Search" onClick={openSearch}>
+            <button type="button" data-slot="sidebar-nav-item" className={sidebarNavItemClass} aria-label={t('nav.search')} onClick={openSearch}>
               <SidebarNavTile icon={Search} />
             </button>
           ) : (
@@ -676,11 +689,11 @@ export function SidebarNav({
             <button
               type="button"
               className="flex h-8 w-full min-w-0 items-center gap-2.5 rounded-md bg-neutral-100 pr-1.5 pl-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors outline-none hover:bg-neutral-200 focus-visible:outline-1 focus-visible:outline-primary dark:bg-sidebar-tint/6 dark:inset-ring dark:inset-ring-sidebar-tint/10 dark:hover:bg-sidebar-tint/10"
-              aria-label="Search"
+              aria-label={t('nav.search')}
               onClick={openSearch}
             >
               <Search className="size-4 shrink-0 opacity-90" />
-              <span className="min-w-0 flex-1 truncate text-left">Search</span>
+              <span className="min-w-0 flex-1 truncate text-left">{t('nav.search')}</span>
               {paletteKeys ? (
                 <Kbd className="h-auto rounded-md border border-neutral-300 bg-neutral-200 px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground dark:border-sidebar-tint/18 dark:bg-white/6">{shortcutText(paletteKeys)}</Kbd>
               ) : null}
@@ -699,7 +712,7 @@ export function SidebarNav({
           {pageList ? (
             <>
               {/* a guest has Chat alone: there is no main menu to go back to */}
-              {guest ? null : <BackToApp label={PAGE_LIST_TITLES[listArea ?? ''] ?? ''} onNavigate={onNavigate} onBack={backShowsMenu ? () => setMainMenuFor(listArea) : undefined} />}
+              {guest ? null : <BackToApp label={PAGE_LIST_TITLES[listArea ?? ''] ? t(PAGE_LIST_TITLES[listArea ?? '']) : ''} onNavigate={onNavigate} onBack={backShowsMenu ? () => setMainMenuFor(listArea) : undefined} />}
               {/* the page renders its list here (`InAppSidebar`); it scrolls on its own */}
               <div ref={pageListRef} data-slot="sidebar-page-list" className="-mx-3 mt-2 flex min-h-0 flex-1 flex-col" />
             </>
@@ -707,11 +720,11 @@ export function SidebarNav({
             <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 pb-2">
               {area === 'tasks' ? <TasksAreaNav onNavigate={onNavigate} onBack={backShowsMenu ? () => setMainMenuFor(area) : undefined} /> : area === 'project-settings' ? <ProjectSettingsAreaNav onNavigate={onNavigate} onBack={backShowsMenu ? () => setMainMenuFor(area) : undefined} /> : area === 'admin-limits' ? <AdminLimitsAreaNav onNavigate={onNavigate} /> : area ? <SettingsAreaNav area={area} onNavigate={onNavigate} onBack={backShowsMenu ? () => setMainMenuFor(area) : undefined} /> : guest ? (
                 <>
-                  <SidebarNavItem to="/chat" icon={MessageSquare} label="Chat" badge={chatBadge} unread={chatUnread} onClick={onNavigate} />
+                  <SidebarNavItem to="/chat" icon={MessageSquare} label={t('nav.chat')} badge={chatBadge} unread={chatUnread} onClick={onNavigate} />
                   {isRoot ? (
                     <>
                       <div className="flex-1" aria-hidden="true" />
-                      <SidebarNavItem to="/admin" icon={SecurityUser} tone="neutral" label="Admin" onClick={onNavigate} />
+                      <SidebarNavItem to="/admin" icon={SecurityUser} tone="neutral" label={t('nav.admin')} onClick={onNavigate} />
                       <AdminAlertsItem onNavigate={onNavigate} />
                       <UpdateAvailableItem />
                     </>
@@ -726,23 +739,23 @@ export function SidebarNav({
                       active={link.to === '/tasks' ? tasksActive : undefined}
                       end={link.to === '/'}
                       icon={link.icon}
-                      label={link.label}
+                      label={t(link.labelKey)}
                       badge={link.to === '/chat' ? chatBadge : link.to === '/mail' ? mailBadge : undefined}
                       unread={link.to === '/chat' ? chatUnread : undefined}
                       trailing={link.to === '/mail' && mailBeta ? <BetaMark /> : undefined}
                       onClick={onNavigate}
                     />
                   ) : (
-                    <SidebarNavComingSoon key={link.to} icon={link.icon} label={link.label} />
+                    <SidebarNavComingSoon key={link.to} icon={link.icon} label={t(link.labelKey)} />
                   ))}
                   <CustomPageLinks onNavigate={onNavigate} />
-                  <SidebarSection label="Manage" collapsed={collapsed} />
-                  <SidebarNavItem to="/settings" icon={Settings} label="Settings" onClick={onNavigate} />
+                  <SidebarSection label={t('nav.manage')} collapsed={collapsed} />
+                  <SidebarNavItem to="/settings" icon={Settings} label={t('nav.settings')} onClick={onNavigate} />
                   {isRoot ? (
                     <>
                       {/* the installation, not the workspace: it sits apart at the bottom */}
                       <div className="flex-1" aria-hidden="true" />
-                      <SidebarNavItem to="/admin" icon={SecurityUser} tone="neutral" label="Admin" onClick={onNavigate} />
+                      <SidebarNavItem to="/admin" icon={SecurityUser} tone="neutral" label={t('nav.admin')} onClick={onNavigate} />
                       <AdminAlertsItem onNavigate={onNavigate} />
                       <UpdateAvailableItem />
                     </>

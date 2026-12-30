@@ -6,20 +6,21 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { useIsGuest } from '@/features/workspaces/permissions'
 import { chatEnabled, docsHidden, isChatConversationPath, mobileDockPathsFor } from './productNavigation'
+import { useTranslation } from '@/lib/i18n'
 
 const DOCK_LINKS = [
-  { to: '/', label: 'Home', icon: Home },
-  { to: '/tasks', label: 'Tasks', icon: SquareCheck },
-  { to: '/docs', label: 'Docs', icon: FileText },
-  { to: '/chat', label: 'Chat', icon: MessageSquare },
-  { to: '/mail', label: 'Mail', icon: Mail },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/', labelKey: 'nav.home', icon: Home },
+  { to: '/tasks', labelKey: 'nav.tasks', icon: SquareCheck },
+  { to: '/docs', labelKey: 'nav.docs', icon: FileText },
+  { to: '/chat', labelKey: 'nav.chat', icon: MessageSquare },
+  { to: '/mail', labelKey: 'nav.mail', icon: Mail },
+  { to: '/settings', labelKey: 'nav.settings', icon: Settings },
 ].filter((link) => !(docsHidden && link.to === '/docs'))
 
 /** A guest's dock: Chat and its own account settings. */
 const GUEST_DOCK_LINKS = [
-  { to: '/chat', label: 'Chat', icon: MessageSquare },
-  { to: '/profile', label: 'Settings', icon: Settings },
+  { to: '/chat', labelKey: 'nav.chat', icon: MessageSquare },
+  { to: '/profile', labelKey: 'nav.settings', icon: Settings },
 ]
 
 /** A dock entry: a link for the sections that exist, a disabled button for the upcoming ones. */
@@ -64,6 +65,7 @@ function MobileDockItem({ to, label, icon: Icon, enabled, badge = 0, unread = fa
  * It also hides while the keyboard is open, so the field being typed in keeps the space.
  */
 export function MobileDock({ chatEnabled: chat = chatEnabled, chatBadge = 0, chatUnread = false, mailBadge = 0, mailEnabled = false }: { chatEnabled?: boolean; /** Mail is on for the server; off, Mail shows disabled, like an upcoming section. */ mailEnabled?: boolean; /** Unread count on the Chat item. */ chatBadge?: number; /** Chat has an unread message, with or without a count. */ chatUnread?: boolean; /** Unread Inbox threads on the Mail item. */ mailBadge?: number }) {
+  const { t } = useTranslation()
   const { pathname } = useLocation()
   const guest = useIsGuest()
   if (isChatConversationPath(pathname)) return null
@@ -72,10 +74,10 @@ export function MobileDock({ chatEnabled: chat = chatEnabled, chatBadge = 0, cha
   return (
     <nav
       className="hidden h-auto min-h-14 shrink-0 items-stretch bg-background pt-3 pb-[env(safe-area-inset-bottom,0px)] max-[899px]:not-in-data-keyboard:flex"
-      aria-label="Mobile navigation"
+      aria-label={t('shell.mobileNavigation')}
     >
       {links.map((link) => (
-        <MobileDockItem key={link.to} {...link} enabled={paths.includes(link.to) && (link.to !== '/mail' || mailEnabled)} badge={link.to === '/chat' ? chatBadge : link.to === '/mail' ? mailBadge : 0} unread={link.to === '/chat' && chatUnread} />
+        <MobileDockItem key={link.to} to={link.to} label={t(link.labelKey)} icon={link.icon} enabled={paths.includes(link.to) && (link.to !== '/mail' || mailEnabled)} badge={link.to === '/chat' ? chatBadge : link.to === '/mail' ? mailBadge : 0} unread={link.to === '/chat' && chatUnread} />
       ))}
     </nav>
   )

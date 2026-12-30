@@ -3,7 +3,7 @@ export type SettingsArea = 'workspace' | 'account' | 'admin'
 /** The areas whose links replace the app links in the drawer: a settings area, Tasks, or Mail's folders. */
 export type DrawerArea = SettingsArea | 'tasks' | 'mail'
 
-export const DRAWER_AREA_TITLES: Record<DrawerArea, string> = { workspace: 'Settings', account: 'Account settings', admin: 'Admin', tasks: 'Tasks', mail: 'Mail' }
+export const DRAWER_AREA_TITLES: Record<DrawerArea, string> = { workspace: 'nav.settings', account: 'shell.accountSettings', admin: 'nav.admin', tasks: 'nav.tasks', mail: 'nav.mail' }
 
 interface AreaLink {
   href: string
@@ -35,26 +35,26 @@ export function drawerAreaOf(pathname: string, areas: Record<SettingsArea, reado
 /** The web's section labels (`settingsNav.ts`); a link not listed here sits in its area's first section. */
 const SECTIONS: Record<SettingsArea, { label: string; hrefs?: readonly string[] }[]> = {
   workspace: [
-    { label: 'Workspace' },
-    { label: 'Tasks', hrefs: ['/settings/task-fields'] },
-    { label: 'Chat', hrefs: ['/settings/emoji', '/settings/stickers', '/settings/reports'] },
+    { label: 'settingsSections.workspace' },
+    { label: 'settingsSections.tasks', hrefs: ['/settings/task-fields'] },
+    { label: 'settingsSections.chat', hrefs: ['/settings/emoji', '/settings/stickers', '/settings/reports'] },
     {
       label: 'Mail',
       hrefs: ['/settings/mail/domains', '/settings/mail/providers', '/settings/mail/mailboxes', '/settings/mail/labels', '/settings/mail/sending', '/settings/mail/suppressions', '/settings/mail/failed', '/settings/mail/me'],
     },
-    { label: 'Integrations', hrefs: ['/settings/file-storage', '/settings/github', '/settings/api', '/settings/webhooks'] },
-    { label: 'Advanced', hrefs: ['/settings/import', '/settings/export', '/settings/danger-zone'] },
+    { label: 'settingsSections.integrations', hrefs: ['/settings/file-storage', '/settings/github', '/settings/api', '/settings/webhooks'] },
+    { label: 'settingsSections.advanced', hrefs: ['/settings/import', '/settings/export', '/settings/danger-zone'] },
   ],
   account: [
-    { label: 'Account' },
-    { label: 'Preferences', hrefs: ['/settings/appearance', '/settings/notifications'] },
-    { label: 'Advanced', hrefs: ['/settings/agentic'] },
+    { label: 'settingsSections.account' },
+    { label: 'settingsSections.preferences', hrefs: ['/settings/appearance', '/settings/notifications'] },
+    { label: 'settingsSections.advanced', hrefs: ['/settings/agentic'] },
   ],
   admin: [
-    { label: 'Instance' },
-    { label: 'Mail', hrefs: ['/settings/admin/mail', '/settings/admin/mail/providers', '/settings/admin/email'] },
-    { label: 'Data', hrefs: ['/settings/admin/storage', '/settings/admin/backups'] },
-    { label: 'Monitoring', hrefs: ['/settings/admin/audit', '/settings/admin/jobs'] },
+    { label: 'settingsSections.instance' },
+    { label: 'settingsSections.mail', hrefs: ['/settings/admin/mail', '/settings/admin/mail/providers', '/settings/admin/email'] },
+    { label: 'settingsSections.data', hrefs: ['/settings/admin/storage', '/settings/admin/backups'] },
+    { label: 'settingsSections.monitoring', hrefs: ['/settings/admin/audit', '/settings/admin/jobs'] },
   ],
 }
 
@@ -71,11 +71,11 @@ export function drawerSections<T extends AreaLink>(area: SettingsArea, links: re
 
 /** The task presets of the URL's `view` (the web's `TASK_PRESETS`). */
 export const TASK_PRESETS = [
-  { view: 'mine', label: 'My tasks', icon: 'tasks' },
-  { view: 'current_week', label: 'This week', icon: 'calendar' },
-  { view: 'my_week', label: 'My week', icon: 'calendarTick' },
-  { view: 'overdue', label: 'Overdue', icon: 'danger' },
-  { view: 'due_soon', label: 'Due soon', icon: 'timer' },
+  { view: 'mine', label: 'nav.myTasks', icon: 'tasks' },
+  { view: 'current_week', label: 'nav.thisWeek', icon: 'calendar' },
+  { view: 'my_week', label: 'nav.myWeek', icon: 'calendarTick' },
+  { view: 'overdue', label: 'nav.overdue', icon: 'danger' },
+  { view: 'due_soon', label: 'nav.dueSoon', icon: 'timer' },
 ] as const
 
 type TaskQuery = { view?: string | null; project?: string | null }

@@ -9,15 +9,16 @@ import { useMailBadge, useMailEnabled } from '../hooks/mail'
 import { useChatBadge } from '../queries'
 import { useTheme } from '../theme'
 import { CountBadge, Icon, type IconName, Text } from '../ui'
+import { useTranslation } from '../i18n'
 
 /** The web `MobileDock`: the tab routes in its order. Mail shows only while it is on for the server: the web shows it disabled, and App Store guideline 2.1 refuses "coming soon" items. */
 const ITEMS: { route: string; href: Href; label: string; icon: IconName }[] = [
-  { route: 'index', href: '/', label: 'Home', icon: 'home' },
-  { route: 'tasks', href: '/tasks', label: 'Tasks', icon: 'tasks' },
-  { route: 'docs', href: '/docs', label: 'Docs', icon: 'docs' },
-  { route: 'chat', href: '/chat', label: 'Chat', icon: 'chat' },
-  { route: 'mail', href: '/mail', label: 'Mail', icon: 'mail' },
-  { route: 'settings', href: '/settings', label: 'Settings', icon: 'settings' },
+  { route: 'index', href: '/', label: 'nav.home', icon: 'home' },
+  { route: 'tasks', href: '/tasks', label: 'nav.tasks', icon: 'tasks' },
+  { route: 'docs', href: '/docs', label: 'nav.docs', icon: 'docs' },
+  { route: 'chat', href: '/chat', label: 'nav.chat', icon: 'chat' },
+  { route: 'mail', href: '/mail', label: 'nav.mail', icon: 'mail' },
+  { route: 'settings', href: '/settings', label: 'nav.settings', icon: 'settings' },
 ]
 
 /** A guest's dock: Chat and its own account settings (the web's `/profile`), as it has no workspace settings. */
@@ -26,6 +27,7 @@ const GUEST_ITEMS = ITEMS.filter((item) => item.route === 'chat' || item.route =
 )
 
 export function Dock({ state }: BottomTabBarProps) {
+  const { t } = useTranslation()
   const { colors } = useTheme()
   const mailEnabled = useMailEnabled()
   const mailBadge = useMailBadge()
@@ -45,7 +47,7 @@ export function Dock({ state }: BottomTabBarProps) {
           <Pressable
             key={item.label}
             accessibilityRole="tab"
-            accessibilityLabel={count > 0 ? `${item.label}, ${count} unread` : dot ? `${item.label}, unread` : item.label}
+            accessibilityLabel={count > 0 ? t('nav.unreadWithCount', { label: t(item.label), count }) : dot ? t('nav.unreadNoCount', { label: t(item.label) }) : t(item.label)}
             accessibilityState={{ selected: active }}
             onPress={() => router.navigate(item.href)}
             className="flex-1 h-11 items-center justify-center gap-0.5"
@@ -60,7 +62,7 @@ export function Dock({ state }: BottomTabBarProps) {
                 <View className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary" />
               ) : null}
             </View>
-            <Text className={`font-noto-medium text-[10px] ${active ? 'text-primary' : 'text-muted-foreground'}`}>{item.label}</Text>
+            <Text className={`font-noto-medium text-[10px] ${active ? 'text-primary' : 'text-muted-foreground'}`}>{t(item.label)}</Text>
           </Pressable>
         )
       })}

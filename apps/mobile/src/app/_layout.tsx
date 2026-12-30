@@ -19,6 +19,7 @@ import { fonts, loadAppearance, palettes, setOpenPage, type Theme, useFont, useO
 import { type FontChoice, fontFace } from '../theme/typography'
 import { AppColorScope, partScreenLayout, useAppPalette } from '../theme/ColorScope'
 import { Button, EmptyState, OrbitLoader, Text } from '../ui'
+import { loadLanguage, useTranslation } from '../i18n'
 import { LoadingView } from '../ui/StateView'
 
 void SplashScreen.preventAutoHideAsync()
@@ -48,6 +49,7 @@ function navigationTheme({ scheme, colors }: Theme, font: FontChoice) {
 
 /** A render error anywhere in the app: expo-router shows this in place of the root layout, and Try again renders it again. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  const { t } = useTranslation()
   // the providers are gone with the layout, so the splash screen may still be up
   useEffect(() => {
     SplashScreen.hide()
@@ -57,9 +59,9 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
       <View className="flex-1 bg-background">
         <EmptyState
           icon="danger"
-          title="Something went wrong"
-          description="This part of Orbit stopped working. Try again, or restart the app."
-          action={<Button label="Try again" onPress={() => void retry()} />}
+          title={t('errors.wentWrong')}
+          description={t('errors.partStopped')}
+          action={<Button label={t('errors.tryAgain')} onPress={() => void retry()} />}
         />
       </View>
     </AppColorScope>
@@ -91,7 +93,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   if (ready && !launched) setLaunched(true)
 
   useEffect(() => {
-    void loadAppearance().finally(() => setSchemeLoaded(true))
+    void Promise.all([loadAppearance(), loadLanguage()]).finally(() => setSchemeLoaded(true))
   }, [])
   const signedIn = state.status === 'signed_in'
 
@@ -180,6 +182,7 @@ function OpenPage() {
 
 /** The saved session could not be checked at launch (offline, a server error): the user stays signed in. */
 function SessionOffline({ session }: { session: StoredSession }) {
+  const { t } = useTranslation()
   const { retry, signOut, accounts, switchAccount } = useSession()
   const server = session.server
   // another saved account may be on a server that answers
@@ -191,19 +194,19 @@ function SessionOffline({ session }: { session: StoredSession }) {
       <View accessibilityRole="alert" className="max-w-[384px] items-center gap-4">
         <OrbitLoader />
         <View className="items-center gap-1.5">
-          <Text className="text-center font-noto-semibold text-[18px] leading-[28px]">Orbit is unavailable</Text>
+          <Text className="text-center font-noto-semibold text-[18px] leading-[28px]">{t('connection.unavailable')}</Text>
           <Text className="text-center text-[14px] leading-[22.4px] text-muted-foreground">
-            {`${serverHost(server)} could not verify this session. Check your connection and retry.`}
+            {t('connection.offlineDetail', { server: serverHost(server) })}
           </Text>
         </View>
         <View className="items-center gap-2">
-          <Button label="Retry" loading={retrying} onPress={() => {
+          <Button label={t('connection.retry')} loading={retrying} onPress={() => {
             setRetrying(true)
             void retry().finally(() => setRetrying(false))
           }} />
-          <Button label="Sign out" variant="ghost" muted onPress={() => void signOut()} />
+          <Button label={t('connection.signOut')} variant="ghost" muted onPress={() => void signOut()} />
           {others.map((account) => (
-            <Button key={accountKey(account)} label={`Switch to ${account.email ?? serverHost(account.server)}`} variant="ghost" muted onPress={() => void switchAccount(accountKey(account))} />
+            <Button key={accountKey(account)} label={t('connection.switchTo', { account: account.email ?? serverHost(account.server) })} variant="ghost" muted onPress={() => void switchAccount(accountKey(account))} />
           ))}
         </View>
       </View>

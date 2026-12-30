@@ -44,22 +44,22 @@ describe('drawerAreaOf', () => {
 })
 
 describe('drawerSections', () => {
-  test('groups links under the web section labels', () => {
+  test('groups links under the web section label keys', () => {
     expect(drawerSections('workspace', areas.workspace)).toEqual([
-      { label: 'Workspace', items: [{ href: '/settings' }, { href: '/settings/members' }] },
-      { label: 'Chat', items: [{ href: '/settings/emoji' }] },
-      { label: 'Integrations', items: [{ href: '/settings/file-storage' }, { href: '/settings/api' }] },
-      { label: 'Advanced', items: [{ href: '/settings/export' }, { href: '/settings/danger-zone' }] },
+      { label: 'settingsSections.workspace', items: [{ href: '/settings' }, { href: '/settings/members' }] },
+      { label: 'settingsSections.chat', items: [{ href: '/settings/emoji' }] },
+      { label: 'settingsSections.integrations', items: [{ href: '/settings/file-storage' }, { href: '/settings/api' }] },
+      { label: 'settingsSections.advanced', items: [{ href: '/settings/export' }, { href: '/settings/danger-zone' }] },
     ])
     expect(drawerSections('admin', areas.admin)).toEqual([
-      { label: 'Instance', items: [{ href: '/settings/admin' }, { href: '/settings/admin/users' }] },
-      { label: 'Data', items: [{ href: '/settings/admin/storage' }] },
-      { label: 'Monitoring', items: [{ href: '/settings/admin/audit' }] },
+      { label: 'settingsSections.instance', items: [{ href: '/settings/admin' }, { href: '/settings/admin/users' }] },
+      { label: 'settingsSections.data', items: [{ href: '/settings/admin/storage' }] },
+      { label: 'settingsSections.monitoring', items: [{ href: '/settings/admin/audit' }] },
     ])
     expect(drawerSections('account', areas.account)).toEqual([
-      { label: 'Account', items: [{ href: '/settings/profile' }] },
-      { label: 'Preferences', items: [{ href: '/settings/appearance' }, { href: '/settings/notifications' }] },
-      { label: 'Advanced', items: [{ href: '/settings/agentic' }] },
+      { label: 'settingsSections.account', items: [{ href: '/settings/profile' }] },
+      { label: 'settingsSections.preferences', items: [{ href: '/settings/appearance' }, { href: '/settings/notifications' }] },
+      { label: 'settingsSections.advanced', items: [{ href: '/settings/agentic' }] },
     ])
   })
 })
