@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowDown, ArrowUp, Xmark as X, Plus } from 'reicon-react'
+import { ArrowDown, ArrowUp, Edit as Pencil, Xmark as X, Plus } from 'reicon-react'
 import { SettingsCard } from '@/components/common/SettingsCard'
 import { Tip } from '@/components/common/Tip'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { LoadingText } from '@/components/ui/spinner'
 import { SettingsRow } from '@/features/settings/components/SettingsParts'
-import { useCreateTaskField, useProjectTaskFields, useSetProjectTaskFields, useTaskFields } from '@/features/tasks/api/fields'
+import { useCreateTaskField, useProjectTaskFields, useSetProjectTaskFields, useTaskFields, useUpdateTaskField } from '@/features/tasks/api/fields'
 import { TaskFieldDialog } from '@/features/tasks/components/TaskFieldForm'
 import { fieldKindLabel } from '@/features/tasks/fieldsLib'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -21,8 +21,11 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
   const gallery = useTaskFields(workspace.id)
   const setFields = useSetProjectTaskFields(workspace.id, projectId)
   const createField = useCreateTaskField(workspace.id)
+  const updateField = useUpdateTaskField(workspace.id)
   const [creating, setCreating] = useState(false)
+  const [editingId, setEditingId] = useState<string>()
   const list = shown.data ?? []
+  const editing = list.find((field) => field.id === editingId)
   const ids = list.map((field) => field.id)
   const addable = (gallery.data ?? []).filter((field) => !ids.includes(field.id))
 
@@ -75,6 +78,9 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
               </span>
               {!readOnly ? (
                 <div className="flex shrink-0 gap-1">
+                  {field.can_manage ? (
+                    <Tip label={t('tasks.project.fields.rename')}><Button variant="ghost" size="icon-sm" aria-label={t('tasks.project.fields.renameNamed', { name: field.name })} disabled={updateField.isPending} onClick={() => { updateField.reset(); setEditingId(field.id) }}><Pencil className="size-3.5" /></Button></Tip>
+                  ) : null}
                   <Tip label={t('tasks.project.moveUp')}><Button variant="ghost" size="icon-sm" aria-label={t('tasks.project.moveUpNamed', { name: field.name })} disabled={index === 0 || setFields.isPending} onClick={() => move(index, -1)}><ArrowUp className="size-3.5" /></Button></Tip>
                   <Tip label={t('tasks.project.moveDown')}><Button variant="ghost" size="icon-sm" aria-label={t('tasks.project.moveDownNamed', { name: field.name })} disabled={index === list.length - 1 || setFields.isPending} onClick={() => move(index, 1)}><ArrowDown className="size-3.5" /></Button></Tip>
                   <Tip label={t('tasks.project.removeFromProject')}><Button variant="ghost" size="icon-sm" aria-label={t('tasks.project.removeNamed', { name: field.name })} disabled={setFields.isPending} onClick={() => save(ids.filter((id) => id !== field.id))}><X className="size-3.5" /></Button></Tip>
@@ -97,6 +103,20 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
             const field = await createField.mutateAsync(body)
             await setFields.mutateAsync([...ids, field.id])
             setCreating(false)
+          }}
+        />
+      ) : null}
+      {editing ? (
+        <TaskFieldDialog
+          title={t('tasks.project.fields.renameTitle', { name: editing.name })}
+          initial={editing}
+          submitLabel={t('common.save')}
+          pending={updateField.isPending}
+          error={updateField.isError ? t('tasks.project.fields.editSaveFailed') : undefined}
+          onClose={() => setEditingId(undefined)}
+          onSubmit={async ({ name, options }) => {
+            await updateField.mutateAsync({ fieldId: editing.id, body: { name, options, expected_version: editing.version } })
+            setEditingId(undefined)
           }}
         />
       ) : null}

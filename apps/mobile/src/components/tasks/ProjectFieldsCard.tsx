@@ -28,9 +28,10 @@ export function ProjectFieldsCard({ projectId }: { projectId: string }) {
   const shown = useProjectTaskFields(projectId)
   const gallery = useTaskFieldGallery()
   const setFields = useSetProjectTaskFields(projectId)
-  const { create } = useTaskFieldWrites()
+  const { create, update } = useTaskFieldWrites()
   const [adding, setAdding] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<TaskField | null>(null)
   const [menu, setMenu] = useState<TaskField | null>(null)
   const list = shown.data ?? []
   const ids = list.map((field) => field.id)
@@ -75,6 +76,7 @@ export function ProjectFieldsCard({ projectId }: { projectId: string }) {
         visible={menu !== null}
         title={menu?.name}
         actions={[
+          ...(menu?.can_manage ? [{ label: t('tasks.mobile.renameField'), icon: 'edit' as const, onPress: () => { const field = menu; setMenu(null); setEditing(field) } }] : []),
           { label: t('tasks.mobile.moveUp'), icon: 'arrowUp', disabled: index <= 0 || setFields.isPending, onPress: () => save(moveId(ids, index, -1)) },
           { label: t('tasks.mobile.moveDown'), icon: 'arrowDown', disabled: index < 0 || index >= ids.length - 1 || setFields.isPending, onPress: () => save(moveId(ids, index, 1)) },
           { label: t('tasks.mobile.removeFromProject'), icon: 'close', destructive: true, disabled: setFields.isPending, onPress: () => menu && save(ids.filter((id) => id !== menu.id)) },
@@ -112,6 +114,16 @@ export function ProjectFieldsCard({ projectId }: { projectId: string }) {
           />
         </SheetList>
       </Sheet>
+      {editing ? (
+        <TaskFieldForm
+          field={editing}
+          gallery={gallery.data ?? []}
+          submitLabel={t('common.save')}
+          errorText={t('tasks.mobile.fieldSaveFailed')}
+          onClose={() => setEditing(null)}
+          onSave={(body) => update.mutateAsync({ field: editing, changes: { name: body.name, options: body.options } })}
+        />
+      ) : null}
       {creating ? (
         <TaskFieldForm
           field={null}
